@@ -1,4 +1,4 @@
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./fixtures");
 
 // Exercise real Leaflet rendering without downloading provider tiles or changing
 // public records. CARTO's key-required image is HTTP 200, not a tileerror.

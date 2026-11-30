@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixtures');
 async function openSignup(page){await page.getByRole('button',{name:'Get The Florida Lede — Free',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();}
 async function fillSignup(page){await openSignup(page);await page.getByLabel('Email address',{exact:true}).fill('reader@example.com');await page.getByRole('button',{name:'Continue →',exact:true}).click();await page.getByLabel('ZIP code',{exact:true}).fill('33301');}
 const synced={ok:true,existing:false,delivery:'synced',mailchimp_synced:true};
