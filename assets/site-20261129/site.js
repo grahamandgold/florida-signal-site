@@ -11,7 +11,6 @@
     if(Array.isArray(window.dataLayer))window.dataLayer.push({event:name,...payload.properties});
     try {
       const body=JSON.stringify(payload);
-      if(navigator.sendBeacon?.(base+'/api/events',new Blob([body],{type:'application/json'})))return;
       fetch(base+'/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit'}).catch(()=>{});
     } catch(_) { /* Measurement must not block the reader. */ }
   }
