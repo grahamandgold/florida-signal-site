@@ -25,4 +25,5 @@ test('unavailable sources remain unavailable rather than fabricated zero activit
   await expect(page.locator('[data-record-total]')).toHaveText('—');
   await expect(page.locator('[data-snapshot-date]')).toContainText('temporarily unavailable');
   await expect(page.locator('[data-application-chart]')).toContainText('check the source');
+  await expect(page.locator('[data-application-chart]')).toHaveAttribute('aria-label','Application data unavailable');
 });
