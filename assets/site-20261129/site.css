@@ -40,5 +40,6 @@
 .story-list:empty{display:none}.record-item a,.record-item p{overflow-wrap:anywhere}
 .hp-field{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 .brand{max-width:calc(100vw - 104px)}
+.eyebrow,.product-index{font-family:Archivo,Arial,sans-serif!important;letter-spacing:.02em!important;text-transform:none!important;font-weight:600}
 .search-field{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;font-size:14px}.search-field select{min-height:44px;padding:8px 30px 8px 12px;border:1px solid var(--line);background:white;color:var(--ink);font:inherit}
 @media(max-width:600px){.source-clock{font-size:13px}.hero-copy>.eyebrow{max-width:32ch}.map-frame{height:560px}}

@@ -2561,8 +2561,8 @@
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Could not save subscription");
-          message.textContent = data.existing ? "You’re already on the list." : "You’re in. Watch for the 6:15 Brief.";
-          trackEvent("newsletter_conversion", { placement: form.getAttribute("data-signup-source") || "website", status: data.existing ? "existing" : "created" });
+          message.textContent = window.FloridaSignalClient ? window.FloridaSignalClient.signupResult(data).message : "Your signup is saved. Email delivery is still being confirmed.";
+          trackEvent("newsletter_signup_saved", { placement: form.getAttribute("data-signup-source") || "website", status: data.delivery || "pending" });
           try { window.localStorage.setItem("florida-signal-brief-subscribed", String(Date.now())); } catch (storageError) { /* Storage is optional. */ }
           input.value = "";
           zip.value = "";
@@ -2598,7 +2598,7 @@
     const prompt = document.createElement("div");
     prompt.className = "brief-prompt";
     prompt.hidden = true;
-    prompt.innerHTML = '<div class="brief-prompt__backdrop" data-brief-prompt-close></div><section class="brief-prompt__dialog" role="dialog" aria-modal="true" aria-labelledby="brief-prompt-title" aria-describedby="brief-prompt-dek"><button class="brief-prompt__close" type="button" data-brief-prompt-close aria-label="Close Daily Intel Brief signup">×</button><div class="brief-prompt__mark" aria-hidden="true"><img src="/assets/mark-full-color.png" alt=""></div><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Tomorrow starts tonight</p><h2 id="brief-prompt-title">Get the 6:15 Daily Intel Brief.</h2><p id="brief-prompt-dek">One sharp Broward email: consequential filings, neighborhood movement, meetings, storm readiness and the records behind every claim.</p><form class="signup signup--prompt" data-signup-form data-signup-source="manual-preview"><label class="sr-only" for="prompt-email">Email address</label><input id="prompt-email" name="email" type="email" autocomplete="email" placeholder="Your email address" required><label class="sr-only" for="prompt-zip">ZIP you watch</label><input id="prompt-zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" placeholder="ZIP you watch" required><button type="submit">Send me the brief →</button><p class="signup__message" data-signup-message aria-live="polite"></p></form><p class="brief-prompt__fine">Free · Broward Audience · unsubscribe anytime · powered by Graham &amp; Gold LLC</p></section>';
+    prompt.innerHTML = '<div class="brief-prompt__backdrop" data-brief-prompt-close></div><section class="brief-prompt__dialog" role="dialog" aria-modal="true" aria-labelledby="brief-prompt-title" aria-describedby="brief-prompt-dek"><button class="brief-prompt__close" type="button" data-brief-prompt-close aria-label="Close The Florida Lede signup">×</button><div class="brief-prompt__mark" aria-hidden="true"><img src="/assets/mark-full-color.png" alt=""></div><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Tomorrow starts tonight</p><h2 id="brief-prompt-title">Get The Florida Lede.</h2><p id="brief-prompt-dek">One sharp Broward email: consequential filings, neighborhood movement, meetings, storm readiness and the records behind every claim.</p><form class="signup signup--prompt" data-signup-form data-signup-source="manual-preview"><label class="sr-only" for="prompt-email">Email address</label><input id="prompt-email" name="email" type="email" autocomplete="email" placeholder="Your email address" required><label class="sr-only" for="prompt-zip">ZIP you watch</label><input id="prompt-zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" placeholder="ZIP you watch" required><button type="submit">Send me the brief →</button><p class="signup__message" data-signup-message aria-live="polite"></p></form><p class="brief-prompt__fine">Free · Broward Audience · unsubscribe anytime · powered by Graham &amp; Gold LLC</p></section>';
     document.body.appendChild(prompt);
     const closeButtons = els("[data-brief-prompt-close]", prompt);
     let previousFocus = null;
@@ -2740,11 +2740,7 @@
     });
     if (window.dataLayer && Array.isArray(window.dataLayer)) window.dataLayer.push(Object.assign({ event: name }, properties || {}));
     try {
-      if (navigator.sendBeacon) {
-        const accepted = navigator.sendBeacon(apiUrl("/api/events"), new Blob([payload], { type: "application/json" }));
-        if (accepted) return;
-      }
-      fetch(apiUrl("/api/events"), { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(function () { /* Analytics are best-effort. */ });
+      fetch(apiUrl("/api/events"), { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true, credentials: "omit" }).catch(function () { /* Analytics are best-effort. */ });
     } catch (error) { /* Analytics must never block the product. */ }
   }
 
@@ -2777,7 +2773,7 @@
   }
 
   function initCitySwitcher() {
-    const header = el(".site-header__inner");
+    const header = el(".fs-research-nav .shell") || el(".site-header__inner");
     if (!header || el(".city-switcher", header)) return;
     const current = currentCitySlug();
     const currentLabel = (BROWARD_CITIES.find(function (city) { return city[0] === current; }) || [ACTIVE_CITY, "Fort Lauderdale"])[1];
@@ -2791,7 +2787,8 @@
         return '<a href="/' + escapeHtml(city[0]) + '/"' + (isCurrent ? ' aria-current="page"' : '') + '><span>' + escapeHtml(city[1]) + '</span><small class="' + (live ? 'is-live' : '') + '">' + (live ? 'Live' : 'Coming soon') + '</small></a>';
       }).join("") + '</div><p>No dates. No coverage promises. A desk goes live only when its source chain is ready.</p></div>';
     const menu = el(".menu-button", header);
-    header.insertBefore(switcher, menu || header.children[1] || null);
+    if (header.closest(".fs-research-nav")) header.appendChild(switcher);
+    else header.insertBefore(switcher, menu || header.children[1] || null);
     document.addEventListener("click", function (event) {
       if (switcher.open && !switcher.contains(event.target)) switcher.open = false;
     });
@@ -2803,13 +2800,13 @@
     if (!button) return;
     const navigation = el(".site-nav");
     if (navigation) {
-      const page = document.body.getAttribute("data-page");
-      const signalHref = page === "home" ? "#signals" : PUBLIC_ROUTES.home + "#signals";
       const items = [
-        { href: PUBLIC_ROUTES.neighborhoods + "#full-map", label: "Live map", className: "nav-live-map", current: page === "neighborhoods" },
-        { href: signalHref, label: "Signals", current: page === "home" },
-        { href: PUBLIC_ROUTES.graphics, label: "Data room", current: page === "graphics" },
-        { href: PUBLIC_ROUTES.meetings, label: "Meetings", current: page === "meetings" }
+        { href: "/news/", label: "News" },
+        { href: "/newsletters/", label: "Newsletters" },
+        { href: "/research/", label: "Research", current: true },
+        { href: "/search/", label: "Search" },
+        { href: "/about/", label: "About" },
+        { href: "/newsletters/", label: "Get The Florida Lede — Free", className: "nav-signup" }
       ];
       navigation.innerHTML = items.map(function (item) {
         return '<a href="' + item.href + '"' + (item.className ? ' class="' + item.className + '"' : '') + (item.current ? ' aria-current="page"' : '') + '>' + item.label + '</a>';
