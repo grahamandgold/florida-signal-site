@@ -4,16 +4,17 @@
   const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
   const base=C.apiBase(location.hostname), isPublic=/(^|\.)thefloridasignal\.com$/i.test(location.hostname);
   function track(name,properties={}) {
+    if(!window.FloridaSignalAnalytics?.isAllowed())return;
     const payload=C.eventPayload(name,properties,location.pathname,matchMedia('(max-width:850px)').matches);
     if(!payload)return;
     document.dispatchEvent(new CustomEvent('fs-analytics',{detail:payload}));
     if(!isPublic)return; // Local QA never writes to production analytics.
-    if(Array.isArray(window.dataLayer))window.dataLayer.push({event:name,...payload.properties});
     try {
       const body=JSON.stringify(payload);
       fetch(base+'/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,credentials:'omit'}).catch(()=>{});
     } catch(_) { /* Measurement must not block the reader. */ }
   }
+  document.addEventListener('fs-analytics-consent',e=>{if(e.detail?.granted)track('page_view');});
   const placement=el=>el.closest('#mobile-menu')?'mobile_menu':el.closest('header.site-header')?'header':el.closest('footer')?'footer':'main';
   let utm=C.attribution(location.search);
   try {
