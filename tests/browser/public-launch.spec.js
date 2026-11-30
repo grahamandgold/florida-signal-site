@@ -3,7 +3,8 @@ test('map searches open the full map where record results remain visible',async(
   await page.goto('/map/');
   await page.getByRole('searchbox',{name:'Search the public field map',exact:true}).fill('San Marco');
   await page.getByRole('button',{name:'Search full field map',exact:true}).click();
-  await expect(page).toHaveURL(/\/fort-lauderdale\/neighborhoods\/\?q=San%20Marco$/);
+  await expect(page).toHaveURL(/\/fort-lauderdale\/neighborhoods\/\?q=/);
+  expect(new URL(page.url()).searchParams.get('q')).toBe('San Marco');
   await expect(page.getByRole('region',{name:'Development record search',exact:true})).toBeVisible();
   expect(new URL(page.url()).searchParams.has('embed')).toBe(false);
 });
