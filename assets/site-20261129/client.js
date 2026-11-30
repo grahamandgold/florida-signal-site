@@ -11,6 +11,7 @@
   const SELECT = 'permit_number,address,permit_type,description,valuation,applied_date,issued_date,contractor_name,status';
   function apiBase(hostname) { return /(^|\.)thefloridasignal\.com$/i.test(hostname) ? 'https://api.thefloridasignal.com' : ''; }
   function cleanQuery(value) { return String(value || '').replace(/[,()*%]/g,' ').replace(/\s+/g,' ').trim().slice(0,80); }
+  function mapSearchUrl(value) { const q=String(value||'').trim().slice(0,80);return '/fort-lauderdale/neighborhoods/'+(q?'?q='+encodeURIComponent(q):''); }
   function recordUrl(value, field='address') {
     const q = cleanQuery(value);
     if (q.length < 2) throw new Error('Enter at least two characters to search.');
@@ -71,5 +72,5 @@
     if(!payload||payload.configured!==true||payload.connected!==true||!Array.isArray(payload.stories))return [];
     return payload.stories.filter(s=>s&&s.review_status==='approved'&&typeof s.title==='string'&&s.title.trim()&&typeof s.id==='string'&&Array.isArray(s.source_links)&&s.source_links.some(x=>/^https?:\/\//i.test(x))).slice(0,12);
   }
-  return Object.freeze({apiBase,cleanQuery,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
+  return Object.freeze({apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
 });

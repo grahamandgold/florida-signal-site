@@ -91,8 +91,8 @@
   recordForm?.addEventListener('submit',e=>{e.preventDefault();searchRecords();});
   if(recordForm){const params=new URLSearchParams(location.search);query.value=params.get('q')?.slice(0,80)||'';const field=params.get('field');if(['address','permit_number','contractor_name','description'].includes(field))$('#search-field').value=field;else if(/^(BLD|PLB|PXA|ELE|MEC|FIR)[A-Z0-9_.-]+$/i.test(query.value))$('#search-field').value='permit_number';if(query.value)searchRecords();}
   const map=$('#live-map'),mapForm=$('#map-search');
-  function mapSearch(value){const q=String(value||'').trim().slice(0,80);map.src='/fort-lauderdale/neighborhoods/?embed=map'+(q?'&q='+encodeURIComponent(q):'')+'#full-map';}
-  mapForm?.addEventListener('submit',e=>{e.preventDefault();mapSearch($('#map-query').value);track('map_search',{section:'map'});});
+  function mapSearch(value){location.assign(C.mapSearchUrl(value));}
+  mapForm?.addEventListener('submit',e=>{e.preventDefault();track('map_search',{section:'map'});mapSearch($('#map-query').value);});
   if(map){const q=new URLSearchParams(location.search).get('q');if(q){$('#map-query').value=q.slice(0,80);mapSearch(q);}}
   const news=$('#news-items');
   if(news){

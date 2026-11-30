@@ -65,3 +65,8 @@ test('production API targeting excludes lookalike hosts and local previews',()=>
   assert.equal(C.apiBase('www.thefloridasignal.com'),'https://api.thefloridasignal.com');
   assert.equal(C.apiBase('thefloridasignal.com.evil.test'),'');assert.equal(C.apiBase('127.0.0.1'),'');
 });
+test('map searches open visible full-map results and cannot inject another destination',()=>{
+  assert.equal(C.mapSearchUrl('  San Marco  '),'/fort-lauderdale/neighborhoods/?q=San%20Marco');
+  assert.doesNotMatch(C.mapSearchUrl('https://example.invalid/?embed=map'),/\?embed=map/);
+  assert.equal(new URL(C.mapSearchUrl('x'.repeat(100)),'https://thefloridasignal.com').searchParams.get('q').length,80);
+});
