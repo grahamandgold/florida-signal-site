@@ -10,6 +10,11 @@ const test = base.test.extend({
       headers: { 'Access-Control-Allow-Origin': '*' },
       body: JSON.stringify({ ok: true })
     }));
+    await context.route(/https:\/\/(?:[a-z0-9-]+\.)?(?:google-analytics\.com|googletagmanager\.com)\//, route => route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: '/* Automated checks never write Google Analytics traffic. */'
+    }));
     await use();
   }, { auto: true }]
 });

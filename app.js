@@ -2732,19 +2732,21 @@
   }
 
   function trackEvent(name, properties) {
+    if (!window.FloridaSignalAnalytics?.isAllowed()) return;
     const payload = JSON.stringify({
       event: name,
       page: window.location.pathname,
       session_id: analyticsSessionId(),
       properties: Object.assign({ device: window.matchMedia("(max-width: 620px)").matches ? "mobile" : "desktop" }, properties || {})
     });
-    if (window.dataLayer && Array.isArray(window.dataLayer)) window.dataLayer.push(Object.assign({ event: name }, properties || {}));
+    document.dispatchEvent(new CustomEvent("fs-analytics", { detail: { event: name, properties: properties || {} } }));
     try {
       fetch(apiUrl("/api/events"), { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true, credentials: "omit" }).catch(function () { /* Analytics are best-effort. */ });
     } catch (error) { /* Analytics must never block the product. */ }
   }
 
   function initAnalytics() {
+    document.addEventListener("fs-analytics-consent", event => { if (event.detail?.granted) trackEvent("page_view", { page_name: document.body.getAttribute("data-page") || "unknown" }); });
     trackEvent("page_view", { page_name: document.body.getAttribute("data-page") || "unknown" });
     document.addEventListener("click", function (event) {
       const target = event.target && event.target.closest ? event.target.closest("a,button") : null;
