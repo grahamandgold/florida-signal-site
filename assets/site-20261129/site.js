@@ -42,7 +42,7 @@
     if(el.hasAttribute('data-signup')){track('newsletter_cta',{placement:placement(el)});openSignup(el);}
     if(el.hasAttribute('data-close'))el.closest('dialog').close();
     if(el.matches('a[href^="mailto:"]'))track(el.getAttribute('href').includes('sample')?'sample_request':'contact_email_click',{placement:placement(el)});
-    if(['/map/','/search/','/research/'].includes(el.getAttribute('href')))track('tool_open',{section:el.getAttribute('href').replaceAll('/',''),placement:placement(el)});
+    if(el.hasAttribute('data-research-open')||['/map/','/search/','/research/'].includes(el.getAttribute('href')))track('tool_open',{section:el.hasAttribute('data-research-open')?'research':el.getAttribute('href').replaceAll('/',''),placement:placement(el)});
   });
   dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   document.addEventListener('invalid',e=>{if(e.target.closest('#signup-form'))track('signup_validation_error',{section:e.target===email?'email':'zip',status:'native_validation'});},true);
