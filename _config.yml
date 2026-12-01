@@ -1,0 +1,42 @@
+# Publish reader pages and assets; keep operational/source material out of Pages.
+# Repository history and the separate API are outside this build setting.
+exclude:
+  - node_modules
+  - vendor
+  - cms
+  - ops
+  - supabase
+  - tests
+  - mailchimp
+  - newsletter/editions
+  - archive
+  - server.py
+  - health_snapshot.py
+  - package.json
+  - package-lock.json
+  - playwright.config.js
+  - README.txt
+  - AI_HANDOFF.md
+  - AUTOMATION_AND_AGENT_INVENTORY_2026-08-11.md
+  - BRAND_KIT.md
+  - CLAUDETTE_HANDOFF_2026-07-19.md
+  - CLAUDE_DESIGN_VISUAL_AUDIT_2026-08-11.md
+  - DATA_WIRE_UX_INTELLIGENCE_AUDIT_2026-08-12.md
+  - DESKTOP_HANDOFF_STEP1_2026-07-19.md
+  - EDITORIAL_LOOP_RUNBOOK.md
+  - FLORIDA_SIGNAL_BUILD_REPORT.md
+  - FLORIDA_SIGNAL_TAGGING_SYSTEM.md
+  - FLORIDA_SIGNAL_VERIFIED_CHECKPOINT_2026-07-19.md
+  - LIVE_DATA_OPERATIONS_HANDOFF.md
+  - NEWSLETTER_LAUNCH_HANDOFF_2026-08-15.md
+  - NIGHT_HANDOFF_2026-08-11.md
+  - README.md
+  - RELIABILITY_REPAIR_2026-09-27.md
+  - REMAINING_WORK_REGISTER_2026-07-28.md
+  - RUNTIME_BOUNDARIES_2026-09-27.md
+  - SCORING_EVIDENCE_CORRECTION_2026-07-19.md
+  - SCORING_EVIDENCE_PACKET_2026-07-19.md
+  - SITE_MAINTENANCE_RUNBOOK.md
+  - SOCIAL_MEDIA_ASSET_GUIDE.md
+  - SYSTEM_STATE_2026-07-28.md
+  - SYSTEM_STATE_2026-08-11.md

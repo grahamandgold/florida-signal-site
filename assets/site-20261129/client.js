@@ -4,6 +4,8 @@
   else root.FloridaSignalClient = client;
 })(typeof window !== 'undefined' ? window : globalThis, function() {
   'use strict';
+  const FREE_WEEKLY_ID='florida-lede';
+  const FREE_WEEKLY_DISPLAY_NAME='The Broward Lede';
   // Same public read boundary as the existing field map. This is a publishable key, never a service key.
   const RECORDS = 'https://jrjewmzkyluxdywyusrw.supabase.co/rest/v1/permits';
   const PUBLIC_KEY = 'sb_publishable_dEyBjKE_vcTj3YYx4p6XvA_xnkVW3Wb';
@@ -41,7 +43,7 @@
   function signupResult(data) {
     if(!data||data.ok!==true)throw new Error('We could not confirm your signup. Please try again or email desk@thefloridasignal.com.');
     const synced=data.delivery==='synced'&&data.mailchimp_synced===true;
-    return {status:synced?'synced':data.delivery==='local_only'?'local_only':'pending',message:synced?'Your signup is saved. Watch for The Florida Lede. If you previously unsubscribed, email desk@thefloridasignal.com to rejoin.':'Your signup is saved. Email delivery is still being confirmed. Contact desk@thefloridasignal.com if you need help.'};
+    return {status:synced?'synced':data.delivery==='local_only'?'local_only':'pending',message:synced?'Your signup is saved. Watch for '+FREE_WEEKLY_DISPLAY_NAME+'. If you previously unsubscribed, email desk@thefloridasignal.com to rejoin.':'Your signup is saved. Email delivery is still being confirmed. Contact desk@thefloridasignal.com if you need help.'};
   }
   async function jsonRequest(fetcher,url,options={}) {
     const response=await fetcher(url,options);
@@ -72,5 +74,5 @@
     if(!payload||payload.configured!==true||payload.connected!==true||!Array.isArray(payload.stories))return [];
     return payload.stories.filter(s=>s&&s.review_status==='approved'&&typeof s.title==='string'&&s.title.trim()&&typeof s.id==='string'&&Array.isArray(s.source_links)&&s.source_links.some(x=>/^https?:\/\//i.test(x))).slice(0,12);
   }
-  return Object.freeze({apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
+  return Object.freeze({FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
 });

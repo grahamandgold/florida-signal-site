@@ -32,8 +32,8 @@
   let returnFocus=null,busy=false,complete=false;
   function openSignup(trigger){
     returnFocus=menu?.contains(trigger)?toggle:trigger;closeMenu();
-    if(!busy&&!complete){form.reset();emailStep.hidden=false;zipStep.hidden=true;email.required=true;zip.required=false;status.textContent='';status.classList.remove('status-error');submit.disabled=false;submit.textContent='Join The Florida Lede →';}
-    $('#signup-context').textContent='The Florida Lede · Free newsletter';
+    if(!busy&&!complete){form.reset();emailStep.hidden=false;zipStep.hidden=true;email.required=true;zip.required=false;status.textContent='';status.classList.remove('status-error');submit.disabled=false;submit.textContent='Join '+C.FREE_WEEKLY_DISPLAY_NAME+' →';}
+    $('#signup-context').textContent=C.FREE_WEEKLY_DISPLAY_NAME+' · Free newsletter';
     dialog.showModal();(complete?$('.close-dialog',dialog):zipStep.hidden?email:zip).focus();
   }
   dialog?.addEventListener('close',()=>{(returnFocus?.getClientRects().length?returnFocus:toggle)?.focus();});
@@ -100,13 +100,13 @@
     fetch(base+'/api/cms',{headers:{Accept:'application/json'},credentials:'omit',signal:controller.signal}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(payload=>{
       const stories=C.publicStories(payload);
       for(const s of stories){const article=el('article','','story-row'),body=el('div',''),category=el('p',s.category||'Public brief','eyebrow'),h=el('h2',''),link=el('a',s.title);link.href='/fort-lauderdale/briefs/?story='+encodeURIComponent(s.id);h.append(link);body.append(category,h,el('p',String(s.summary||'')),el('p','Published '+date(s.published_at),'meta'));article.append(body);news.append(article);}
-      $('#news-status').textContent=stories.length?stories.length+' public '+(stories.length===1?'brief.':'briefs.'):'No public briefs are available here yet. Explore the research tools below, or join The Florida Lede for updates.';
+      $('#news-status').textContent=stories.length?stories.length+' public '+(stories.length===1?'brief.':'briefs.'):'No public briefs are available here yet. Explore the research tools below, or join The Broward Lede for updates.';
     }).catch(()=>{$('#news-status').textContent='Public briefs are temporarily unavailable. Explore the research tools below, or check back later.';}).finally(()=>clearTimeout(timer));
   }
   const clock=$('[data-source-clock]');
   if(clock)clock.textContent='Dates describe the filing or public decision. An application is not an approval. Details appear with each record.';
   $('#share-site')?.addEventListener('click',async()=>{
-    const payload={title:'Florida Signal',text:'Development intelligence for Broward County. Join The Florida Lede.',url:'https://thefloridasignal.com/?utm_source=share&utm_medium=referral&utm_campaign=reader'};
+    const payload={title:'Florida Signal',text:'Development intelligence for Broward County. Join The Broward Lede.',url:'https://thefloridasignal.com/?utm_source=share&utm_medium=referral&utm_campaign=reader'};
     try{if(navigator.share){await navigator.share(payload);track('share_click',{method:'native'});$('#share-status').textContent='Thanks for sharing Florida Signal.';}else{await navigator.clipboard.writeText(payload.url);track('share_click',{method:'copy'});$('#share-status').textContent='Florida Signal link copied.';}}
     catch(err){if(err.name!=='AbortError')$('#share-status').textContent='Share thefloridasignal.com with someone who follows Broward.';}
   });

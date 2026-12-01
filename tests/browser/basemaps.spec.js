@@ -102,3 +102,37 @@ test("the field map initializes before the first current-month permit arrives", 
   await expect(page.locator("[data-signal-controls]")).not.toContainText("Loading Signals");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test("an empty current-month sample does not leave a connecting carousel",async({page})=>{
+  await mockMapSources(page,{mappedRecords:[],featuredRecords:[]});
+  await page.setViewportSize({width:390,height:844});await page.goto("/fort-lauderdale/");
+  await expect(page.locator('[data-stat="permits"]').first()).toHaveText("1");
+  await expect(page.locator(".mobile-live-rail")).toBeHidden();
+  await expect(page.locator("#live-bar-story")).not.toContainText("connecting");
+  await expect(page.locator("#signal-list")).toContainText("Read the latest reporting");
+});
+
+test("a long mobile record stays below the sticky header with its own scroll", async ({page}) => {
+  await mockMapSources(page, {mappedRecords: [{...located,
+    description: "A long public-record description. ".repeat(40)}]});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/fort-lauderdale/neighborhoods/');
+  const marker = page.getByRole('button',{name:'Open record: 100 Test Street',exact:true});
+  await expect(marker).toBeVisible();
+  // Readers can tap while the upper portion of the map has scrolled away.
+  await page.locator('#full-map').evaluate(map => window.scrollTo(0, scrollY + map.getBoundingClientRect().top + 100));
+  await marker.click();
+  const popup = page.locator('#full-map .leaflet-popup-content-wrapper');
+  await expect(popup).toBeVisible();
+  await expect.poll(async () => {
+    const box = await popup.boundingBox();
+    const header = await page.locator('.site-header').boundingBox();
+    return box.y >= header.y + header.height && box.y + box.height < 844;
+  }).toBe(true);
+  await expect(page.locator('.full-map-canvas .map-publish-tools--map')).toBeHidden();
+  const content = page.locator('#full-map .leaflet-popup-content');
+  expect(await content.evaluate(node => getComputedStyle(node).overflowY)).toBe('auto');
+  await page.getByRole('button',{name:'Close popup',exact:true}).click();
+  await expect(popup).toBeHidden();
+  await expect(page.locator('.full-map-canvas .map-publish-tools--map')).toBeVisible();
+});
