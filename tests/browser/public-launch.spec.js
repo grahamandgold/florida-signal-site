@@ -23,9 +23,11 @@ test('news links to approved permanent articles and ignores unsolicited CMS draf
   await expect(page.getByText('Internal draft that must stay private',{exact:true})).toHaveCount(0);
   await story.click();
   const article=page.locator('article[data-article-id="fsa_01M8Q3HK18ADBA4739BWWFK08E"]');
-  await expect(article).toHaveAttribute('data-revision-id','rev_01M8QT8PQ0MZGNP7BQTHHVNJ9A');
-  await expect(article).toHaveAttribute('data-content-hash','7057aaac21a741b8bf502383f5b8067cfd06102627a7017c4b359282432ddd78');
+  await expect(article).toHaveAttribute('data-revision-id','rev_01M8S0R2BKZWSB1QA78MFDD5H5');
+  await expect(article).toHaveAttribute('data-content-hash','87c75c4b51b4c570cbe193976bf7509f6548aba007df0cd6ea4a18cefb8e5ed9');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://thefloridasignal.com/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/');
+  await expect(article.locator('.article-photo img')).toHaveAttribute('src','/assets/editorial/97c8d3a2b3d22ecb9d89b5bf2df88a2d512f24e90d6aeb4d95c2cc4dbed3535c.jpg');
+  await expect(article.locator('.article-photo figcaption')).toContainText('Photo: City of Fort Lauderdale');
   await expect(article.getByRole('heading',{name:'The source documents.',exact:true})).toBeVisible();
   await expect(article.getByRole('button',{name:'Get the free newsletter →',exact:true})).toBeVisible();
 });
@@ -34,6 +36,8 @@ test('homepage uses approved article links, dates and reader tools without priva
   await page.setViewportSize({width:390,height:844});await page.goto('/');
   const news=page.getByRole('region',{name:'Latest intelligence.',exact:true});
   await expect(news).toBeVisible();await expect(news.locator('article')).toHaveCount(4);
+  await expect(news.locator('.home-news-photo img')).toBeVisible();
+  await expect(news.locator('.home-news-photo figcaption')).toHaveText('Photo: City of Fort Lauderdale');
   await expect(news).not.toContainText(/\bdraft\b|\bprepared\b|\d+ (?:hours?|minutes?) ago/i);
   for(const time of await news.locator('time').all())await expect(time).toHaveText('Nov 30, 2026');
   for(const link of await news.locator('h3 a').all())await expect(link).toHaveAttribute('href',/^\/news\/fsa_[A-Z0-9]+\/$/);
