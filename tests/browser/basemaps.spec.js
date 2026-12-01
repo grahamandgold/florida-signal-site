@@ -102,3 +102,12 @@ test("the field map initializes before the first current-month permit arrives", 
   await expect(page.locator("[data-signal-controls]")).not.toContainText("Loading Signals");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test("an empty current-month sample does not leave a connecting carousel",async({page})=>{
+  await mockMapSources(page,{mappedRecords:[],featuredRecords:[]});
+  await page.setViewportSize({width:390,height:844});await page.goto("/fort-lauderdale/");
+  await expect(page.locator('[data-stat="permits"]').first()).toHaveText("1");
+  await expect(page.locator(".mobile-live-rail")).toBeHidden();
+  await expect(page.locator("#live-bar-story")).not.toContainText("connecting");
+  await expect(page.locator("#signal-list")).toContainText("Read the latest reporting");
+});

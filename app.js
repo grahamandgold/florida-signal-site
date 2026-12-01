@@ -462,7 +462,9 @@
     const ticker = el("#live-bar-story");
     const mobileTicker = el("#mobile-live-story");
     const cmsStories = state.cms && state.cms.connected && Array.isArray(state.cms.stories) ? state.cms.stories.slice(0, 4) : [];
-    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "The public feed is connecting…");
+    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "Explore the latest intelligence in News.");
+    const mobileRail = el(".mobile-live-rail");
+    if (mobileRail) mobileRail.hidden = !cmsStories.length && !state.records.length;
     if (ticker) ticker.textContent = liveHeadline;
     if (mobileTicker) mobileTicker.textContent = liveHeadline;
     startSignalTicker((cmsStories.length ? cmsStories.map(function (story) { return story.title; }) : state.records.slice(0, 8).map(recordHeadline)).filter(Boolean));
@@ -484,7 +486,7 @@
     }
     const candidates = state.featured.length ? state.featured.slice(0, 4) : state.records.slice(0, 4);
     if (!candidates.length) {
-      list.innerHTML = '<div class="loading-row">The public feed is temporarily unavailable. No substitute data is being shown.</div>';
+      list.innerHTML = '<div class="loading-row">No current-window records are loaded in this sample. <a href="/search/">Search the public record →</a> · <a href="/news/">Read the latest reporting →</a></div>';
       return;
     }
     list.innerHTML = candidates.map(function (record) {

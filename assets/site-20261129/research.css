@@ -71,3 +71,6 @@ body.map-embed{overflow:hidden}
 body.map-embed .full-map-sidebar,body.map-embed .map-publish-tools{display:none!important}
 body.map-embed .live-map-stage>.full-map-shell{display:block;min-height:0;height:100vh;width:100%}
 body.map-embed .full-map-canvas,body.map-embed #full-map{height:100vh!important;min-height:0!important;width:100%}
+
+/* Hide an empty record carousel; keep the reader routes available below. */
+.mobile-live-rail[hidden]{display:none!important}.mobile-live-rail__head p,.mobile-live-rail__head strong,.mobile-live-rail__foot{color:var(--muted)!important}
