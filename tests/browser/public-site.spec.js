@@ -38,8 +38,14 @@ test("non-map desks initialize without Leaflet", async ({ page }) => {
 
   for (const route of routes) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
-    const freshness = page.locator("[data-updated]").first();
-    await expect(freshness).not.toContainText("Connecting to the record", { timeout: 30_000 });
+    if(route.endsWith("/method/")){
+      // Collector clocks were deliberately removed from this reader-facing page.
+      await expect(page.locator("[data-updated]")).toHaveCount(0);
+      await expect(page.locator("h1")).toBeVisible();
+    }else{
+      const freshness = page.locator("[data-updated]").first();
+      await expect(freshness).not.toContainText("Connecting to the record", { timeout: 30_000 });
+    }
   }
 
   expect(errors, errors.join("\n")).toEqual([]);
