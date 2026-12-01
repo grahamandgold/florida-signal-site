@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://thefloridasignal.com/sitemap.xml
+
+Sitemap: https://thefloridasignal.com/news-sitemap.xml
