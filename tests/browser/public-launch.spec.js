@@ -8,12 +8,22 @@ test('map searches open the full map where record results remain visible',async(
   await expect(page.getByRole('region',{name:'Development record search',exact:true})).toBeVisible();
   expect(new URL(page.url()).searchParams.has('embed')).toBe(false);
 });
-test('news excludes draft material even if an upstream payload accidentally includes it',async({page})=>{
+test('news links to approved permanent articles and ignores unsolicited CMS drafts',async({page})=>{
   await page.route('**/api/cms',r=>r.fulfill({json:{configured:true,connected:true,stories:[
     {id:'public',title:'Approved public brief',summary:'Source-linked public text',review_status:'approved',source_links:['https://example.com/record']},
     {id:'private',title:'Internal draft that must stay private',review_status:'draft',source_links:['https://example.com/record']}
   ]}}));
   await page.goto('/news/');
-  await expect(page.getByRole('heading',{name:'Approved public brief',exact:true})).toBeVisible();
+  const story=page.getByRole('link',{name:'Beachside Fire Station 13 could nearly double in size',exact:true});
+  await expect(story).toBeVisible();
+  await expect(story).toHaveAttribute('href','/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/');
+  await expect(page.getByText('Approved public brief',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Internal draft that must stay private',{exact:true})).toHaveCount(0);
+  await story.click();
+  const article=page.locator('article[data-article-id="fsa_01M8Q3HK18ADBA4739BWWFK08E"]');
+  await expect(article).toHaveAttribute('data-revision-id','rev_01M8QT8PQ0MZGNP7BQTHHVNJ9A');
+  await expect(article).toHaveAttribute('data-content-hash','7057aaac21a741b8bf502383f5b8067cfd06102627a7017c4b359282432ddd78');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://thefloridasignal.com/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/');
+  await expect(article.getByRole('heading',{name:'The source documents.',exact:true})).toBeVisible();
+  await expect(article.getByRole('button',{name:'Get the free newsletter →',exact:true})).toBeVisible();
 });
