@@ -36,3 +36,20 @@ test('only allowlisted interaction metadata reaches Google, without duplicate pa
   assert.equal(A.safeEvent({event:'page_view'},C),null);
   assert.equal(A.safeEvent({event:'made_up',properties:{email:'owner@example.com'}},C),null);
 });
+
+const publishedArticleIds = ["fsa_01M8Q3HK18ADBA4739BWWFK08E", "fsa_01M8Q3HK18W9CH4PAW60PPPR82", "fsa_01M8Q3HK18H406JYF4WAAD3T28", "fsa_01M8Q3HK18GMQAD7HWKZPTG1AK", "fsa_01M8Q3HK18YE73423CDV6G6YF7", "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ", "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3", "fsa_01M8Q3HK18Q23Q97F0M8QMGS3W", "fsa_01M8Q3HK18QANC23FXDGT9NNG3", "fsa_01M8Q3HK19WYTZ4AD4VX80XHFE", "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK", "fsa_01M8Q3HK19Y7TYN330BRJWVCHX", "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1", "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T"];
+
+test('every current permanent article preserves its public ID and campaign attribution without contact or search data',()=>{
+  for(const id of publishedArticleIds){
+    const path='/news/'+id+'/';
+    const info=A.pageInfo('https://thefloridasignal.com'+path+'?utm_source=florida_lede&utm_medium=email&utm_campaign=florida-lede-2026-12-01&utm_content=email%40example.com&q=Private+Address&email=owner%40example.com#private','https://thefloridasignal.com'+path+'?email=private');
+    assert.equal(info.page_location,'https://thefloridasignal.com'+path+'?utm_source=florida_lede&utm_medium=email&utm_campaign=florida-lede-2026-12-01');
+    assert.equal(info.page_referrer,'https://thefloridasignal.com'+path);
+    assert.equal(info.page_title,'Florida Signal · News article');
+  }
+});
+test('free-text slugs, malformed article IDs and private paths remain collapsed',()=>{
+  for(const path of ['/news/owner@example.com/','/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/private/','/news/fsa_01M8Q3HK18ADBA4739BWWFK08I/','/news/fsa_01M8Q3HK18ADBA4739BWWFK08E','/my-signal/profile/','/news/drafts/']){
+    assert.equal(A.safePath(path),'/other/');
+  }
+});

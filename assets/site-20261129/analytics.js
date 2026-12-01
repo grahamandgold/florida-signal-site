@@ -8,8 +8,9 @@
   const names={'/':'Home','/news/':'News','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/newsletters/development-watch/':'Development Watch','/research/':'Research','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Data Room','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
   const cards=new Set(['application-pulse','trades-pulse','place-lens','high-value','operator-board','records-desk','value-universe','company-lens','meetings-watch','storm-window']);
   function allowedHost(host){return host==='thefloridasignal.com'||host==='www.thefloridasignal.com';}
+  function isArticlePath(path){return /^\/news\/fsa_[0-9A-HJKMNP-TV-Z]{26}\/$/.test(String(path));}
   function safePath(path){
-    if(Object.hasOwn(names,path))return path;
+    if(Object.hasOwn(names,path)||isArticlePath(path))return path;
     const card=String(path).match(/^\/fort-lauderdale\/share\/([a-z-]+)\.html$/);
     return card&&cards.has(card[1])?path:'/other/';
   }
@@ -21,7 +22,7 @@
     }
     let from='';
     try{const r=new URL(referrer);if(/^https?:$/.test(r.protocol))from=allowedHost(r.hostname)?'https://thefloridasignal.com'+safePath(r.pathname):r.origin+'/';}catch(_){}
-    const info={page_location:clean.href,page_referrer:from,page_title:'Florida Signal · '+(names[path]||'Research visual')};
+    const info={page_location:clean.href,page_referrer:from,page_title:'Florida Signal · '+(names[path]||(isArticlePath(path)?'News article':'Research visual'))};
     if(u.searchParams.get('fs_analytics_debug')==='1')info.debug_mode=true;
     return info;
   }

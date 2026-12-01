@@ -462,7 +462,9 @@
     const ticker = el("#live-bar-story");
     const mobileTicker = el("#mobile-live-story");
     const cmsStories = state.cms && state.cms.connected && Array.isArray(state.cms.stories) ? state.cms.stories.slice(0, 4) : [];
-    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "The public feed is connecting…");
+    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "Explore the latest intelligence in News.");
+    const mobileRail = el(".mobile-live-rail");
+    if (mobileRail) mobileRail.hidden = !cmsStories.length && !state.records.length;
     if (ticker) ticker.textContent = liveHeadline;
     if (mobileTicker) mobileTicker.textContent = liveHeadline;
     startSignalTicker((cmsStories.length ? cmsStories.map(function (story) { return story.title; }) : state.records.slice(0, 8).map(recordHeadline)).filter(Boolean));
@@ -484,7 +486,7 @@
     }
     const candidates = state.featured.length ? state.featured.slice(0, 4) : state.records.slice(0, 4);
     if (!candidates.length) {
-      list.innerHTML = '<div class="loading-row">The public feed is temporarily unavailable. No substitute data is being shown.</div>';
+      list.innerHTML = '<div class="loading-row">No current-window records are loaded in this sample. <a href="/search/">Search the public record →</a> · <a href="/news/">Read the latest reporting →</a></div>';
       return;
     }
     list.innerHTML = candidates.map(function (record) {
@@ -1197,10 +1199,11 @@
     var container = state.map && state.map.getContainer();
     var width = container ? container.clientWidth : window.innerWidth;
     var height = container ? container.clientHeight : window.innerHeight;
+    var viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     return {
       maxWidth: Math.max(200, Math.min(340, width - 52)),
       minWidth: Math.min(230, Math.max(180, width - 72)),
-      maxHeight: Math.max(150, Math.min(420, height - 80)),
+      maxHeight: Math.max(120, Math.min(420, height - 80, viewportHeight - 180)),
       className: "signal-popup", autoPan: true,
       autoPanPaddingTopLeft: L.point(12, 12),
       autoPanPaddingBottomRight: L.point(12, 12)
@@ -1212,8 +1215,17 @@
     if (!map || map._fsPopupGuard) return;
     map._fsPopupGuard = true;
     var container = map.getContainer();
-    map.on("popupopen", function () { container.classList.add("has-open-popup"); });
-    map.on("popupclose", function () { container.classList.remove("has-open-popup"); });
+    map.on("popupopen", function () {
+      container.classList.add("has-open-popup");
+      if (container.parentElement) container.parentElement.classList.add("has-open-popup");
+      // Leaflet pans within the map, not the page. A phone reader may have
+      // scrolled its upper edge behind the sticky header before tapping.
+      if (window.innerWidth <= 620) container.scrollIntoView({block: "center", behavior: "instant"});
+    });
+    map.on("popupclose", function () {
+      container.classList.remove("has-open-popup");
+      if (container.parentElement) container.parentElement.classList.remove("has-open-popup");
+    });
   }
 
   function drawSignalLayer() {
@@ -2617,7 +2629,7 @@
     const prompt = document.createElement("div");
     prompt.className = "brief-prompt";
     prompt.hidden = true;
-    prompt.innerHTML = '<div class="brief-prompt__backdrop" data-brief-prompt-close></div><section class="brief-prompt__dialog" role="dialog" aria-modal="true" aria-labelledby="brief-prompt-title" aria-describedby="brief-prompt-dek"><button class="brief-prompt__close" type="button" data-brief-prompt-close aria-label="Close The Florida Lede signup">×</button><div class="brief-prompt__mark" aria-hidden="true"><img src="/assets/mark-full-color.png" alt=""></div><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Tomorrow starts tonight</p><h2 id="brief-prompt-title">Get The Florida Lede.</h2><p id="brief-prompt-dek">One sharp Broward email: consequential filings, neighborhood movement, meetings, storm readiness and the records behind every claim.</p><form class="signup signup--prompt" data-signup-form data-signup-source="manual-preview"><label class="sr-only" for="prompt-email">Email address</label><input id="prompt-email" name="email" type="email" autocomplete="email" placeholder="Your email address" required><label class="sr-only" for="prompt-zip">ZIP you watch</label><input id="prompt-zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" placeholder="ZIP you watch" required><button type="submit">Send me the brief →</button><p class="signup__message" data-signup-message aria-live="polite"></p></form><p class="brief-prompt__fine">Free · Broward Audience · unsubscribe anytime · powered by Graham &amp; Gold LLC</p></section>';
+    prompt.innerHTML = '<div class="brief-prompt__backdrop" data-brief-prompt-close></div><section class="brief-prompt__dialog" role="dialog" aria-modal="true" aria-labelledby="brief-prompt-title" aria-describedby="brief-prompt-dek"><button class="brief-prompt__close" type="button" data-brief-prompt-close aria-label="Close The Broward Lede signup">×</button><div class="brief-prompt__mark" aria-hidden="true"><img src="/assets/mark-full-color.png" alt=""></div><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Tomorrow starts tonight</p><h2 id="brief-prompt-title">Get The Broward Lede.</h2><p id="brief-prompt-dek">One sharp Broward email: consequential filings, neighborhood movement, meetings, storm readiness and the records behind every claim.</p><form class="signup signup--prompt" data-signup-form data-signup-source="manual-preview"><label class="sr-only" for="prompt-email">Email address</label><input id="prompt-email" name="email" type="email" autocomplete="email" placeholder="Your email address" required><label class="sr-only" for="prompt-zip">ZIP you watch</label><input id="prompt-zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" placeholder="ZIP you watch" required><button type="submit">Send me the brief →</button><p class="signup__message" data-signup-message aria-live="polite"></p></form><p class="brief-prompt__fine">Free · Broward Audience · unsubscribe anytime · powered by Graham &amp; Gold LLC</p></section>';
     document.body.appendChild(prompt);
     const closeButtons = els("[data-brief-prompt-close]", prompt);
     let previousFocus = null;
@@ -2795,7 +2807,7 @@
         { href: "/research/", label: "Research", current: true },
         { href: "/search/", label: "Search" },
         { href: "/about/", label: "About" },
-        { href: "/newsletters/", label: "Get The Florida Lede — Free", className: "nav-signup" }
+        { href: "/newsletters/", label: "Get The Broward Lede — Free", className: "nav-signup" }
       ];
       navigation.innerHTML = items.map(function (item) {
         return '<a href="' + item.href + '"' + (item.className ? ' class="' + item.className + '"' : '') + (item.current ? ' aria-current="page"' : '') + '>' + item.label + '</a>';
