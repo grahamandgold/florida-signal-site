@@ -419,13 +419,13 @@
     if (!grid || !reader) return;
     const stories = state.cms && Array.isArray(state.cms.stories) ? state.cms.stories : [];
     if (loadError) {
-      if (status) status.textContent = "The approved public wire is temporarily unavailable. No older draft is being substituted.";
+      if (status) status.textContent = "Read the latest reporting in News.";
       grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Source gate closed</p><h2>No brief is being inferred.</h2><p>The permit, meeting and map surfaces remain available while the editorial wire reconnects.</p><a class="button" href="' + PUBLIC_ROUTES.neighborhoods + '">Open live field map →</a></div>';
       return;
     }
     if (!state.cms.configured) {
-      if (status) status.textContent = "The Fort Lauderdale Briefs desk is ready; The Data Wire connection has not been configured on this server.";
-      grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Desk ready · no synthetic seed</p><h2>The first brief will arrive through the source gate.</h2><p>This page starts honestly empty. Drafts, agent notes and uncited summaries remain private until a human editor approves a source-linked WirePacket.</p><a class="button" href="' + PUBLIC_ROUTES.method + '">Read the publishing standard →</a></div>';
+      if (status) status.textContent = "Read the latest Florida Signal reporting in News.";
+      grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Florida Signal reporting</p><h2>The latest intelligence is in News.</h2><p>Read our source-linked reporting on development, property and public decisions.</p><a class="button" href="' + PUBLIC_ROUTES.method + '">Read the publishing standard →</a></div>';
       return;
     }
     if (status) status.textContent = stories.length ? formatNumber(stories.length) + " approved brief" + (stories.length === 1 ? "" : "s") + " on the public wire · city: Fort Lauderdale" : "The Data Wire is connected. No Fort Lauderdale brief has passed every publishing gate yet.";
@@ -667,18 +667,24 @@
     return "#00b8dc";
   }
 
+  function recordMarker(point, color, radius, label) {
+    return L.marker(point, {
+      keyboard: true, riseOnHover: true, bubblingMouseEvents: false,
+      title: "Open record: " + label,
+      icon: L.divIcon({className: "fs-record-marker", iconSize: [44, 44], iconAnchor: [22, 22],
+        popupAnchor: [0, -8], html: '<span style="--record-color:' + escapeHtml(color) +
+          ';--record-size:' + (radius * 2) + 'px" aria-hidden="true"></span>'})
+    });
+  }
+
   function drawMarkers(map, records) {
     if (state.markerLayer) state.markerLayer.remove();
     state.markerLayer = L.layerGroup().addTo(map);
     records.forEach(function (record) {
       if (!hasMapCoordinates(record)) return;
-      const marker = L.circleMarker([Number(record.lat), Number(record.lon)], {
-        radius: Number(permitDeclaredValue(record) || 0) >= 500000 ? 7 : 5,
-        color: "#ffffff",
-        weight: 1.5,
-        fillColor: markerColor(record),
-        fillOpacity: .88
-      }).bindPopup(mapPopup(record));
+      const marker = recordMarker([Number(record.lat), Number(record.lon)], markerColor(record),
+        Number(permitDeclaredValue(record) || 0) >= 500000 ? 7 : 5,
+        record.address || record.permit_number || "Permit filing").bindPopup(mapPopup(record), signalPopupOptions());
       marker.record = record;
       marker.addTo(state.markerLayer);
     });
@@ -941,8 +947,8 @@
     badge.rel = "noopener";
     badge.title = "Open Florida Signal";
     badge.setAttribute("aria-label", "Florida Signal Development Intelligence — open the live desk");
-    badge.innerHTML = '<img class="map-signal-control__lockup" src="/assets/lockup-2026-v2.png" ' +
-      'alt="Florida Signal — Development Intelligence" width="1800" height="248">';
+    badge.innerHTML = '<img class="map-signal-control__lockup" src="/assets/site-20261129/fs-lockup-compact-transparent-2510.png" ' +
+      'alt="Florida Signal" width="2510" height="556">';
     L.DomEvent.disableClickPropagation(badge);
     container.appendChild(badge);
     if (!container.querySelector(".map-key")) {
@@ -1188,10 +1194,16 @@
   function signalPopupOptions() {
     // This function is called only from map code after Leaflet has loaded. Keeping
     // L.point out of module initialization lets non-map pages use the shared app.
+    var container = state.map && state.map.getContainer();
+    var width = container ? container.clientWidth : window.innerWidth;
+    var height = container ? container.clientHeight : window.innerHeight;
     return {
-      maxWidth: 340, className: "signal-popup", autoPan: true,
-      autoPanPaddingTopLeft: L.point(24, 104),     // brand badge sits at the top centre
-      autoPanPaddingBottomRight: L.point(24, 120)  // key sits bottom-left, credit strip below
+      maxWidth: Math.max(200, Math.min(340, width - 52)),
+      minWidth: Math.min(230, Math.max(180, width - 72)),
+      maxHeight: Math.max(150, Math.min(420, height - 80)),
+      className: "signal-popup", autoPan: true,
+      autoPanPaddingTopLeft: L.point(12, 12),
+      autoPanPaddingBottomRight: L.point(12, 12)
     };
   }
 
@@ -1207,6 +1219,8 @@
   function drawSignalLayer() {
     if (!state.map || !window.FloridaSignalV1) return;
     const V = window.FloridaSignalV1;
+    const selectedId = signalState.selectedId;
+    var selectedMarker = null;
     if (signalState.layer) { state.map.removeLayer(signalState.layer); signalState.layer = null; }
     const items = visibleSignals();
     const useCluster = typeof L.markerClusterGroup === "function";
@@ -1214,18 +1228,19 @@
       ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 46, spiderfyOnMaxZoom: true, showCoverageOnHover: false })
       : L.layerGroup();
     items.forEach(function (s) {
-      const marker = L.circleMarker([s.latitude, s.longitude], {
-        radius: s.editorial_priority >= 70 ? 8 : 6,
-        color: "#ffffff", weight: 1.6,
-        fillColor: V.LAYER_COLOR[s.layer] || "#1767ff",
-        fillOpacity: .92
-      });
+      const marker = recordMarker([s.latitude, s.longitude], V.LAYER_COLOR[s.layer] || "#1767ff",
+        s.editorial_priority >= 70 ? 8 : 6, s.address || s.headline || "Public record");
       marker.signalId = s.signal_id;              // deterministic marker identity
       marker.bindPopup(signalCardHtml(s), signalPopupOptions());
+      marker.on("popupopen", function () { signalState.selectedId = s.signal_id; });
+      marker.on("popupclose", function () { if (signalState.selectedId === s.signal_id) signalState.selectedId = null; });
+      if (selectedId && s.signal_id === selectedId) selectedMarker = marker;
       layer.addLayer(marker);
     });
     signalState.layer = layer;
     layer.addTo(state.map);
+    if (state.markerLayer) state.map.removeLayer(state.markerLayer); // no duplicate legacy dots over filtered Signals
+    if (selectedMarker && state.map.hasLayer(selectedMarker)) selectedMarker.openPopup();
     const countEl = el("#signal-layer-count");
     if (countEl) countEl.textContent = formatNumber(items.length);
     const emptyEl = el("#signal-empty-state");
@@ -1257,12 +1272,9 @@
     const f = signalState.filters;
     const cities = uniqueTags(signalState.all.map(function (s) { return s._raw && s._raw.situs_city; })).sort();
 
-    const families = V.SOURCE_FAMILIES.map(function (fam) {
-      if (fam.status !== "live") {
-        return '<div class="signal-family signal-family--planned">' +
-          '<p class="signal-family__label">' + escapeHtml(fam.label) + ' <span class="signal-family__tag">Not connected yet</span></p>' +
-          '<p class="signal-family__note">' + escapeHtml(fam.note || "") + '</p></div>';
-      }
+    const families = V.SOURCE_FAMILIES.filter(function (fam) {
+      return fam.status === "live" && SOURCE_IN_FAMILY[fam.key];
+    }).map(function (fam) {
       const rows = (SOURCE_IN_FAMILY[fam.key] || []).map(function (pair) {
         const on = f.sources[pair[0]] !== false;
         const sourceCount = signalState.counts && signalState.counts[pair[0]];
@@ -1509,12 +1521,19 @@
     signalState.service.totals({}).then(function (t) { signalState.totals = t; renderSignalCounts(); }).catch(function () {});
     bindPopupOverlayGuard(state.map);
     await loadSignalsForView();
-    state.map.on("moveend zoomend", scheduleSignalReload);
+    var popupAutoPan = false;
+    state.map.on("autopanstart", function () { popupAutoPan = true; });
+    state.map.on("dragstart", function () { popupAutoPan = false; });
+    state.map.on("moveend", function () {
+      if (popupAutoPan) { popupAutoPan = false; return; }
+      scheduleSignalReload();
+    });
+    state.map.on("zoomend", scheduleSignalReload);
   }
 
   async function initMaps() {
     const node = el("#home-map") || el("#full-map") || el("#data-room-map");
-    if (!node || !window.L || !state.records.length) return;
+    if (!node || !window.L) return;
     try { await buildMap(node); await initSignalLayer(); }
     catch (error) {
       node.innerHTML = '<div class="loading-row">The official neighborhood layer is temporarily unavailable. No substitute map is being shown.</div>';
@@ -2683,41 +2702,9 @@
     return { badge: "unavailable", note: "Unrecognized state; no current source coverage inferred." };
   }
 
-  async function initDataHealth() {
-    const page = document.body.getAttribute("data-page") || "home";
-    if (page !== "method" || el("#source-health")) return;
-    const details = document.createElement("details");
-    details.className = "source-health";
-    details.id = "source-health";
-    if (page === "method") details.open = true;
-    details.innerHTML = '<summary><span><i aria-hidden="true"></i>Source clocks</span><strong>Checking each feed…</strong><small>Event dates ≠ pull times</small></summary><div class="shell source-health__grid"><p>Reading separate source, sync and event clocks…</p></div>';
-    const operations = el("#storm-operations");
-    const header = el(".site-header");
-    if (operations) operations.insertAdjacentElement("afterend", details);
-    else if (header) header.insertAdjacentElement("afterend", details);
-    details.addEventListener("toggle", function () { if (details.open) trackEvent("source_health_open", { placement: page }); });
-    try {
-      const response = await fetch(apiUrl("/api/data-health"), { cache: "no-store", headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error("Data health unavailable");
-      const payload = await response.json();
-      const sources = Array.isArray(payload.sources) ? payload.sources : [];
-      const counts = sources.reduce(function (result, source) { const badge = sourceReaderState(source).badge; result[badge] = (result[badge] || 0) + 1; return result; }, {});
-      const summary = el("summary strong", details);
-      if (summary) summary.textContent = ["available", "stale", "delayed", "preliminary", "refresh", "unavailable"].filter(function (key) { return counts[key]; }).map(function (key) { return counts[key] + " " + key; }).join(" · ") || "Source clocks unavailable";
-      const grid = el(".source-health__grid", details);
-      grid.innerHTML = sources.map(function (source) {
-        const reader = sourceReaderState(source);
-        const eventClock = source.event_through ? "Event through " + formatDate(source.event_through, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "Source-event date unavailable";
-        const systemClock = source.system_time ? "Refresh / receipt " + formatDate(source.system_time, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "System timestamp not exposed";
-        const verification = source.verification ? '<span class="source-health__evidence source-health__evidence--' + escapeHtml(source.verification) + '">' + escapeHtml(source.verification) + '</span>' : '';
-        return '<article><div><span class="source-health__status source-health__status--' + escapeHtml(reader.badge) + '">' + escapeHtml(reader.badge) + '</span><strong>' + escapeHtml(source.label) + '</strong>' + verification + '</div><p>' + escapeHtml(eventClock) + '</p><p>' + escapeHtml(systemClock) + '</p><p>' + escapeHtml(reader.note) + '</p><small>' + escapeHtml(source.cadence || "") + ' · ' + escapeHtml(source.detail || "") + '</small></article>';
-      }).join("") || '<p>Source health is unavailable. The site will not substitute an inferred green status.</p>';
-    } catch (error) {
-      const summary = el("summary strong", details);
-      if (summary) summary.textContent = "Health manifest unavailable";
-      const grid = el(".source-health__grid", details);
-      grid.innerHTML = '<p>Separate source clocks could not be loaded. No green status is being inferred.</p>';
-    }
+  function initDataHealth() {
+    // Operational source inventories and collector clocks belong in the private newsroom.
+    // Public records retain their own dates, provenance and uncertainty notes.
   }
 
   function analyticsSessionId() {
@@ -3006,7 +2993,10 @@
     const url = window.location.origin + PUBLIC_ROUTES.neighborhoods + "#full-map";
     const embedUrl = window.location.origin + PUBLIC_ROUTES.neighborhoods + "?embed=map#full-map";
     const embedCode = '<iframe src="' + embedUrl + '" width="100%" height="720" loading="lazy" title="Florida Signal live Broward field map"></iframe>';
-    if (new URLSearchParams(window.location.search).get("embed") === "map") document.body.classList.add("map-embed");
+    if (new URLSearchParams(window.location.search).get("embed") === "map") {
+      document.body.classList.add("map-embed");
+      window.scrollTo(0, 0);
+    }
     if (share) share.addEventListener("click", async function () {
       if (navigator.share) {
         try { await navigator.share({ title: "Florida Signal live Broward field map", url: url }); return; } catch (error) { if (error && error.name === "AbortError") return; }

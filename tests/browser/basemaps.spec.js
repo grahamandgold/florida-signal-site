@@ -90,3 +90,15 @@ for (const scenario of cases) {
     await expect(map.locator(".leaflet-control-attribution")).toContainText("contributors");
   });
 }
+
+// A new calendar month can have no current-month permits yet. The field map
+// must still initialize so its independent Signals query and overlays can run.
+test("the field map initializes before the first current-month permit arrives", async ({page})=>{
+  await mockMapSources(page,{mappedRecords:[],featuredRecords:[]});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/fort-lauderdale/neighborhoods/");
+  await expect(page.locator("#full-map.leaflet-container")).toBeAttached();
+  await expect(page.locator("#full-map .leaflet-tile-loaded").first()).toBeAttached();
+  await expect(page.locator("[data-signal-controls]")).not.toContainText("Loading Signals");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

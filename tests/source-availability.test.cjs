@@ -46,6 +46,7 @@ function render({failed = [], records = [], active = keys, capped = [], estimate
     signalState:state, SIGNAL_SOURCE_KEYS:keys, SITUS_CITY_NOTE:'Synthetic city note',
     state:{map:{removeLayer(){}}},
     L:{layerGroup:() => ({addLayer(){},addTo(){}}),circleMarker:() => ({bindPopup(){}})},
+    recordMarker:() => ({bindPopup(){return this;},on(){return this;}}),
     signalCardHtml:() => '',signalPopupOptions:() => ({}),
     el: selector => selector === '[data-signal-controls]' ? controls : selector === '#signal-count-readout' ? readout :
       selector === '#signal-empty-state' ? empty : selector === '#signal-layer-count' ? mapCount : null,

@@ -59,12 +59,12 @@
     function forgetCookies(){
       for(const cookie of ['_ga','_ga_'+ID.slice(2)])for(const domain of ['',w.location.hostname,'.thefloridasignal.com'])d.cookie=cookie+'=; Max-Age=0; path=/; SameSite=Lax; Secure'+(domain?'; domain='+domain:'');
     }
-    const panel=d.createElement('section');panel.className='fs-consent';panel.setAttribute('aria-label','Website analytics');
+    const panel=d.createElement('section');panel.hidden=true;panel.className='fs-consent';panel.setAttribute('aria-label','Website analytics');
     panel.innerHTML='<div class="fs-consent-copy"><h2>Help us make Florida Signal more useful.</h2><p>May we use Google Analytics to understand visits and newsletter signups? We keep email addresses, ZIP codes and search text out of analytics. <a href="/privacy/">Privacy details</a></p></div><div class="fs-consent-actions"><button type="button" class="fs-consent-allow">Allow analytics</button><button type="button" class="fs-consent-deny">Only essential</button></div><button type="button" class="fs-consent-close" aria-label="Close analytics choices">×</button>';
     const close=panel.querySelector('.fs-consent-close');
     const settings=d.createElement('button');settings.type='button';settings.className='fs-analytics-settings';settings.textContent='Analytics choices';
     (d.querySelector('footer')||d.body).append(settings);d.body.append(panel);
-    function show(fromSettings=false){openedFromSettings=fromSettings;panel.hidden=false;close.hidden=choice===null;if(fromSettings)panel.querySelector('.fs-consent-allow').focus();}
+    function show(fromSettings=false){openedFromSettings=fromSettings;panel.hidden=false;close.hidden=false;if(fromSettings)panel.querySelector('.fs-consent-allow').focus();}
     function hide(){panel.hidden=true;if(openedFromSettings)settings.focus({preventScroll:true});}
     function choose(next,persist=true){
       choice=next;if(persist)try{w.localStorage.setItem(KEY,JSON.stringify({choice,at:Date.now()}));}catch(_){}
@@ -77,13 +77,13 @@
     settings.addEventListener('click',()=>show(true));close.addEventListener('click',hide);
     panel.querySelector('.fs-consent-allow').addEventListener('click',()=>choose('granted'));
     panel.querySelector('.fs-consent-deny').addEventListener('click',()=>choose('denied'));
-    panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&choice!==null){event.preventDefault();hide();}});
+    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();hide();}});
     d.addEventListener('fs-analytics',event=>{
       if(choice!=='granted'||!started)return;
       const safe=safeEvent(event.detail,w.FloridaSignalClient);if(safe)command('event',safe.name,{...safe.properties,...info,send_to:ID});
     });
-    w.addEventListener('storage',event=>{if(event.key===KEY){const next=consentValue(event.newValue);if(next)choose(next,false);else if(started)choose('denied',false);else{choice=null;show();}}});
-    if(choice===null)show();else panel.hidden=true;
+    w.addEventListener('storage',event=>{if(event.key===KEY){const next=consentValue(event.newValue);if(next)choose(next,false);else if(started)choose('denied',false);else{choice=null;hide();}}});
+    panel.hidden=true;
     start();
     return Object.freeze({isAllowed:()=>choice==='granted'});
   }

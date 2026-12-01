@@ -8,10 +8,6 @@ test('missing and invalid counts never become zero or a fabricated total',()=>{
  for(const rows of [[],null,[{}]])assert.throws(()=>R.snapshot(rows));
  const s=R.snapshot([{payload:{stats:{permits_total:158205,broward_docs:null,p_parcel:999999}}}]);assert.equal(s.total,null);assert.equal(s.recordings,null);assert.equal(s.coverage,null);
 });
-test('the source count excludes internal clocks and derived duplicates',()=>{
- const s=R.feeds({sources:[{id:'permits',status:'current'},{id:'broward',status:'stale'},{id:'supabase-sync',status:'current'},{id:'aggregate-snapshot',status:'current'},{id:'editorial-transfer-permit-v1',status:'current'}]});
- assert.equal(s.length,2);assert.equal(s[1].status,'stale');assert.throws(()=>R.feeds({}));
-});
 test('the application window follows Fort Lauderdale calendar dates at UTC midnight',()=>{
  assert.deepEqual(R.dateWindow(new Date('2026-11-30T03:00:00Z')),{start:'2026-11-16',end:'2026-11-29'});
 });
