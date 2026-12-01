@@ -2777,6 +2777,14 @@ a.brand { width: auto; max-width: none; }
   visibility: hidden;
   pointer-events: none;
 }
+.leaflet-container.has-open-popup .leaflet-top,
+.leaflet-container.has-open-popup .map-reset-control {
+  visibility: hidden;
+  pointer-events: none;
+}
+.signal-popup .leaflet-popup-content-wrapper { background: #fff; }
+body.map-embed .cross-page-promo { display: none !important; }
+body.map-embed #full-map { scroll-margin-top: 0; }
 .map-signal-control, .map-key { transition: opacity .16s ease, visibility .16s ease; }
 
 /* Give a long Signal card its own scroll instead of letting it run past the map. */
@@ -2862,3 +2870,10 @@ a.brand { width: auto; max-width: none; }
   body[data-page="home"] .signal-row-wrap > .record-share { display: none; }
   body[data-page="home"] .signal-row__meta strong { color: var(--orange); text-transform: uppercase; }
 }
+
+/* Record targets remain 44px even when the visible map dot is small. */
+.fs-record-marker{display:flex!important;align-items:center;justify-content:center;background:transparent;border:0;border-radius:50%;touch-action:manipulation;cursor:pointer}
+.fs-record-marker>span{display:block;width:var(--record-size,12px);height:var(--record-size,12px);background:var(--record-color,#0757d9);border:2px solid white;border-radius:50%;box-shadow:0 1px 4px #0b203355;pointer-events:none}
+.fs-record-marker:focus-visible{outline:3px solid #0757d9;outline-offset:-3px;background:#ffffff99}
+.marker-cluster{min-width:44px;min-height:44px}.signal-popup .leaflet-popup-content{min-width:0!important;overflow-wrap:anywhere}
+.signal-card__actions a,.signal-card__actions button{min-height:44px}.leaflet-container .leaflet-control-zoom a{min-width:44px!important;min-height:44px!important;line-height:44px!important}

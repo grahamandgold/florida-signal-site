@@ -2,7 +2,7 @@
   'use strict';
   const BASE='https://jrjewmzkyluxdywyusrw.supabase.co/rest/v1/';
   const KEY='sb_publishable_dEyBjKE_vcTj3YYx4p6XvA_xnkVW3Wb';
-  const FEEDS=[['permits','Fort Lauderdale permits'],['pdmr','Early planning requests'],['broward','Broward verified recordings'],['clerk-preliminary','Broward preliminary index'],['sunbiz','Florida company filings'],['fdep','Environmental permits'],['faa','FAA obstruction cases'],['meetings','Official meeting calendars']];
+
   const count=x=>Number.isSafeInteger(x)&&x>=0?x:null;
   function snapshot(rows){
     const row=Array.isArray(rows)&&rows[0],p=row?.payload,s=p?.stats;
@@ -10,7 +10,7 @@
     const permits=count(s.permits_total),recordings=count(s.broward_docs),linked=count(s.p_parcel);
     return {permits,recordings,total:permits!==null&&recordings!==null?count(permits+recordings):null,linked,coverage:permits>0&&linked!==null&&linked<=permits?Math.round(linked/permits*100):null,updated:row.updated_at,recordingThrough:s.broward_fresh,types:Array.isArray(p.ptypes)?p.ptypes:[],values:Array.isArray(p.valdist)?p.valdist:[]};
   }
-  function feeds(health){if(!Array.isArray(health?.sources))throw new Error('Coverage unavailable');const items=FEEDS.filter(([id])=>health.sources.some(s=>s.id===id)).map(([id,label])=>({id,label,status:health.sources.find(s=>s.id===id).status}));if(!items.length)throw new Error('Coverage unavailable');return items;}
+
   function dateWindow(instant=new Date()){
     const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(instant),part=k=>parts.find(p=>p.type===k).value;
     const end=part('year')+'-'+part('month')+'-'+part('day'),start=new Date(end+'T12:00:00Z');start.setUTCDate(start.getUTCDate()-13);
@@ -47,15 +47,11 @@
       text('[data-chart-snapshot]','Dashboard snapshot · updated '+date(s.updated));
       bars('[data-type-bars]',s.types,'t');bars('[data-value-bars]',s.values,'b');
     }).catch(()=>{
-      text('[data-snapshot-date]','Indexed totals are temporarily unavailable. Open the Data Room for source status.');
+      text('[data-snapshot-date]','Indexed totals are temporarily unavailable. Please try again later.');
       text('[data-recording-date]','Recording coverage date unavailable.');
       text('[data-chart-snapshot]','The source snapshot could not be loaded.');
       all('[data-type-bars],[data-value-bars]').forEach(e=>e.replaceChildren(node('p','Chart unavailable. Please use the full Data Room.','research-unavailable')));
     });
-    json(/^(localhost|127\.0\.0\.1)$/.test(w.location.hostname)?'/api/data-health':'https://api.thefloridasignal.com/api/data-health').then(feeds).then(items=>{
-      text('[data-feed-count]',String(items.length));
-      all('[data-source-feeds]').forEach(root=>{root.replaceChildren();items.forEach(item=>{const row=node('a',undefined,'research-feed');row.href='/fort-lauderdale/method/#source-health';const label=node('span',item.label),status=node('small',item.status==='current'?'Current':item.status==='stale'?'Source date lag':item.status==='delayed'?'Source delay':'Check source');status.dataset.state=item.status;row.append(label,status);root.append(row);});});
-    }).catch(()=>{text('[data-feed-count]','—');all('[data-source-feeds]').forEach(e=>e.replaceChildren(node('p','Source coverage is temporarily unavailable. Check Sources & method.','research-unavailable')));});
     const window=dateWindow();
     (async()=>{const rows=[];let capped=false;for(let offset=0;offset<6000;offset+=1000){const batch=await read('permits',{select:'applied_date',and:'(applied_date.gte.'+window.start+',applied_date.lte.'+window.end+')',order:'applied_date.asc,permit_number.asc',limit:'1000',offset:String(offset)});if(!Array.isArray(batch))throw new Error('Applications unreadable');rows.push(...batch);if(batch.length<1000)break;if(offset===5000)capped=true;}return applicationSeries(rows,window,capped);})().then(series=>{
       text('[data-application-total]',fmt(series.total));text('[data-application-unit]',series.capped?'filings sampled':'applications filed');
@@ -63,5 +59,5 @@
       all('[data-application-chart]').forEach(root=>{root.replaceChildren();root.setAttribute('aria-label',fmt(series.total)+' permit applications in the displayed application-date window'+(series.capped?', capped sample':''));const max=Math.max(...series.days.map(x=>x.n),1);series.days.forEach((day,i)=>{const col=node('div',undefined,'research-day'),n=node('span',fmt(day.n),'research-day-count'),bar=node('i'),label=node('small',day.date.slice(8));bar.style.height=Math.max(day.n?3:0,day.n/max*100)+'%';bar.title=date(day.date)+': '+fmt(day.n)+' applications';if(i===13)bar.className='research-day-today';const rail=node('div',undefined,'research-day-rail');rail.append(bar);col.append(n,rail,label);root.append(col);});});
     }).catch(error=>{if(/^(localhost|127\.0\.0\.1)$/.test(w.location.hostname))w.console.warn('Research application query:',error);text('[data-application-total]','—');text('[data-application-unit]','Source check needed');text('[data-application-window]','Application data is temporarily unavailable. Check the source in the Data Room.');all('[data-application-chart]').forEach(e=>{e.setAttribute('aria-label','Application data unavailable');e.replaceChildren(node('p','Open the Data Room to check the source.','research-unavailable'));});});
   }
-  return Object.freeze({snapshot,feeds,dateWindow,applicationSeries,mount});
+  return Object.freeze({snapshot,dateWindow,applicationSeries,mount});
 });

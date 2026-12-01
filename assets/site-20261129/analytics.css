@@ -10,3 +10,5 @@
 .fs-analytics-settings{display:inline-flex;align-items:center;min-height:44px;padding:7px 0;margin-top:8px;background:transparent;border:0;color:#0757d9;font:500 13px/1.4 Archivo,Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .fs-consent button:focus-visible,.fs-consent a:focus-visible,.fs-analytics-settings:focus-visible{outline:3px solid #0757d9;outline-offset:3px}
 @media(max-width:850px){.fs-consent{bottom:76px;grid-template-columns:1fr;padding:20px;gap:15px;left:16px;right:16px}.fs-consent-copy{padding-right:14px}.fs-consent-actions{display:grid;grid-template-columns:1fr 1fr}.fs-consent h2{font-size:15px}.fs-consent p{font-size:12px}}
+
+.fs-consent[hidden]{display:none!important}

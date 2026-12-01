@@ -8,9 +8,8 @@
   function date(v){const t=instant(v);return t===null?'Date unavailable':new Intl.DateTimeFormat('en-US',{timeZone:ZONE,month:'short',day:'numeric',year:'numeric'}).format(t);}
   function exact(v){const t=instant(v);return t===null?'Date unavailable':new Intl.DateTimeFormat('en-US',{timeZone:ZONE,month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(t);}
   function timestamp(v,now=Date.now(),kind='published'){
-    const t=instant(v);if(t===null||t>now)return kind==='draft'?'Draft · Date unavailable':'Date unavailable';
-    const d=now-t;let relative=d<60000?'Just now':d<3600000?Math.floor(d/60000)+' min ago':d<DAY?Math.floor(d/3600000)+' '+(Math.floor(d/3600000)===1?'hour':'hours')+' ago':null;
-    return (kind==='draft'?'Prepared ':kind==='updated'?'Updated ':'')+(relative?relative+' · ':'')+date(v);
+    const t=instant(v);if(t===null||t>now)return 'Date unavailable';
+    return (kind==='updated'?'Updated ':'')+date(v);
   }
   function upcoming(rows,now=Date.now(),maxAge=36*3600000){
     return rows.filter(m=>m.status==='scheduled'&&instant(m.starts_at)>now&&instant(m.verified_at)!==null&&now-instant(m.verified_at)>=0&&now-instant(m.verified_at)<=maxAge).sort((a,b)=>instant(a.starts_at)-instant(b.starts_at));
