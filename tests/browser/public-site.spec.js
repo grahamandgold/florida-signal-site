@@ -45,13 +45,13 @@ test("non-map desks initialize without Leaflet", async ({ page }) => {
   expect(errors, errors.join("\n")).toEqual([]);
 });
 
-test("briefs desk settles to an explicit editorial-wire state", async ({ page }) => {
-  const errors = capturePageErrors(page);
-  await page.goto("/fort-lauderdale/briefs/", { waitUntil: "domcontentloaded" });
-
-  await expect(page.locator("#stories-status")).not.toContainText("Connecting", { timeout: 20_000 });
-  await expect(page.locator("#stories-grid")).not.toContainText("Checking the approved public wire", { timeout: 20_000 });
-  expect(errors, errors.join("\n")).toEqual([]);
+test("the former briefs desk opens the permanent News index", async ({ page }) => {
+  const errors=capturePageErrors(page);
+  await page.goto("/fort-lauderdale/briefs/");
+  await expect(page).toHaveURL(/\/news\/$/);
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\bdrafts?\b/i);
+  expect(errors).toEqual([]);
 });
 
 test("headline counts disclose exact and estimated quality", async ({ page }) => {

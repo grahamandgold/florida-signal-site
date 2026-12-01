@@ -419,13 +419,13 @@
     if (!grid || !reader) return;
     const stories = state.cms && Array.isArray(state.cms.stories) ? state.cms.stories : [];
     if (loadError) {
-      if (status) status.textContent = "The approved public wire is temporarily unavailable. No older draft is being substituted.";
+      if (status) status.textContent = "Read the latest reporting in News.";
       grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Source gate closed</p><h2>No brief is being inferred.</h2><p>The permit, meeting and map surfaces remain available while the editorial wire reconnects.</p><a class="button" href="' + PUBLIC_ROUTES.neighborhoods + '">Open live field map →</a></div>';
       return;
     }
     if (!state.cms.configured) {
-      if (status) status.textContent = "The Fort Lauderdale Briefs desk is ready; The Data Wire connection has not been configured on this server.";
-      grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Desk ready · no synthetic seed</p><h2>The first brief will arrive through the source gate.</h2><p>This page starts honestly empty. Drafts, agent notes and uncited summaries remain private until a human editor approves a source-linked WirePacket.</p><a class="button" href="' + PUBLIC_ROUTES.method + '">Read the publishing standard →</a></div>';
+      if (status) status.textContent = "Read the latest Florida Signal reporting in News.";
+      grid.innerHTML = '<div class="stories-empty"><p class="eyebrow">Florida Signal reporting</p><h2>The latest intelligence is in News.</h2><p>Read our source-linked reporting on development, property and public decisions.</p><a class="button" href="' + PUBLIC_ROUTES.method + '">Read the publishing standard →</a></div>';
       return;
     }
     if (status) status.textContent = stories.length ? formatNumber(stories.length) + " approved brief" + (stories.length === 1 ? "" : "s") + " on the public wire · city: Fort Lauderdale" : "The Data Wire is connected. No Fort Lauderdale brief has passed every publishing gate yet.";
