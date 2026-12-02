@@ -1,6 +1,11 @@
 # Publish reader pages and assets; keep operational/source material out of Pages.
 # Repository history and the separate API are outside this build setting.
 exclude:
+  - publication-client
+  - members
+  - member-ops
+  - member-tests
+  - member-test-results
   - node_modules
   - vendor
   - cms

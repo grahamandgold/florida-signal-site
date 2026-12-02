@@ -26,6 +26,13 @@ test('meeting ordering compares actual instants rather than date strings',()=>{
   const a={...common,starts_at:'2026-12-02T13:30:00-05:00'},b={...common,starts_at:'2026-12-02T18:00:00Z'};
   assert.deepEqual(N.upcoming([a,b],now),[b,a]);
 });
+test('official date-only meetings remain Time TBA without inventing a start',()=>{
+  const m={starts_at:'',date:'2026-12-02',time_precision:'date',verified_at:'2026-11-30T20:00:00Z',status:'scheduled'};
+  assert.equal(N.upcoming([m],now).length,1);
+  assert.equal(N.upcoming([{...m,date:'2026-02-31'}],now).length,0);
+  assert.equal(N.upcoming([{...m,date:'not-a-date'}],now).length,0);
+  assert.equal(N.upcoming([{...m,date:'2026-11-29'}],now).length,0);
+});
 test('rotation pauses for focus, hover, explicit pause, reduced motion, background and offscreen',()=>{
   const state={paused:false,hovered:false,focused:false,visible:true,hidden:false,reduced:false};
   assert.equal(N.canAdvance(state),true);

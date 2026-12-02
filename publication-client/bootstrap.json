@@ -1,0 +1,75 @@
+{
+  "minimum_generation": 57,
+  "articles": {
+    "fsa_01M8Q3HK18YE73423CDV6G6YF7": {
+      "revision_id": "rev_01M8QT8PQ0C18KC125MYJZJQT9",
+      "content_hash": "275c7079376ba819b73f716ba30ef99a1fbe9e7801ae7a830ec6cc1ccf2e0778",
+      "public_context_hash": "c5bbb89e299cafddb1e96398e267f31756f4e653387d7c26ad99d34ecbdb0c47"
+    },
+    "fsa_01M8Q3HK18H406JYF4WAAD3T28": {
+      "revision_id": "rev_01M8QT8PQ01E1BVW90J6CM5VFY",
+      "content_hash": "54a1c4fed1d7417aba45b06f1c0b8939d8a20fcd5a2cb40a3cac28de45e508c6",
+      "public_context_hash": "002c32dc853179138da41b6617b0af23fe0c1833011d0aed27d4dbd3032121b3"
+    },
+    "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3": {
+      "revision_id": "rev_01M8S6BF8VGAQ6TACMJGK4454B",
+      "content_hash": "2fd18d844d1473090a248625ccca5d395f0dc1eb58ab55fdeb2308f26cfb8bd5",
+      "public_context_hash": "8a517dcb303aba50d4c5e26f25511879b63beec273af74227668b6276ff1dfa7"
+    },
+    "fsa_01M8Q3HK19Y7TYN330BRJWVCHX": {
+      "revision_id": "rev_01M8QT8PQ1CXZ06RWNDTS0ACHA",
+      "content_hash": "a9eaab4b54faea5cde01644d967e02946df98cac1ceaef2f5b44e91c6038a35d",
+      "public_context_hash": "892802e68959c844912b6c79859ae600915b2fb4115f2c97081e54e36305868e"
+    },
+    "fsa_01M8Q3HK18W9CH4PAW60PPPR82": {
+      "revision_id": "rev_01M8QT8PQ0B98000JQRTTQ652K",
+      "content_hash": "4f49b0540b912ecad88119b96f7588907edd298f4145b8617e9ac8559c30a7fd",
+      "public_context_hash": "9c069cbfb36e1dadb6e6a8c58fa9076f8b296c1510c469f72e08408c4246f0bf"
+    },
+    "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK": {
+      "revision_id": "rev_01M8QT8PQ12Q5WFRT02A8M59C3",
+      "content_hash": "eab282e76945c924fd78a9f524d42b1ce734e8a7fe8aae64b6595e03379a89ef",
+      "public_context_hash": "fc4793ea0c81fb6d435def1b0da341e2a1cc7bfe56ff92c2030eaa291cd76e22"
+    },
+    "fsa_01M8Q3HK18ADBA4739BWWFK08E": {
+      "revision_id": "rev_01M8S4PX3M85R1E7YRHQY8TYPK",
+      "content_hash": "2588f9983b3d8d1d60e2f0b03560d91a84ce06d5207b791678626cb6603126ca",
+      "public_context_hash": "ced32be4f1a81e2cfd94b0ae8ba0ab1f00bf921592ca33b2409c0a98e0a67812"
+    },
+    "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ": {
+      "revision_id": "rev_01M8S6BF8S417JM17278FKANTT",
+      "content_hash": "bf1c1c1b996b577881037565da66f1c477b30ea32252fff47b383adeac566bc9",
+      "public_context_hash": "2181d62a87584e2f63aee11b9b494afec4e6276194eccafd440e0a0696d577be"
+    },
+    "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T": {
+      "revision_id": "rev_01M8QT8PQ11SG8YXVCDKDEHVXH",
+      "content_hash": "3394785f2b0573ae995048188f42e70333d17ce9f7302aa86b3f80726ab56290",
+      "public_context_hash": "e501a1212909621d9830fbb0aa1dc19e63423bed34c22f168ce8c0bf1aea5705"
+    },
+    "fsa_01M8Q3HK18Q23Q97F0M8QMGS3W": {
+      "revision_id": "rev_01M8QT8PQ157G0H9YJWPYCPW1Y",
+      "content_hash": "a01ad93cc5a6bba29bb140e6de56cc0b6454a7721524eb51719c5e3995a07b03",
+      "public_context_hash": "47b66581fe0d1171da120d53f8bb4752d693ee79ab7248fae30fac1b9a7f36b1"
+    },
+    "fsa_01M8Q3HK18QANC23FXDGT9NNG3": {
+      "revision_id": "rev_01M8QT8PQ1SSBPQGYA67CVYDVR",
+      "content_hash": "c2a74efaeacc923c20848813c73d1b57d3c6149ccb44956540ff9400c50051c8",
+      "public_context_hash": "81ad4ce5c701674decf17c187d3944ed8957fc3687e295b0e8627b097cfd0f9c"
+    },
+    "fsa_01M8Q3HK18GMQAD7HWKZPTG1AK": {
+      "revision_id": "rev_01M8S4PX3QVMR06TDXHEXJGTE9",
+      "content_hash": "609093159b895ca7239da40612bf553dae3e3da38f88712e48945ea837cf023e",
+      "public_context_hash": "e6d6c8e129f63faaeeb87b9f3d001c19100f44e67415144e0f72ba8d175d691a"
+    },
+    "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1": {
+      "revision_id": "rev_01M8QT8PQ1PN15XXF96VM6B388",
+      "content_hash": "a4fd0ee2aef3600c41b31311717e7b2bcd8ab64b46aa728f5fd7eebba7bcbeca",
+      "public_context_hash": "bff5b89356eb755482f650fa17d654d5dcc482978037753c7fd7e257e1e72744"
+    },
+    "fsa_01M8Q3HK19WYTZ4AD4VX80XHFE": {
+      "revision_id": "rev_01M8QT8PQ1E23WP154NJX61526",
+      "content_hash": "a691063853be05e8ce67df4dc3de5e885347b849bc1a971365bcd083fec3a668",
+      "public_context_hash": "4570f3da3aef7294a0799a62a9db290c3658a246467a65306d776b646b235e6d"
+    }
+  }
+}
