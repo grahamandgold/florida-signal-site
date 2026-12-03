@@ -1,0 +1,62 @@
+name: Approved intelligence Pages release
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: florida-signal-pages-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: vars.PUBLICATION_AUTOMATION_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Prepare bounded publication client
+        run: |
+          python3 -m venv .publication-venv
+          .publication-venv/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
+      - name: Fetch current approved projection
+        id: feed
+        run: .publication-venv/bin/python publication-client/client.py fetch --key publication-client/public-key.txt --work /tmp/fs-publication
+      - name: Build current website shell
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697
+        with:
+          destination: ./_site
+      - name: Validate base reader artifact
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        run: python3 tests/check_pages_artifact.py _site
+      - name: Render approved intelligence into the current shell
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        env:
+          MEMBERS_ACTIVE: ${{ vars.MY_SIGNAL_LOGIN_ENABLED }}
+          FEATURED_ARTICLE: ${{ vars.FEATURED_ARTICLE_ID }}
+        run: |
+          args=()
+          if [ "$MEMBERS_ACTIVE" = 'true' ]; then args+=(--members-active); fi
+          if [ -n "$FEATURED_ARTICLE" ]; then args+=(--featured-article "$FEATURED_ARTICLE"); fi
+          .publication-venv/bin/python publication-client/client.py render --key publication-client/public-key.txt --work /tmp/fs-publication --shell _site --destination _release "${args[@]}"
+          .publication-venv/bin/python publication-client/verify_reader.py _release
+      - name: Recheck journal state immediately before promotion
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        run: .publication-venv/bin/python publication-client/client.py verify-promotion --key publication-client/public-key.txt --work /tmp/fs-publication
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        with:
+          path: _release
+      - name: Deploy reviewed Pages artifact
+        if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

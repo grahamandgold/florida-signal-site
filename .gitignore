@@ -15,3 +15,17 @@ audit/visual/
 node_modules/
 playwright-report/
 test-results/
+.local-member-pg/
+supabase/.temp/
+.local-member-state/
+.member-secrets/
+member-test-results/
+
+# Private customer implementation is reviewed/versioned in the private GrahamFetch repository.
+members/
+member-ops/
+member-tests/
+supabase/migrations/20261202013033_my_signal_customer_boundary.sql
+supabase/migrations/20261202014236_isolate_customer_role_from_research.sql
+supabase/migrations/20261202032700_member_provider_jobs.sql
+supabase/migrations/20261202032800_seed_customer_interest_registry.sql

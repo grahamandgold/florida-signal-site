@@ -1,6 +1,25 @@
 # Publish reader pages and assets; keep operational/source material out of Pages.
 # Repository history and the separate API are outside this build setting.
 exclude:
+  - social/export_graphic_desk.cjs
+  - assets/linkedin/CLAUDE-PRODUCTION-NOTES.md
+  - assets/linkedin/README.md
+  - assets/photos/README.md
+  - assets/site-20261129/PHOTO-PROVENANCE.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/EXPORTS.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/README.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/VECTOR_MASTER_BRIEF.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/EXPORTS.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/supplement/MANIFEST.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/production-hires-v2/EXPORTS.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/production-hires/EXPORTS.md
+  - brand/florida-signal-logo-avatar-kit-2026-08-16/source-package
+  - brand/logo-lockup-2026/README.md
+  - publication-client
+  - members
+  - member-ops
+  - member-tests
+  - member-test-results
   - node_modules
   - vendor
   - cms

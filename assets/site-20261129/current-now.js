@@ -12,7 +12,8 @@
     return (kind==='updated'?'Updated ':'')+date(v);
   }
   function upcoming(rows,now=Date.now(),maxAge=36*3600000){
-    return rows.filter(m=>m.status==='scheduled'&&instant(m.starts_at)>now&&instant(m.verified_at)!==null&&now-instant(m.verified_at)>=0&&now-instant(m.verified_at)<=maxAge).sort((a,b)=>instant(a.starts_at)-instant(b.starts_at));
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=k=>parts.find(p=>p.type===k).value,today=get('year')+'-'+get('month')+'-'+get('day');
+    return rows.filter(m=>m.status==='scheduled'&&(instant(m.starts_at)>now||(m.time_precision==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')&&Number.isFinite(Date.parse(m.date+'T00:00:00Z'))&&new Date(m.date+'T00:00:00Z').toISOString().slice(0,10)===m.date&&m.date>=today))&&instant(m.verified_at)!==null&&now-instant(m.verified_at)>=0&&now-instant(m.verified_at)<=maxAge).sort((a,b)=>{const at=instant(a.starts_at),bt=instant(b.starts_at);if(at!==null&&bt!==null)return at-bt;const day=m=>m.date||new Intl.DateTimeFormat('en-CA',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(instant(m.starts_at));return day(a).localeCompare(day(b))||(at===null&&bt===null?0:at===null?1:-1);});
   }
   function canAdvance(s){return !s.paused&&!s.hovered&&!s.focused&&s.visible&&!s.hidden&&!s.reduced;}
   function mount(w){
@@ -20,7 +21,7 @@
     function updateTimes(){doc.querySelectorAll('time[data-story-time]').forEach(el=>{el.textContent=timestamp(el.dateTime,Date.now(),el.dataset.storyTime);el.title=exact(el.dateTime);});}
     updateTimes();if(doc.querySelector('time[data-story-time]'))w.setInterval(updateTimes,60000);
     doc.querySelectorAll('[data-meeting-list]').forEach(list=>{
-      function updateList(){let shown=0;list.querySelectorAll('[data-calendar-item]').forEach(el=>{const valid=upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:'scheduled'}]).length===1;el.hidden=!valid;if(valid)shown++;});list.querySelector('[data-calendar-empty]').hidden=shown>0;}
+      function updateList(){let shown=0;list.querySelectorAll('[data-calendar-item]').forEach(el=>{const valid=upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:el.dataset.status||'scheduled',date:el.dataset.date,time_precision:el.dataset.timePrecision}]).length===1;el.hidden=!valid;if(valid)shown++;});list.querySelector('[data-calendar-empty]').hidden=shown>0;}
       updateList();w.setInterval(updateList,60000);
     });
     doc.querySelectorAll('[data-current-now]').forEach(ribbon=>{
@@ -30,7 +31,7 @@
         let items=[...lane.querySelectorAll('[data-ribbon-item]')];
         const label=lane.dataset.ribbonLane,prev=lane.querySelector('[data-ribbon-prev]'),next=lane.querySelector('[data-ribbon-next]'),pause=lane.querySelector('[data-ribbon-pause]'),count=lane.querySelector('[data-ribbon-count]'),announcer=lane.querySelector('[data-ribbon-status]'),empty=lane.querySelector('[data-ribbon-empty]');
         try{paused=w.localStorage.getItem('fs-ribbon-paused-'+label)==='true';}catch(_){}
-        function eligible(el){return label!=='meetings'||upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:el.dataset.status}]).length===1;}
+        function eligible(el){return label!=='meetings'||upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:el.dataset.status,date:el.dataset.date,time_precision:el.dataset.timePrecision}]).length===1;}
         function refresh(){
           if(items[index]?.contains(doc.activeElement))return;
           items=items.filter(el=>{if(eligible(el))return true;el.hidden=true;el.dataset.expired='true';return false;});
