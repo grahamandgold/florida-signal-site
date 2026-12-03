@@ -26,6 +26,13 @@ jobs:
           destination: ./_site
       - name: Verify reader pages and private-source exclusions
         run: python3 tests/check_pages_artifact.py _site
+      - name: Verify the signed feed against the actual Jekyll reader artifact
+        run: |
+          python3 -m venv /tmp/fs-reader-validation
+          /tmp/fs-reader-validation/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
+          /tmp/fs-reader-validation/bin/python publication-client/client.py fetch --key publication-client/public-key.txt --work /tmp/fs-publication
+          /tmp/fs-reader-validation/bin/python publication-client/client.py render --key publication-client/public-key.txt --work /tmp/fs-publication --shell _site --destination _reader-preview
+          /tmp/fs-reader-validation/bin/python publication-client/verify_reader.py _reader-preview
   database-clock-regression:
     runs-on: ubuntu-latest
     steps:
