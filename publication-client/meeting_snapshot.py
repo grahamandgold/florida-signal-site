@@ -174,6 +174,23 @@ def refresh_meetings(site, payload, *, now=None):
         stage = doc.select_one('[data-ribbon-lane="meetings"] .ribbon-stage' if home else "[data-meeting-list]")
         if stage is None:
             continue
+        note = doc.select_one("[data-calendar-verification]")
+        if note is not None:
+            note.clear()
+            if selected:
+                if selected["official_calendar_complete"]:
+                    checked = instant(selected["updated_at"])
+                    note.append("Calendar last verified ")
+                else:
+                    checked = max(instant(row["verified_at"]) for row in selected["meetings"])
+                    note.append("Most recent listing verified ")
+                stamp = doc.new_tag("time", datetime=checked.isoformat())
+                stamp.string = checked.astimezone(ZONE).strftime("%b %-d, %Y at %-I:%M %p ET")
+                note.append(stamp)
+                note.append(". ")
+            else:
+                note.append("Current calendar verification is unavailable. ")
+            note.append("All meeting times are Eastern.")
         selector = "[data-ribbon-item]" if home else "[data-calendar-item]"
         for item in stage.select(selector):
             official_link = next((a for a in item.select("a[href]") if official_details(a["href"])), None)

@@ -141,6 +141,34 @@ class ReaderCalendarTests(unittest.TestCase):
         for name in ("index.html", "meetings/index.html"):
             (self.root / name).write_bytes((ROOT / name).read_bytes())
 
+    def test_intro_uses_verified_source_time_for_positive_and_empty_windows(self):
+        for source in (payload(meeting()), payload()):
+            with self.subTest(positive=bool(source["meetings"])):
+                calendar.refresh_meetings(self.root, source, now=NOW)
+                note = self.parse(self.root / "meetings/index.html").select_one("[data-calendar-verification]")
+                self.assertEqual(note.time["datetime"], NOW.isoformat())
+                self.assertEqual(note.get_text(), "Calendar last verified Dec 11, 2026 at 7:15 PM ET. All meeting times are Eastern.")
+
+    def test_fallback_keeps_original_receipt_and_unavailable_has_no_timestamp(self):
+        page = self.root / "meetings/index.html"
+        partial = payload(partial=True)
+        previous = calendar.choose_snapshot(payload(meeting(), updated_at=PRIOR), now=NOW)
+        fallback = calendar.choose_snapshot(partial, previous, now=NOW)
+        calendar.refresh_meetings(self.root, fallback, now=NOW)
+        note = self.parse(page).select_one("[data-calendar-verification]")
+        self.assertEqual(note.time["datetime"], PRIOR)
+        self.assertIn("6:15 PM ET", note.get_text())
+        legacy = {"partial": False, "meetings": [meeting()]}
+        calendar.refresh_meetings(self.root, legacy, now=NOW)
+        note = self.parse(page).select_one("[data-calendar-verification]")
+        self.assertIn("Most recent listing verified", note.get_text())
+        self.assertEqual(note.time["datetime"], PRIOR)
+        for failed in (None, partial, payload(updated_at=(NOW - timedelta(hours=37)).isoformat())):
+            calendar.refresh_meetings(self.root, failed, now=NOW)
+            note = self.parse(page).select_one("[data-calendar-verification]")
+            self.assertIsNone(note.time)
+            self.assertEqual(note.get_text(), "Current calendar verification is unavailable. All meeting times are Eastern.")
+
     def test_unknown_hides_expired_shell_rows_without_javascript(self):
         calendar.refresh_meetings(self.root, None, now=NOW)
         for name, selector, empty in (("index.html", '[data-ribbon-lane="meetings"] [data-ribbon-item]', "[data-ribbon-empty]"),
