@@ -47,7 +47,7 @@ class Response(io.BytesIO):
 
 
 class OfficialMeetingSourceTests(unittest.TestCase):
-    def read(self, events, *, html=b"", redirect=False, api_options=None, html_options=None):
+    def read(self, events, *, html=b"", redirect=False, api_options=None, html_options=None, drc_dates=()):
         calls = []
 
         def open_fixture(request, timeout):
@@ -68,7 +68,7 @@ class OfficialMeetingSourceTests(unittest.TestCase):
 
         with patch.object(server, "datetime", FrozenDateTime), \
              patch.object(server, "_meeting_cache", {"at": 0.0, "payload": None}), \
-             patch.object(server, "DRC_DATES_2026", ()), \
+             patch.object(server, "DRC_DATES_2026", drc_dates), \
              patch.object(server, "INDUSTRY_EVENTS_2026", ()), \
              patch.object(server.urllib.request, "urlopen", side_effect=open_fixture):
             result = server.meeting_payload()
@@ -97,6 +97,13 @@ class OfficialMeetingSourceTests(unittest.TestCase):
         self.assertTrue(result["official_calendar_complete"])
         self.assertEqual({row["details_url"] for row in result["meetings"]},
                          {event["EventInSiteURL"] for event in events})
+
+    def test_official_count_excludes_separate_editorial_schedules(self):
+        for events, expected in (([], 0), ([meeting()], 1), (b"invalid json", None)):
+            with self.subTest(expected=expected):
+                result, _ = self.read(events, drc_dates=("2026-12-15",))
+                self.assertEqual(result["official_watched_count"], expected)
+                self.assertTrue(any(row["source"] == "City published 2026 DRC schedule" for row in result["meetings"]))
 
     def test_invalid_incomplete_and_ambiguous_sources_stay_unavailable(self):
         inputs = (b'{"incomplete":', {"events": []}, [meeting(EventDate="yesterday")],

@@ -85,6 +85,10 @@ def normalized(payload, *, now=None):
     if (complete or "updated_at" in payload) and not fresh(payload.get("updated_at"), now):
         return None
     try:
+        if complete and "official_watched_count" in payload:
+            count = payload["official_watched_count"]
+            if type(count) is not int or count != sum(row.get("source") == "Fort Lauderdale Legistar" for row in payload["meetings"]):
+                return None
         rows = [normalize_row(row, now) for row in payload["meetings"]]
     except (AttributeError, KeyError, TypeError, ValueError):
         return None
@@ -195,7 +199,7 @@ def refresh_meetings(site, payload, *, now=None):
                 if link:
                     link.extract()
                 empty.clear()
-                empty.append(checked.strftime("No upcoming city meetings were listed at the %b %-d, %-I:%M %p ET calendar check. "))
+                empty.append(checked.strftime("No upcoming meetings from the city boards we track on Legistar in the 30-day window checked %b %-d, %-I:%M %p ET. "))
                 if link:
                     empty.append(link)
             if shown:

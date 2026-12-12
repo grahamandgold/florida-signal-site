@@ -92,6 +92,9 @@ class MeetingSnapshotTests(unittest.TestCase):
     def test_other_editorial_sources_do_not_claim_an_official_listing(self):
         other = meeting(source="Source-cited editorial calendar", details_url="https://example.org/event")
         self.assertEqual(calendar.normalized(payload(other), now=NOW), [])
+        self.assertEqual(calendar.normalized(payload(other, official_watched_count=0), now=NOW), [])
+        self.assertIsNone(calendar.normalized(payload(other, official_watched_count=1), now=NOW))
+        self.assertIsNone(calendar.normalized(payload(other, official_watched_count=False), now=NOW))
 
 
 @unittest.skipUnless(importlib.util.find_spec("bs4") and importlib.util.find_spec("cryptography"),
@@ -182,4 +185,5 @@ class ReaderCalendarTests(unittest.TestCase):
             empty = self.parse(self.root / name).select_one(selector)
             self.assertFalse(empty.has_attr("hidden"))
             self.assertIn("Dec 11, 7:15 PM ET", empty.get_text())
+            self.assertIn("city boards we track on Legistar", empty.get_text())
             self.assertIsNotNone(empty.select_one("a[href]"))

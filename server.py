@@ -412,6 +412,7 @@ def meeting_payload() -> dict[str, Any]:
                 meetings = []
             partial = True
 
+        official_watched_count = len(meetings) if official_complete else None
         for date_text in DRC_DATES_2026:
             event_date = datetime.strptime(date_text, "%Y-%m-%d").date()
             if event_date < today:
@@ -502,6 +503,7 @@ def meeting_payload() -> dict[str, Any]:
             "cache_seconds": 900,
             "partial": partial,
             "official_calendar_complete": official_complete,
+            "official_watched_count": official_watched_count,
         }
         _meeting_cache.update({"at": now, "payload": payload})
         return payload
