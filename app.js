@@ -287,15 +287,21 @@
   }
 
   async function fetchApplicationDates() {
-    const rows = [];
-    for (let offset = 0; offset < 6000; offset += 1000) {
-      const response = await supabase("permits", { select: "applied_date", applied_date: "gte." + APPLICATION_WINDOW_START, limit: "1000", offset: String(offset) });
+    const dates = [];
+    const pageSize = 1000;
+    const rowLimit = 6000;
+    for (let offset = 0; offset <= rowLimit; offset += pageSize) {
+      const limit = offset === rowLimit ? 1 : pageSize;
+      const response = await supabase("permits", { select: "applied_date", applied_date: "gte." + APPLICATION_WINDOW_START, order: "applied_date.asc,permit_number.asc", limit: String(limit), offset: String(offset) });
       const batch = await response.json();
-      if (!Array.isArray(batch)) throw new Error("Application dates unavailable");
-      rows.push.apply(rows, batch);
-      if (batch.length < 1000) break;
+      if (!Array.isArray(batch) || batch.some(row => !row || !/^\d{4}-\d{2}-\d{2}$/.test(row.applied_date))) {
+        throw new Error("Application dates unavailable");
+      }
+      if (offset === rowLimit && batch.length) throw new Error("Application date window exceeds the display limit");
+      for (const row of batch) dates.push(row.applied_date);
+      if (batch.length < pageSize) break;
     }
-    return rows.map(function (row) { return row.applied_date; }).filter(Boolean);
+    return dates;
   }
 
   async function loadPublicRecord() {
@@ -314,6 +320,13 @@
     state.featured = results[5].status === "fulfilled" ? results[5].value.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || Number(permitDeclaredValue(b) || 0) - Number(permitDeclaredValue(a) || 0); }) : [];
     state.applicationDatesAvailable = results[6].status === "fulfilled";
     state.applicationDates = state.applicationDatesAvailable ? results[6].value : [];
+    if (state.applicationDatesAvailable && !state.applicationDates.length) {
+      const windowEnd = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      const hasKnownFiling = state.records.concat(state.featured).some(record =>
+        record.applied_date >= APPLICATION_WINDOW_START && record.applied_date <= windowEnd
+      );
+      if (hasKnownFiling) state.applicationDatesAvailable = false;
+    }
 
     const stats = state.dashboard && state.dashboard.payload ? state.dashboard.payload.stats || {} : {};
     const exactPermits = Number(stats.permits_total);
@@ -533,7 +546,7 @@
     const payload = state.dashboard && state.dashboard.payload;
     const chart = el("#activity-chart");
     const totalNode = el("#activity-total");
-    if (chart && state.applicationDates.length) {
+    if (chart && state.applicationDatesAvailable) {
       const counts = state.applicationDates.reduce(function (result, date) { result[date] = (result[date] || 0) + 1; return result; }, {});
       const activity = [];
       for (let index = 0; index < 14; index += 1) {
@@ -2079,7 +2092,8 @@
         '<button type="button" data-report-add data-report-id="graphic:' + escapeHtml(slug) + '" data-report-title="' + escapeHtml(shareTitle) + '" data-report-meta="' + escapeHtml(settings.stamp || applicationWindowStamp) + '" data-report-url="' + escapeHtml(settings.href || pageUrl) + '" data-report-tags="' + taxonomyAttribute(tags) + '" aria-label="Add graphic to Field Brief" title="Add to Field Brief">＋</button></div></div></article>';
     }
 
-    const pulseBody = '<div class="graphic-pulse">' + applicationDays.map(function (day, index) {
+    const applicationTotalLabel = state.applicationDatesAvailable ? formatNumber(applicationTotal) : "Unavailable";
+    const pulseBody = !state.applicationDatesAvailable ? '<p class="graphic-empty">The application count is temporarily unavailable.</p>' : '<div class="graphic-pulse">' + applicationDays.map(function (day, index) {
       return '<div title="' + escapeHtml(day.label + ': ' + formatNumber(day.value) + ' applications') + '"><span>' + escapeHtml(formatNumber(day.value)) + '</span><i style="--graphic-height:' + Math.max(day.value ? 3 : 0, Math.round(day.value / applicationMax * 100)) + '%;--graphic-delay:' + (index * .04) + 's"></i><small>' + escapeHtml(day.label) + '</small></div>';
     }).join("") + '</div>';
     const parcelCoverage = Number(stats.permits_total || 0) > 0 ? Math.round(Number(stats.p_parcel || 0) / Number(stats.permits_total) * 100) : 0;
@@ -2107,7 +2121,7 @@
       return { label: family.label, value: stormRecords.filter(function (record) { return family.test.test([record.permit_type, record.permit_category, record.description, record.work_type].join(" ")); }).length };
     }).filter(function (item) { return item.value > 0; });
     const cards = [
-      card("application-pulse", "APPLICATION DATES · 14 CALENDAR DAYS", formatNumber(applicationTotal) + " <em>FILED</em>", "Fort Lauderdale permit applications grouped by the date the public application was filed—not by the day a batch arrived.", pulseBody, { tone: "navy", wide: true, status: "LIVE QUERY", stamp: applicationWindowStamp, clock: "City permit table · applied_date · window " + spanDate(APPLICATION_WINDOW_START, now.toISOString().slice(0, 10)) + " · latest filing present " + stampDate(applicationThrough) + " · zero days retained", href: PUBLIC_ROUTES.neighborhoods + "#full-map", linkLabel: "Explore these filings on the live map" }),
+      card("application-pulse", "APPLICATION DATES · 14 CALENDAR DAYS", state.applicationDatesAvailable ? applicationTotalLabel + " <em>FILED</em>" : "Application count unavailable", "Fort Lauderdale permit applications grouped by the date the public application was filed—not by the day a batch arrived.", pulseBody, { tone: "navy", wide: true, status: state.applicationDatesAvailable ? "LIVE QUERY" : "UNAVAILABLE", stamp: applicationWindowStamp, clock: state.applicationDatesAvailable ? "City permit table · applied_date · window " + spanDate(APPLICATION_WINDOW_START, now.toISOString().slice(0, 10)) + " · latest filing present " + stampDate(applicationThrough) + " · zero days retained" : "A complete application-date series is unavailable for this window.", href: PUBLIC_ROUTES.neighborhoods + "#full-map", linkLabel: "Explore these filings on the live map" }),
       card("place-lens", "HYPERLOCAL · OFFICIAL BOUNDARIES", "PLACE <em>LENS</em>", "The newest geocoded application sample resolved into official City neighborhoods and Census ZIP areas. Circle size expresses relative filing count inside this sample.", placeBody, { wide: true, status: "CITY + CENSUS", stamp: mappedStamp, clock: "Newest " + formatNumber(state.records.length) + " geocoded permit applications returned · applied_date span " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]) + " · City neighborhoods + Census ZCTAs", href: PUBLIC_ROUTES.neighborhoods + "#full-map", linkLabel: "Open the neighborhood and ZIP map" }),
       card("trades-pulse", "DIAGRAM OF THE DAY · LIVE WORK MIX", "WHAT FORT LAUDERDALE IS <em>BUILDING</em>", "Permit categories become momentum intelligence when trade mix, place and filing time are read together.", bars(trades), { tone: "navy", wide: true, status: "LIVE QUERY", stamp: mappedStamp, clock: "Newest " + formatNumber(state.records.length) + " geocoded applications · applied_date span " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]) + " · categories may overlap when one filing names more than one trade", href: PUBLIC_ROUTES.neighborhoods + "#full-map", linkLabel: "Investigate the work mix on the map" }),
       card("high-value", "CAPPED HIGH-VALUE FILING QUEUE", highValueTop ? escapeHtml(moneyFormat.format(Number(permitDeclaredValue(highValueTop)))) + " <em>TOP FILING</em>" : "VALUE <em>PENDING</em>", highValueTop ? escapeHtml(recordHeadline(highValueTop)) : "No valued high-dollar filing is available in the current query.", tiles([{ value: highValue.length ? formatNumber(highValue.length) : "0", label: "valued records returned" }, { value: highValueTotal ? compactFormat.format(highValueTotal) : "$0", label: "declared value in returned queue" }]), { stamp: featuredStamp, clock: "First " + formatNumber(state.featured.length) + " records in ordered current-month $100K+ query · applied_date span " + spanDate(featuredDates[0], featuredDates.slice(-1)[0]) + " · native permit valuation only · not a complete monthly total", href: PUBLIC_ROUTES.neighborhoods + "#full-map", linkLabel: "Open the exact high-value filings" }),
@@ -2126,7 +2140,7 @@
     const mapCount = el("#data-room-map-count");
     const stormCount = el("#data-room-storm-count");
     const mapWindow = el("#data-room-map-window");
-    if (applicationCount) applicationCount.textContent = formatNumber(applicationTotal);
+    if (applicationCount) applicationCount.textContent = applicationTotalLabel;
     if (mapCount) mapCount.textContent = formatNumber(state.records.length);
     if (stormCount) stormCount.textContent = formatNumber(stormRecords.length);
     if (mapWindow) mapWindow.textContent = "Application window · " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]) + " · " + formatNumber(state.records.length) + " mapped filings";
