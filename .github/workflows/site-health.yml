@@ -20,6 +20,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
+      - name: Test the calendar source and rendered publication with the release dependencies
+        run: |
+          python3 -m venv /tmp/fs-reader-validation
+          /tmp/fs-reader-validation/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_official_meeting_source.py -v
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_meeting_publication.py -v
       - name: Build the candidate without deploying
         uses: actions/jekyll-build-pages@v1
         with:
@@ -28,8 +34,6 @@ jobs:
         run: python3 tests/check_pages_artifact.py _site
       - name: Verify the signed feed against the actual Jekyll reader artifact
         run: |
-          python3 -m venv /tmp/fs-reader-validation
-          /tmp/fs-reader-validation/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
           /tmp/fs-reader-validation/bin/python publication-client/client.py fetch --key publication-client/public-key.txt --work /tmp/fs-publication
           /tmp/fs-reader-validation/bin/python publication-client/client.py render --key publication-client/public-key.txt --work /tmp/fs-publication --shell _site --destination _reader-preview
           /tmp/fs-reader-validation/bin/python publication-client/verify_reader.py _reader-preview
@@ -64,7 +68,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run test:browser
       - name: Check the production API boundary
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: "!cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
         shell: bash
         run: |
           set -euo pipefail
@@ -82,7 +86,7 @@ jobs:
           ' <<<"$data_health"
 
           meetings="$(curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 20 --retry-max-time 50 "$api/meetings")"
-          jq -e '(.meetings | length) > 0' <<<"$meetings"
+          jq -e '(.partial == false) and (.meetings | type == "array") and ((.meetings | length) > 0 or .official_calendar_complete == true) and ((.updated_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdateiso8601) as $checked | (now - $checked) >= 0 and (now - $checked) < 3600)' <<<"$meetings"
 
           cms="$(curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 20 --retry-max-time 50 "$api/cms")"
           jq -e '.configured == false and (.gate | contains("approved-only"))' <<<"$cms"

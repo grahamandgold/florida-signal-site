@@ -26,10 +26,11 @@ from datetime import date, datetime, time as clock_time, timedelta, timezone
 from html import unescape
 from html.parser import HTMLParser
 from http import HTTPStatus
+from http.client import HTTPException
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urljoin, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlparse
 from zoneinfo import ZoneInfo
 
 
@@ -238,6 +239,159 @@ def published_room_coordinates(location: str) -> dict[str, Any]:
     return {}
 
 
+CANCELLED_MEETING = re.compile(r"\b(?:cancelled|canceled|postponed)\b", re.I)
+WATCHED_MEETING_BODIES = ("commission", "planning and zoning", "redevelopment", "historic preservation")
+
+
+def official_meeting_details(value, event_id=None):
+    if not isinstance(value, str):
+        return False
+    url = urlparse(value)
+    if url.scheme != "https" or url.netloc.lower() != "fortlauderdale.legistar.com" or url.path.lower() != "/meetingdetail.aspx":
+        return False
+    ids = [v for key, values in parse_qs(url.query, keep_blank_values=True).items()
+           if key.lower() in ("legid", "id") for v in values]
+    return (len(ids) == 1 and re.fullmatch(r"[1-9][0-9]*", ids[0]) is not None
+            and (event_id is None or ids[0] == str(event_id)))
+
+
+def official_agenda(value):
+    if not isinstance(value, str):
+        return None
+    url = urlparse(value)
+    if url.scheme == "https" and url.netloc.lower() in ("fortlauderdale.legistar.com", "legistar.granicus.com"):
+        return value
+    return None
+
+
+def calendar_response(request, timeout):
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        if response.status != HTTPStatus.OK or response.geturl() != request.full_url:
+            raise ValueError("Expected a complete response from the official calendar")
+        expected_length = response.headers.get("Content-Length")
+        raw = response.read(1000001)
+    if len(raw) > 1000000:
+        raise ValueError("Official calendar response exceeds size limit")
+    if expected_length is not None and len(raw) != int(expected_length):
+        raise ValueError("Incomplete official calendar response")
+    return raw
+
+
+def official_api_meetings(now_et):
+    first = now_et.date()
+    last = first + timedelta(days=30)
+    query = urlencode({"$filter": f"EventDate ge datetime'{first}T00:00:00' and EventDate le datetime'{last}T23:59:59'",
+                       "$orderby": "EventDate asc", "$top": 100})
+    request = urllib.request.Request("https://webapi.legistar.com/v1/fortlauderdale/events?" + query,
+        headers={"Accept": "application/json", "User-Agent": "Florida Signal calendar check"})
+    events = json.loads(calendar_response(request, timeout=4))
+    if not isinstance(events, list) or len(events) >= 100:
+        raise ValueError("Incomplete official calendar window")
+    meetings = []
+    seen = set()
+    for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("EventBodyName"), str):
+            raise ValueError("Missing official meeting body")
+        title = event["EventBodyName"].strip()
+        if not title:
+            raise ValueError("Missing official meeting title")
+        if not any(body in title.lower().replace("&", "and") for body in WATCHED_MEETING_BODIES):
+            continue
+        identifier = event.get("EventId")
+        details = event.get("EventInSiteURL")
+        if type(identifier) is not int or identifier <= 0 or identifier in seen or not official_meeting_details(details, identifier):
+            raise ValueError("Unverified official meeting identity")
+        seen.add(identifier)
+        event_date = datetime.fromisoformat(event.get("EventDate") or "").date()
+        if not first <= event_date <= last:
+            raise ValueError("Meeting outside requested date window")
+        flags = [title, event.get("EventAgendaStatusName"), event.get("EventComment"), event.get("EventTime"),
+                 event.get("EventLocation"), event.get("EventMinutesStatusName")]
+        if any(CANCELLED_MEETING.search(value) for value in flags if isinstance(value, str)):
+            continue
+        clock = (event.get("EventTime") or "").strip()
+        starts = None
+        if clock and clock.upper() not in ("TBA", "TBD"):
+            starts = datetime.combine(event_date, datetime.strptime(clock, "%I:%M %p").time(), tzinfo=now_et.tzinfo)
+            if now_et > starts + timedelta(hours=4):
+                continue
+        location = event.get("EventLocation") or ""
+        agenda = official_agenda(event.get("EventAgendaFile"))
+        meetings.append({"title": title, "date": event_date.isoformat(), "time": clock if starts else "",
+                         "time_precision": "minute" if starts else "date", "location": location,
+                         "details_url": details, "agenda_url": agenda or details, "agenda_available": bool(agenda),
+                         "watch_url": FLTV_URL if "commission" in title.lower() else None, "ical_url": None,
+                         "source": "Fort Lauderdale Legistar", "market": "broward", "county": "broward-county",
+                         "city": "fort-lauderdale", "category": "government",
+                         "status": "in session window" if starts and starts <= now_et else "scheduled",
+                         "starts_at": starts.isoformat() if starts else None, "link_label": "Agenda" if agenda else "Official calendar",
+                         **published_room_coordinates(location)})
+    return meetings
+
+
+def official_html_meetings(now_et):
+    today = now_et.date()
+    meetings = []
+    request = urllib.request.Request(
+        LEGISTAR_CALENDAR_URL,
+        headers={"User-Agent": "FloridaSignalPreview/1.0 (public-meeting watch)"},
+    )
+    parser = LegistarCalendarParser()
+    parser.feed(calendar_response(request, timeout=2).decode("utf-8", errors="replace"))
+    for cells in parser.rows:
+        if len(cells) < 7:
+            continue
+        title = cells[0]["text"]
+        if CANCELLED_MEETING.search(" ".join(cell["text"] for cell in cells)) or not any(body in title.lower() for body in WATCHED_MEETING_BODIES):
+            continue
+        try:
+            event_date = datetime.strptime(cells[1]["text"], "%m/%d/%Y").date()
+        except ValueError:
+            continue
+        if event_date < today:
+            continue
+        try:
+            start_clock = datetime.strptime(cells[3]["text"], "%I:%M %p").time()
+        except ValueError:
+            start_clock = None
+        starts_at = datetime.combine(event_date, start_clock, tzinfo=now_et.tzinfo) if start_clock else None
+        session_hours = 5 if "development review" in title.lower() else 4
+        if starts_at and now_et > starts_at + timedelta(hours=session_hours):
+            continue
+        lifecycle = "in session window" if starts_at and starts_at <= now_et else "scheduled"
+        details_url = cells[5]["links"].get("details")
+        if not official_meeting_details(details_url):
+            continue
+        agenda_url = official_agenda(cells[6]["links"].get("agenda"))
+        video_url = official_agenda(cells[10]["links"].get("video")) if len(cells) > 10 else None
+        if not video_url and ("commission" in title.lower() or "workshop" in title.lower()):
+            video_url = FLTV_URL
+        meetings.append(
+            {
+                "title": title,
+                "date": event_date.isoformat(),
+                "time": cells[3]["text"],
+                "location": cells[4]["text"],
+                "details_url": details_url,
+                "agenda_url": agenda_url or details_url,
+                "agenda_available": bool(agenda_url),
+                "watch_url": video_url,
+                "ical_url": official_agenda(cells[2]["links"].get("ical")),
+                "source": "Fort Lauderdale Legistar",
+                "market": "broward",
+                "county": "broward-county",
+                "city": "fort-lauderdale",
+                "status": lifecycle,
+                "starts_at": starts_at.isoformat() if starts_at else None,
+                "time_precision": "minute" if starts_at else "date",
+                "category": "government",
+                "link_label": "Agenda" if agenda_url else "Official calendar",
+                **published_room_coordinates(cells[4]["text"]),
+            }
+        )
+    return meetings
+
+
 def meeting_payload() -> dict[str, Any]:
     now = time.time()
     with _meeting_lock:
@@ -247,64 +401,15 @@ def meeting_payload() -> dict[str, Any]:
         today = now_et.date()
         meetings: list[dict[str, Any]] = []
         partial = False
+        official_complete = False
         try:
-            request = urllib.request.Request(
-                LEGISTAR_CALENDAR_URL,
-                headers={"User-Agent": "FloridaSignalPreview/1.0 (public-meeting watch)"},
-            )
-            with urllib.request.urlopen(request, timeout=12) as response:
-                parser = LegistarCalendarParser()
-                parser.feed(response.read().decode("utf-8", errors="replace"))
-            watched_bodies = ("commission", "planning and zoning", "redevelopment", "historic preservation")
-            for cells in parser.rows:
-                if len(cells) < 7:
-                    continue
-                title = cells[0]["text"]
-                if not any(body in title.lower() for body in watched_bodies):
-                    continue
-                try:
-                    event_date = datetime.strptime(cells[1]["text"], "%m/%d/%Y").date()
-                except ValueError:
-                    continue
-                if event_date < today:
-                    continue
-                try:
-                    start_clock = datetime.strptime(cells[3]["text"], "%I:%M %p").time()
-                except ValueError:
-                    start_clock = clock_time(23, 59)
-                starts_at = datetime.combine(event_date, start_clock, tzinfo=ZoneInfo("America/New_York"))
-                session_hours = 5 if "development review" in title.lower() else 4
-                if now_et > starts_at + timedelta(hours=session_hours):
-                    continue
-                lifecycle = "in session window" if starts_at <= now_et else "scheduled"
-                details_url = cells[5]["links"].get("details") or LEGISTAR_CALENDAR_URL
-                agenda_url = cells[6]["links"].get("agenda")
-                video_url = cells[10]["links"].get("video") if len(cells) > 10 else None
-                if not video_url and ("commission" in title.lower() or "workshop" in title.lower()):
-                    video_url = FLTV_URL
-                meetings.append(
-                    {
-                        "title": title,
-                        "date": event_date.isoformat(),
-                        "time": cells[3]["text"],
-                        "location": cells[4]["text"],
-                        "details_url": details_url,
-                        "agenda_url": agenda_url or details_url,
-                        "agenda_available": bool(agenda_url),
-                        "watch_url": video_url,
-                        "ical_url": cells[2]["links"].get("ical"),
-                        "source": "Fort Lauderdale Legistar",
-                        "market": "broward",
-                        "county": "broward-county",
-                        "city": "fort-lauderdale",
-                        "status": lifecycle,
-                        "starts_at": starts_at.isoformat(),
-                        "category": "government",
-                        "link_label": "Agenda" if agenda_url else "Official calendar",
-                        **published_room_coordinates(cells[4]["text"]),
-                    }
-                )
-        except (urllib.error.URLError, TimeoutError):
+            meetings = official_api_meetings(now_et)
+            official_complete = True
+        except (HTTPException, OSError, ValueError, TypeError, AttributeError):
+            try:
+                meetings = official_html_meetings(now_et)
+            except (HTTPException, OSError, ValueError, TypeError):
+                meetings = []
             partial = True
 
         for date_text in DRC_DATES_2026:
@@ -389,11 +494,14 @@ def meeting_payload() -> dict[str, Any]:
             meeting.setdefault("verified_at", verified_at)
             meeting.setdefault("refresh_mode", "15-minute official-calendar check")
         payload = {
-            "meetings": meetings[:20],
+            # The verified API window is already bounded. Truncating its rows here
+            # can hide a city meeting behind separate editorial listings.
+            "meetings": meetings if official_complete else meetings[:20],
             "calendar_url": LEGISTAR_CALENDAR_URL,
             "updated_at": verified_at,
             "cache_seconds": 900,
             "partial": partial,
+            "official_calendar_complete": official_complete,
         }
         _meeting_cache.update({"at": now, "payload": payload})
         return payload

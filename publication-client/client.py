@@ -4,6 +4,7 @@ No GitHub write credential, editor cookie, server secret or producer export is
 accepted. Pages promotion is a separate workflow step after a fresh journal check.
 """
 import argparse,base64,copy,hashlib,json,os,re,shutil,urllib.request,urllib.error
+from http.client import HTTPException
 from pathlib import Path
 from datetime import datetime,timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -22,7 +23,17 @@ def get(url,limit=8*1024*1024):
  with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r:
   raw=r.read(limit+1)
   if len(raw)>limit:raise ValueError('Projection too large')
+  if url==MEETINGS:
+   expected_length=r.headers.get('Content-Length')
+   if r.status!=200 or (expected_length is not None and len(raw)!=int(expected_length)):
+    raise ValueError('Incomplete meeting response')
   return raw
+def fetch_meeting_snapshot(previous):
+ try:
+  current_meetings=decode(get(MEETINGS))
+ except (HTTPException,OSError,ValueError):
+  current_meetings=None
+ return choose_snapshot(current_meetings,previous)
 def decode(raw):return json.loads(raw)
 def key(path):return Ed25519PublicKey.from_public_bytes(base64.b64decode(Path(path).read_text().strip(),validate=True))
 def current(public_key,minimum):
@@ -102,10 +113,7 @@ def main():
    old=previous['signed_publication'];history=verify_envelope(old,k,now=old['payload']['issued_at'],minimum_generation=minimum);minimum=max(minimum,history['generation'])
   e,projection=current(k,minimum)
   if not previous and identity(projection['articles'])!=bootstrap['articles']:raise ValueError('Initial cutover does not match the reviewed live articles')
-  meetings=None
-  try:meetings=decode(get(MEETINGS))
-  except (ValueError,urllib.error.URLError,TimeoutError):pass
-  meetings=choose_snapshot(meetings,previous.get('meeting_snapshot') if previous else None)
+  meetings=fetch_meeting_snapshot(previous.get('meeting_snapshot') if previous else None)
   (args.work/'envelope.json').write_text(json.dumps(e))
   (args.work/'meetings.json').write_text(json.dumps(meetings))
   changed=not previous or projection['manifest_hash']!=previous['signed_publication']['payload']['publication']['manifest_hash'] or meeting_digest(meetings)!=previous.get('meeting_hash')

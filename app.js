@@ -57,7 +57,7 @@
   const CURRENT_MONTH_START = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-01";
   const applicationWindowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
   const APPLICATION_WINDOW_START = applicationWindowDate.getFullYear() + "-" + String(applicationWindowDate.getMonth() + 1).padStart(2, "0") + "-" + String(applicationWindowDate.getDate()).padStart(2, "0");
-  const state = { dashboard: null, records: [], featured: [], applicationDates: [], applicationDatesAvailable: false, cms: { configured: false, connected: false, stories: [] }, storms: [], stormPayload: null, siteMode: { storm_watch: "off" }, meetings: [], neighborhoods: null, zipBoundaries: null, map: null, markerLayer: null, polygonLayer: null, searchMarker: null, searchResults: [], leadResults: [], spotlightMaps: {}, overlayLayers: {}, overlayVisibility: { points: true, neighborhoods: true }, lens: "all", leadLens: "new" };
+  const state = { dashboard: null, records: [], featured: [], applicationDates: [], applicationDatesAvailable: false, cms: { configured: false, connected: false, stories: [] }, storms: [], stormPayload: null, siteMode: { storm_watch: "off" }, meetings: [], calendarEmptyVerified: false, neighborhoods: null, zipBoundaries: null, map: null, markerLayer: null, polygonLayer: null, searchMarker: null, searchResults: [], leadResults: [], spotlightMaps: {}, overlayLayers: {}, overlayVisibility: { points: true, neighborhoods: true }, lens: "all", leadLens: "new" };
   let stormTickerTimer = null;
   let recordSearchVersion = 0;
   let recordSearchController = null;
@@ -1805,10 +1805,19 @@
       const response = await fetch(apiUrl("/api/meetings"), { cache: "no-store" });
       if (!response.ok) throw new Error("Meeting calendar unavailable");
       const payload = await response.json();
-      const meetings = Array.isArray(payload.meetings) ? payload.meetings : [];
-      if (!meetings.length) throw new Error("No upcoming meetings published");
+      if (!Array.isArray(payload.meetings)) throw new Error("Invalid meeting response");
+      const meetings = payload.meetings.filter(meeting => {
+        if (!meeting || typeof meeting.title !== "string" || /cancelled|canceled|postponed/i.test((meeting.status || "") + " " + meeting.title)) return false;
+        const age = Date.now() - Date.parse(meeting.verified_at);
+        return Number.isFinite(age) && age >= 0 && age <= 36 * 3600000;
+      });
+      const checked = Date.parse(payload.updated_at);
+      const age = Date.now() - checked;
+      const fresh = Number.isFinite(age) && age >= 0 && age <= 36 * 3600000;
+      state.calendarEmptyVerified = fresh && payload.partial === false && payload.official_calendar_complete === true && payload.meetings.length === 0;
+      if (!fresh || (!meetings.length && !state.calendarEmptyVerified)) throw new Error("Incomplete meeting response");
       state.meetings = meetings;
-      if (date && title && meta && agenda && video) {
+      if (date && title && meta && agenda && video && meetings.length) {
         let meetingIndex = 0;
         function renderMeeting() {
           const meeting = meetings[meetingIndex % meetings.length];
@@ -1832,6 +1841,14 @@
         renderMeeting();
         window.setInterval(renderMeeting, 12000);
       }
+      if (state.calendarEmptyVerified && date && title && meta && agenda && video) {
+        date.textContent = "Calendar checked";
+        title.textContent = "No upcoming watched meetings in the next 30 days";
+        meta.textContent = "Fort Lauderdale official calendar";
+        agenda.href = payload.calendar_url;
+        agenda.textContent = "Official calendar ↗";
+        video.hidden = true;
+      }
       renderMeetingPage(meetings, payload);
       renderGraphicDesk();
     } catch (error) {
@@ -1843,6 +1860,9 @@
         agenda.textContent = "Official calendar ↗";
         video.hidden = true;
       }
+      state.meetings = [];
+      state.calendarEmptyVerified = false;
+      renderGraphicDesk();
       if (meetingList) meetingList.innerHTML = '<p class="meeting-empty">Meeting feed unavailable. <a href="https://fortlauderdale.legistar.com/Calendar.aspx" target="_blank" rel="noreferrer">Open the official calendar ↗</a></p>';
     }
   }
@@ -1852,7 +1872,7 @@
     if (!list) return;
     const count = el("#meeting-count");
     const updated = el("#meeting-feed-updated");
-    if (count) count.textContent = formatNumber(meetings.length) + " upcoming meetings watched";
+    if (count) count.textContent = formatNumber(meetings.length) + (payload.partial ? " meetings verified · partial calendar" : " upcoming meetings watched");
     if (updated) updated.textContent = "Official calendar checked " + formatDate(payload.updated_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET · refreshed every 15 minutes";
 
     function meetingType(meeting) {
@@ -2022,7 +2042,7 @@
     const cacheStamp = "Snapshot updated " + stampDate(state.dashboard && state.dashboard.updated_at);
     const browardStamp = "Cumulative · through " + stampDate(stats.broward_fresh);
     const sourceCheckStamp = "Source checked " + stampDate(now.toISOString());
-    const meetingStamp = "Meetings " + spanDate(meetingDates[0], meetingDates.slice(-1)[0]);
+    const meetingStamp = state.calendarEmptyVerified ? "Official calendar checked" : "Meetings " + spanDate(meetingDates[0], meetingDates.slice(-1)[0]);
 
     function bars(items, colorClass) {
       const maximum = Math.max.apply(null, items.map(function (item) { return Number(item.value || item.n || 0); }).concat([1]));
@@ -2130,7 +2150,7 @@
       card("records-desk", "BROWARD RECORD · COVERAGE", "RECORDS <em>DESK</em>", "Recorded instruments, parcel links, ownership changes and permit joins—shown with their separate scales and source dates.", recordRings + '<p class="graphic-inline-stat"><strong>' + formatNumber(parcelCoverage) + '%</strong> of tracked permit records parcel-linked</p>', { tone: "navy", stamp: browardStamp, clock: "Broward records · latest recording date " + (stats.broward_fresh ? formatDate(stats.broward_fresh, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "pending"), href: PUBLIC_ROUTES.broward, linkLabel: "Open deeds, liens and ownership intelligence" }),
       card("company-lens", "SUNBIZ + OWNERSHIP RESOLUTION", "WHO IS <em>BEHIND IT</em>", "An address becomes an entity trail through public company filings, parcel joins and recorded instruments.", companyNetwork, { stamp: cacheStamp, clock: "Verified data snapshot · state registration/filing dates drive company movement; pull time shows freshness only", href: PUBLIC_ROUTES.broward, linkLabel: "Follow the ownership trail" }),
       card("storm-window", "ROOFS · WINDOWS · DRAINAGE · GENERATORS", formatNumber(stormRecords.length) + " <em>LOCAL FILINGS</em>", "What the current permit sample says people are hardening. These are applications—not completed installations or evidence of storm damage.", stormMix.length ? bars(stormMix, "graphic-bar--storm") : '<div class="graphic-empty">No classified hardening filings are present in this mapped application window.</div>', { tone: "navy", stamp: mappedStamp, status: "STORM WATCH DATA", clock: "Mapped hardening applications · applied_date span " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]) + " · categories may overlap", href: PUBLIC_ROUTES.storm, linkLabel: "Open the filings and official outlook on Storm Watch" }),
-      card("meetings-watch", "PUBLIC + INDUSTRY ROOMS", nextMeeting ? escapeHtml(formatDate(nextMeeting.date, { month: "short", day: "numeric", timeZone: "America/New_York" })) + " <em>ON DECK</em>" : "ROOMS <em>WATCHED</em>", nextMeeting ? escapeHtml(nextMeeting.title) : "The official calendar is being checked; no meeting is inferred from stale data.", state.meetings.length ? meetingTimeline(state.meetings) : '<div class="graphic-empty">Official calendar check in progress…</div>', { stamp: meetingStamp, clock: "Scheduled meeting span " + spanDate(meetingDates[0], meetingDates.slice(-1)[0]) + " · official/public and named industry calendars · refreshed every 15 minutes", href: PUBLIC_ROUTES.meetings, linkLabel: "Open agendas, rooms and stream links" })
+      card("meetings-watch", "PUBLIC + INDUSTRY ROOMS", nextMeeting ? escapeHtml(formatDate(nextMeeting.date, { month: "short", day: "numeric", timeZone: "America/New_York" })) + " <em>ON DECK</em>" : "ROOMS <em>WATCHED</em>", nextMeeting ? escapeHtml(nextMeeting.title) : state.calendarEmptyVerified ? "No upcoming watched meetings in the next 30 days." : "Official calendar data is unavailable.", state.meetings.length ? meetingTimeline(state.meetings) : state.calendarEmptyVerified ? "" : '<div class="graphic-empty">Check the official calendar for updates.</div>', { stamp: meetingStamp, clock: state.calendarEmptyVerified ? "Fort Lauderdale official calendar · 30-day window" : "Scheduled meeting span " + spanDate(meetingDates[0], meetingDates.slice(-1)[0]) + " · official/public and named industry calendars · refreshed every 15 minutes", href: PUBLIC_ROUTES.meetings, linkLabel: "Open agendas, rooms and stream links" })
     ];
 
     const embedSlug = new URLSearchParams(window.location.search).get("embed");
