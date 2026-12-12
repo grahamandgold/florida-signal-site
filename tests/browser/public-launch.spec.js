@@ -9,6 +9,7 @@ test('map searches open the full map where record results remain visible',async(
   expect(new URL(page.url()).searchParams.has('embed')).toBe(false);
 });
 test('news links to approved permanent articles and ignores unsolicited CMS drafts',async({page})=>{
+  test.skip(Boolean(process.env.SITE_BASE_URL), 'Static shell fixture. The published reader has its own signed article checks.');
   await page.route('**/api/cms',r=>r.fulfill({json:{configured:true,connected:true,stories:[
     {id:'public',title:'Approved public brief',summary:'Source-linked public text',review_status:'approved',source_links:['https://example.com/record']},
     {id:'private',title:'Internal draft that must stay private',review_status:'draft',source_links:['https://example.com/record']}
@@ -34,6 +35,7 @@ test('news links to approved permanent articles and ignores unsolicited CMS draf
 });
 
 test('homepage uses approved article links, dates and reader tools without private draft UI',async({page})=>{
+  test.skip(Boolean(process.env.SITE_BASE_URL), 'Static shell fixture. The published reader has its own signed homepage checks.');
   await page.setViewportSize({width:390,height:844});await page.goto('/');
   const news=page.getByRole('region',{name:'Latest intelligence.',exact:true});
   await expect(news).toBeVisible();await expect(news.locator('article')).toHaveCount(4);
