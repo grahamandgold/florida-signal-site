@@ -32,7 +32,8 @@
     method: CITY_ROOT + "/method/",
     brand: CITY_ROOT + "/brand/"
   };
-  const BROWARD_CITIES = [
+  const releasedCities = /* signed city directory */ null;
+  const BROWARD_CITIES = releasedCities || [
     ["coconut-creek", "Coconut Creek"], ["cooper-city", "Cooper City"], ["coral-springs", "Coral Springs"],
     ["dania-beach", "Dania Beach"], ["davie", "Davie"], ["deerfield-beach", "Deerfield Beach"],
     ["fort-lauderdale", "Fort Lauderdale"], ["hallandale-beach", "Hallandale Beach"], ["hillsboro-beach", "Hillsboro Beach"],
@@ -317,6 +318,10 @@
     ]);
 
     if (results[0].status === "fulfilled" && results[0].value[0]) state.dashboard = results[0].value[0];
+    if(new URLSearchParams(location.search).get("embed")==="map"){
+      document.documentElement.toggleAttribute('data-heat-failed',results[4].status!=='fulfilled');
+      document.dispatchEvent(new Event('ed-source-status'));
+    }
     state.records = results[4].status === "fulfilled" ? results[4].value.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || String(b.last_seen_at || "").localeCompare(String(a.last_seen_at || "")); }) : [];
     state.featured = results[5].status === "fulfilled" ? results[5].value.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || Number(permitDeclaredValue(b) || 0) - Number(permitDeclaredValue(a) || 0); }) : [];
     state.applicationDatesAvailable = results[6].status === "fulfilled";
@@ -683,14 +688,92 @@
     return "#00b8dc";
   }
 
-  function recordMarker(point, color, radius, label) {
-    return L.marker(point, {
-      keyboard: true, riseOnHover: true, bubblingMouseEvents: false,
-      title: "Open record: " + label,
-      icon: L.divIcon({className: "fs-record-marker", iconSize: [44, 44], iconAnchor: [22, 22],
-        popupAnchor: [0, -8], html: '<span style="--record-color:' + escapeHtml(color) +
+  // A pin belongs to a replaceable result layer. Keep its open record on the
+  // map itself, even if the next result is empty, clustered, or timed out.
+  function openPinRecord(map, marker, html, keyboard) {
+    const point = marker.getLatLng();
+    const options = signalPopupOptions();
+    const popup = L.popup({
+      ...options, className: "signal-popup fs-pin-card", autoPan: false, offset: [0, 0]
+    }).setLatLng(point).setContent(html);
+    popup.openOn(map);
+    const panel = popup.getElement();
+    const content = panel.querySelector(".leaflet-popup-content");
+    content.tabIndex = 0;
+    content.setAttribute("role", "region");
+    content.setAttribute("aria-label", marker.options.title.replace(/^Open record: /, ""));
+    const pin = L.marker(point, {
+      icon: L.divIcon({ className: "fs-active-pin", iconSize: [24, 24] }),
+      keyboard: false, interactive: false, zIndexOffset: 2000
+    }).addTo(map);
+
+    // Place the card next to the pin, or above/below on narrow displays.
+    // Adjust only the overlay. A map pan would trigger another viewport query.
+    function place() {
+      const { x, y } = map.latLngToContainerPoint(point);
+      const { x: w, y: h } = map.getSize();
+      if (x < -12 || x > w + 12 || y < -12 || y > h + 12) {
+        map.closePopup(popup);
+        return;
+      }
+      const gap = 18, edge = 8, width = panel.offsetWidth;
+      const credit = map.getContainer().querySelector(".leaflet-control-attribution");
+      const bottom = h - (credit ? credit.offsetHeight : 0);
+      const right = w - x >= width + gap + edge;
+      const left = x >= width + gap + edge;
+      const side = right || left;
+      const room = side ? bottom - edge * 2 : Math.max(y, bottom - y) - gap - edge;
+      const padding = panel.offsetHeight - content.offsetHeight;
+      content.style.maxHeight = Math.min(options.maxHeight, Math.max(50, room - padding)) + "px";
+      const height = panel.offsetHeight;
+      const x0 = right ? x + gap : left ? x - gap - width : x - width / 2;
+      const y0 = side ? y - height / 2 : y < bottom / 2 ? y + gap : y - gap - height;
+      const clamp = (v, max) => Math.max(edge, Math.min(v, max - edge));
+      // Leaflet anchors a popup at the bottom center of its box.
+      panel.style.translate = Math.round(clamp(x0, w - width) - x + width / 2) + "px " +
+        Math.round(clamp(y0, bottom - height) - y + height) + "px";
+    }
+    function dismiss(event) {
+      if (event.key !== "Escape" || !map.getContainer().contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      map.closePopup(popup);
+    }
+    document.addEventListener("keydown", dismiss, true);
+    // Size can change after the opening animation or a late font load.
+    const resize = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    if (resize) resize.observe(panel);
+    map.on("moveend resize", place);
+    popup.once("remove", function () {
+      document.removeEventListener("keydown", dismiss, true);
+      if (resize) resize.disconnect();
+      map.off("moveend resize", place);
+      pin.remove();
+      if (panel.contains(document.activeElement)) {
+        (marker.getElement() || map.getContainer()).focus({preventScroll:true});
+      }
+    });
+    place();
+    if (keyboard) content.focus({preventScroll:true});
+  }
+
+  function recordMarker(map, point, color, radius, label, html, gold) {
+    const marker = L.marker(point, {
+      keyboard: true, riseOnHover: true, bubblingMouseEvents: false, autoPanOnFocus: false,
+      title: "Open record: " + label + (gold ? " · $500K+ declared" : ""),
+      icon: L.divIcon({className: "fs-record-marker" + (gold ? " fs-value" : ""), iconSize: [44, 44], iconAnchor: [22, 22],
+        html: '<span style="--record-color:' + escapeHtml(color) +
           ';--record-size:' + (radius * 2) + 'px" aria-hidden="true"></span>'})
     });
+    marker.openRecord = function (keyboard) { openPinRecord(map, marker, html, keyboard); };
+    marker.on("click", function () { marker.openRecord(false); });
+    marker.on("keydown", function (event) {
+      const key = event.originalEvent.key;
+      if (key !== "Enter" && key !== " ") return;
+      L.DomEvent.stop(event.originalEvent);
+      if (!event.originalEvent.repeat) marker.openRecord(true);
+    });
+    return marker;
   }
 
   function drawMarkers(map, records) {
@@ -698,9 +781,9 @@
     state.markerLayer = L.layerGroup().addTo(map);
     records.forEach(function (record) {
       if (!hasMapCoordinates(record)) return;
-      const marker = recordMarker([Number(record.lat), Number(record.lon)], markerColor(record),
+      const marker = recordMarker(map, [Number(record.lat), Number(record.lon)], markerColor(record),
         Number(permitDeclaredValue(record) || 0) >= 500000 ? 7 : 5,
-        record.address || record.permit_number || "Permit filing").bindPopup(mapPopup(record), signalPopupOptions());
+        record.address || record.permit_number || "Permit filing", mapPopup(record), Number(permitDeclaredValue(record)||0)>=500000);
       marker.record = record;
       marker.addTo(state.markerLayer);
     });
@@ -971,7 +1054,11 @@
       const key = document.createElement("details");
       key.className = "map-key";
       key.open = !window.matchMedia("(max-width: 900px)").matches;
-      key.innerHTML = '<summary>Key · permit applications</summary><div class="map-key__body">' +
+      key.innerHTML = '<summary>Record key</summary><div class="map-key__body">' +
+        '<span>Numbers group nearby records</span>' +
+        '<span>Deeds and easements · Broward</span>' +
+        '<span>FAA and environmental filings</span>' +
+        '<span>Permits · Fort Lauderdale only</span>' +
         '<span><i style="background:#00b8dc"></i>Application</span>' +
         '<span><i style="background:#071b32"></i>$500K+ declared</span>' +
         '<span><i style="background:#1767ff"></i>Storm-related</span>' +
@@ -986,12 +1073,37 @@
     // HTTP 200. Use the standard OSM service, preserving browser caching and
     // origin identification. Overzoom its last native level instead of
     // requesting nonexistent zoom-20 or retina tiles.
-    return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 20,
       maxNativeZoom: 19,
       referrerPolicy: "strict-origin-when-cross-origin",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
+    });
+    if (map.getContainer().id!=='full-map' || !document.documentElement.hasAttribute('data-home-map')) return tiles.addTo(map);
+    // TIGER/Line overview is label-free. At street zoom restore the original tiles.
+    map.setMaxZoom(20);
+    const pane=map.createPane('atlas');
+    pane.style.zIndex='230';
+    pane.style.pointerEvents='none';
+    const overview=L.imageOverlay('/assets/site-20261129/broward.svg',[[25.92,-80.5],[26.36,-79.98]],{
+      pane:'atlas',className:'fs-geography',interactive:false,
+      attribution:'<a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">U.S. Census Bureau, TIGER/Line 2025</a>'
+    });
+    const area=L.latLngBounds([[25.981,-80.48],[26.315,-80.06]]);
+    let unavailable=false;
+    function setBase(){
+      const focus=map.getCenter(), z=map.getZoom();
+      const local=!unavailable && z<=12 && area.contains(focus);
+      const street=!local || !area.contains(map.getBounds());
+      if(street && !map.hasLayer(tiles)) tiles.addTo(map);
+      if(!street && map.hasLayer(tiles)) map.removeLayer(tiles);
+      if(local && !map.hasLayer(overview)) overview.addTo(map);
+      if(!local && map.hasLayer(overview)) map.removeLayer(overview);
+    }
+    overview.on('error',()=>{unavailable=true;setBase()});
+    map.on('moveend zoomend resize',setBase);
+    map.whenReady(setBase);
+    return tiles;
   }
 
   function renderSpyglass(name, items, options) {
@@ -1089,6 +1201,7 @@
     addBasemap(map);
     addMapBrand(map);
     addMapReset(map, { center: (typeof settings !== 'undefined' && settings.center) || [26.129, -80.144], zoom: (typeof settings !== 'undefined' && settings.zoom) || 12 });
+    bindPopupOverlayGuard(map);
     const geojson = await loadNeighborhoods();
     state.polygonLayer = L.geoJSON(geojson, {
       style: { color: "#00796f", weight: 1.1, opacity: .58, fillColor: "#76d4c0", fillOpacity: .055 },
@@ -1107,7 +1220,7 @@
       const target = state.records.find(function (record) { return record.permit_number === permitParam; });
       if (target) {
         map.setView([Number(target.lat), Number(target.lon)], 17);
-        state.markerLayer.eachLayer(function (layer) { if (layer.record && layer.record.permit_number === permitParam) layer.openPopup(); });
+        state.markerLayer.eachLayer(function (layer) { if (layer.record && layer.record.permit_number === permitParam) layer.openRecord(false); });
       }
     }
     const areaParam = new URLSearchParams(window.location.search).get("area");
@@ -1175,8 +1288,21 @@
     const badge = s.verification_status === "VERIFIED"
       ? '<span class="signal-badge signal-badge--verified">Verified record</span>'
       : '<span class="signal-badge signal-badge--preliminary">Preliminary · not yet reconciled</span>';
+    const transfer=s.source_table==='broward_property_transfer_links';
+    const permit=s.source_table==='permits';
+    const faa=s.source_table==='faa_oeaaa';
+    const sourceId=String(s.source_record_id||'');
+    const countyLink='https://officialrecords.broward.org/AcclaimWeb/';
+    const propertyLink=transfer && /^[0-9A-Z]{12}$/.test(s.verified_parcel_id || '')
+      ? 'https://bcpa.net/RecInfo.asp?URL_Folio='+encodeURIComponent(s.verified_parcel_id) : '';
+    const sourceHref=transfer ? countyLink : permit ? OFFICIAL_PERMIT_PORTAL : faa ? 'https://oeaaa.faa.gov/oeaaa/oe3a/main/#/search/records' : s.source_record_url;
+    const sourceText=transfer ? 'Search county records' : permit ? 'Search LauderBuild' : faa ? 'Search FAA cases' : 'Open source';
+    const watch=transfer ? 'Check the deed and parcel history. We track permits in Fort Lauderdale only.' :
+      faa ? 'Check for an FAA determination. Local permit coverage is limited to Fort Lauderdale.' : s.what_to_watch;
     const rows = [];
+    if (sourceId) rows.push([transfer ? 'Instrument' : 'Record number',sourceId]);
     if (s.address || s.municipality) rows.push(["Location", [s.address, s.municipality].filter(Boolean).join(" · ")]);
+    if (faa && s.latitude!=null && s.longitude!=null) rows.push(['FAA coordinates', s.latitude.toFixed(5)+', '+s.longitude.toFixed(5)]);
     if (s.verified_parcel_id) rows.push(["County parcel (folio)", s.verified_parcel_id]);
     if (s._raw && s._raw.linkage_method) rows.push(["How it was located", "Exact county folio match"]);
     if (s.source_record_date) rows.push(["Source record date", V.fmtDate(s.source_record_date)]);
@@ -1186,7 +1312,14 @@
                  V.money(s.valuation_or_amount)]);
     }
     if (s.project_scale) rows.push(["Scale", s.project_scale]);
-    if (s.owner_or_applicant) rows.push(["Owner / applicant", s.owner_or_applicant]);
+    // Public maps do not need individual buyers or owner mailing information.
+    if (permit && s._raw && s._raw.permit_type) rows.push(["Filing type", s._raw.permit_type]);
+    if (transfer && sourceId==='121188942' && s.verified_parcel_id==='504217100130') {
+      rows.push(['Company buyer','1769 SW 29TH LLC'],['Linked mortgage','$783,750 · 121188944'],['Later request','38 proposed homes · Nov. 13, 2026']);
+    }
+    if (transfer && sourceId==='120934668' && s.verified_parcel_id==='494212180030') {
+      rows.push(['Company buyer','Federal Highway Realty LLC'],['Linked mortgage','$5,497,000 · 120934669']);
+    }
     if (s.contractor_or_sponsor) rows.push(["Contractor / sponsor", s.contractor_or_sponsor]);
     if (s.related_record_count) rows.push(["Related records", String(s.related_record_count)]);
     return '<div class="signal-card" data-signal-id="' + escapeHtml(s.signal_id) + '">' +
@@ -1196,11 +1329,12 @@
       (s.why_it_matters ? '<p class="signal-card__why"><strong>Why it matters.</strong> ' + escapeHtml(s.why_it_matters) + '</p>' : '') +
       (s.what_changed ? '<p class="signal-card__changed">' + escapeHtml(s.what_changed) + '</p>' : '') +
       '<dl class="signal-card__facts">' + rows.map(function (r) { return '<dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd>'; }).join("") + '</dl>' +
-      (s.what_to_watch ? '<p class="signal-card__watch"><strong>What to watch.</strong> ' + escapeHtml(s.what_to_watch) + '</p>' : '') +
+      (watch ? '<p class="signal-card__watch"><strong>What to watch.</strong> ' + escapeHtml(watch) + '</p>' : '') +
       (s.caveat ? '<p class="signal-card__caveat">' + escapeHtml(s.caveat) + '</p>' : '') +
       '<p class="signal-card__source">' + escapeHtml(s.source_attribution || s.source_name) + '</p>' +
       '<div class="signal-card__actions">' +
-        (s.source_record_url ? '<a href="' + escapeHtml(s.source_record_url) + '" target="_blank" rel="noreferrer">Open source ↗</a>' : '') +
+        (sourceHref && /^https:\/\//i.test(sourceHref) ? '<a href="' + escapeHtml(sourceHref) + '" target="_blank" rel="noreferrer">' + sourceText + ' ↗</a>' : '') +
+        (propertyLink ? '<a href="'+propertyLink+'" target="_blank" rel="noreferrer">Property card ↗</a>' : '') +
         '<button type="button" data-report-add data-report-id="signal:' + escapeHtml(s.signal_id) + '" data-report-title="' + escapeHtml(s.headline || s.signal_id) + '" data-report-meta="' + escapeHtml((s.source_attribution || "") + (s.source_record_date ? " · " + s.source_record_date : "")) + '" data-report-url="' + escapeHtml(s.source_record_url || window.location.href) + '">＋ Add to report</button>' +
       '</div></div>';
   }
@@ -1232,9 +1366,9 @@
     map.on("popupopen", function () {
       container.classList.add("has-open-popup");
       if (container.parentElement) container.parentElement.classList.add("has-open-popup");
-      // Leaflet pans within the map, not the page. A phone reader may have
-      // scrolled its upper edge behind the sticky header before tapping.
-      if (window.innerWidth <= 620) container.scrollIntoView({block: "center", behavior: "instant"});
+      // On the standalone phone page the sticky header may obscure the card.
+      // In the homepage frame keep the parent page exactly where the reader left it.
+      if (window.innerWidth <= 620 && !document.body.classList.contains("map-embed")) container.scrollIntoView({block: "center", behavior: "instant"});
     });
     map.on("popupclose", function () {
       container.classList.remove("has-open-popup");
@@ -1245,28 +1379,36 @@
   function drawSignalLayer() {
     if (!state.map || !window.FloridaSignalV1) return;
     const V = window.FloridaSignalV1;
-    const selectedId = signalState.selectedId;
-    var selectedMarker = null;
     if (signalState.layer) { state.map.removeLayer(signalState.layer); signalState.layer = null; }
     const items = visibleSignals();
     const useCluster = typeof L.markerClusterGroup === "function";
     const layer = useCluster
-      ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 46, spiderfyOnMaxZoom: true, showCoverageOnHover: false })
+      ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: (z)=>document.documentElement.hasAttribute('data-home-map') && z<=12 ? (innerWidth<600 ? 66 : 57) : 46, spiderfyOnMaxZoom: true, showCoverageOnHover: false })
       : L.layerGroup();
     items.forEach(function (s) {
-      const marker = recordMarker([s.latitude, s.longitude], V.LAYER_COLOR[s.layer] || "#1767ff",
-        s.editorial_priority >= 70 ? 8 : 6, s.address || s.headline || "Public record");
+      const marker = recordMarker(state.map, [s.latitude, s.longitude], V.LAYER_COLOR[s.layer] || "#1767ff",
+        s.editorial_priority >= 70 ? 8 : 6, s.address || s.headline || "Public record", signalCardHtml(s), s.source_table==="permits" && Number(s.valuation_or_amount)>=500000);
       marker.signalId = s.signal_id;              // deterministic marker identity
-      marker.bindPopup(signalCardHtml(s), signalPopupOptions());
-      marker.on("popupopen", function () { signalState.selectedId = s.signal_id; });
-      marker.on("popupclose", function () { if (signalState.selectedId === s.signal_id) signalState.selectedId = null; });
-      if (selectedId && s.signal_id === selectedId) selectedMarker = marker;
       layer.addLayer(marker);
     });
     signalState.layer = layer;
     layer.addTo(state.map);
     if (state.markerLayer) state.map.removeLayer(state.markerLayer); // no duplicate legacy dots over filtered Signals
-    if (selectedMarker && state.map.hasLayer(selectedMarker)) selectedMarker.openPopup();
+    // Only counts and date windows cross the embed boundary.
+    if (window.location && new URLSearchParams(window.location.search).get("embed")==="map") {
+      const names={permits:"Fort Lauderdale permits",faa:"Broward FAA filings",fdep:"Environmental filings",deeds:"Deeds",easements:"Easements"};
+      const format=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+      const coverage=SIGNAL_SOURCE_KEYS.map(key=>{
+        const counts=signalState.counts[key];
+        const name=names[key]+' · ';
+        if (!counts || counts.failed) return name+'unavailable';
+        const days=items.filter(item=>signalSourceKey(item)===key).map(item=>item.source_record_date).sort();
+        if (!days.length) return name+'no mapped records in this selection';
+        const end=days[days.length-1];
+        return name+days.length+' · '+format(days[0])+(end===days[0]?'':' – '+format(end));
+      });
+      document.dispatchEvent(new CustomEvent('fs-coverage',{detail:coverage}));
+    }
     const countEl = el("#signal-layer-count");
     if (countEl) countEl.textContent = formatNumber(items.length);
     const emptyEl = el("#signal-empty-state");
@@ -1467,7 +1609,7 @@
       sources: sources.length ? sources : SIGNAL_SOURCE_KEYS.slice(),
       minAmount: f.minAmount || 0,
       municipality: f.municipality || "",
-      limit: 600, offset: 0
+      limit: 600, offset: 0, omitCounts: new URLSearchParams(location.search).get("embed")==="map"
     };
   }
 
@@ -1513,20 +1655,46 @@
   }
 
   var signalLoadTimer = 0;
+  var lastEmbeddedLoad = null;
+  const lastSourceRead = {};
+  function reportAvailability(counts) {
+    if (new URLSearchParams(location.search).get("embed")!=="map") return;
+    const missing={};
+    for(const key of SIGNAL_SOURCE_KEYS){
+      if(!counts[key] || counts[key].failed) missing[key]=lastSourceRead[key] || null;
+      else lastSourceRead[key]=Date.now();
+    }
+    document.documentElement.dataset.unavailable=JSON.stringify(missing);
+    document.dispatchEvent(new Event('ed-source-status'));
+  }
+  // Opening an explanation or showing a warning can shorten the frame. A
+  // smaller rectangle at the same zoom already has its data, even when one
+  // source failed. Re-query on real pans, zooms or a larger uncovered area.
+  function coveredByEmbeddedLoad() {
+    if (!lastEmbeddedLoad || state.map.getZoom()!==lastEmbeddedLoad.zoom) return false;
+    const b=state.map.getBounds(), loaded=lastEmbeddedLoad.bounds;
+    return loaded.pad(0.002).contains(b);
+  }
   async function loadSignalsForView(opts) {
     if (!signalState.service) return;
     var host = el("[data-signal-controls]");
     if (host) host.setAttribute("data-loading", "1");
     try {
-      var result = await signalState.service.load(signalQueryOptions((opts && opts.all) ? false : true));
+      const query = signalQueryOptions(!(opts && opts.all));
+      const view=query.omitCounts && query.bounds ? {bounds:state.map.getBounds(),zoom:state.map.getZoom()} : null;
+      var result = await signalState.service.load(query);
       if (result.stale) return;                       // a newer request won
+      lastEmbeddedLoad=view;
       signalState.all = result.signals;
+      reportAvailability(result.counts);
       signalState.counts = result.counts;      // replaced wholesale; no key survives a source change
       signalState.errors = result.errors || [];
       renderSignalControls();
       drawSignalLayer();
       renderSignalCounts();
     } catch (error) {
+      reportAvailability({});
+      document.dispatchEvent(new CustomEvent('fs-coverage',{detail:['Sources unavailable. Loaded records may be out of date.']}));
       if (host) host.innerHTML = '<p class="signal-error">Signals are temporarily unavailable. No substitute data is shown.</p>';
     } finally {
       if (host) host.removeAttribute("data-loading");
@@ -1535,7 +1703,10 @@
 
   function scheduleSignalReload() {
     window.clearTimeout(signalLoadTimer);
-    signalLoadTimer = window.setTimeout(function () { loadSignalsForView(); }, 420);   // debounce pan/zoom
+    if (document.documentElement.classList.contains("fs-dated")) return;
+    signalLoadTimer = window.setTimeout(function () {
+      if (!document.documentElement.classList.contains("fs-dated") && !coveredByEmbeddedLoad()) loadSignalsForView();
+    }, 420);   // debounce pan/zoom
   }
 
   async function initSignalLayer() {
@@ -1544,8 +1715,8 @@
     host.innerHTML = '<p class="signal-loading">Loading Signals…</p>';
     signalState.service = window.FloridaSignalV1.createService({ supabaseUrl: SUPABASE_URL, key: SUPABASE_KEY });
     // Unbounded eligible totals first (server-side counts only — no rows transferred).
-    signalState.service.totals({}).then(function (t) { signalState.totals = t; renderSignalCounts(); }).catch(function () {});
-    bindPopupOverlayGuard(state.map);
+    if (new URLSearchParams(location.search).get("embed")!=="map") signalState.service.totals({}).then(function (t) { signalState.totals = t; renderSignalCounts(); }).catch(function () {});
+    host.addEventListener("change", function () { state.map.closePopup(); });
     await loadSignalsForView();
     var popupAutoPan = false;
     state.map.on("autopanstart", function () { popupAutoPan = true; });
@@ -1555,6 +1726,7 @@
       scheduleSignalReload();
     });
     state.map.on("zoomend", scheduleSignalReload);
+    document.addEventListener("fs-resume-records", scheduleSignalReload);
   }
 
   async function initMaps() {
@@ -2830,9 +3002,11 @@
     switcher.innerHTML = '<summary aria-label="Choose a Broward city desk"><span>City desk</span><strong>' + escapeHtml(currentLabel) + '</strong><i aria-hidden="true"></i></summary>' +
       '<div class="city-switcher__panel"><div class="city-switcher__head"><span>Broward city desks</span><small>Launching city by city</small></div><div class="city-switcher__list">' +
       BROWARD_CITIES.map(function (city) {
-        const live = city[0] === ACTIVE_CITY;
-        const isCurrent = city[0] === current;
-        return '<a href="/' + escapeHtml(city[0]) + '/"' + (isCurrent ? ' aria-current="page"' : '') + '><span>' + escapeHtml(city[1]) + '</span><small class="' + (live ? 'is-live' : '') + '">' + (live ? 'Live' : 'Coming soon') + '</small></a>';
+        const live = releasedCities ? city[3] : city[0] === ACTIVE_CITY;
+        const route = releasedCities ? city[2] : live ? '/' + city[0] + '/' : '';
+        const attrs = route ? ' href="' + escapeHtml(route) + '"' : ' aria-disabled="true"';
+        const state = live ? 'Live' : route ? 'News' : 'Coming soon';
+        return '<a' + attrs + (live && city[0] === current ? ' aria-current="page"' : '') + '><span>' + escapeHtml(city[1]) + '</span><small class="' + (live ? 'is-live' : '') + '">' + state + '</small></a>';
       }).join("") + '</div><p>No dates. No coverage promises. A desk goes live only when its source chain is ready.</p></div>';
     const menu = el(".menu-button", header);
     if (header.closest(".fs-research-nav")) header.appendChild(switcher);

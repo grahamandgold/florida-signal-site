@@ -550,9 +550,6 @@
       { name: "Signals v2 (pilot)", table: "signals_v2", status: "HISTORICAL",
         detail: "HISTORICAL PILOT — APRIL 2026",
         note: "A 250-row scoring pilot that ran 26–29 April 2026. No collector is scheduled for it and none has failed. The current engine is the deterministic v2.6 shadow scorer in the florida-signal repo." },
-      { name: "Land sales (seed)", table: "land_sales", status: "SYNTHETIC",
-        detail: "SYNTHETIC DRY-RUN FIXTURE",
-        note: "Every row carries source='seed:dry-run' with sequential fabricated instrument numbers. It is NOT a public record source and must never reach the map, a brief, the CMS or an export." }
     ];
 
     function daysSince(v) {
@@ -864,23 +861,6 @@
           ["expiration_date", "Expires", dateish]
         ],
         search: t => `(license_number.ilike.*${t}*,business_name.ilike.*${t}*,qualifier_name.ilike.*${t}*)`,
-        drawer: "generic"
-      },
-      land_sales: {
-        label: "⚠ Land sales — SYNTHETIC seed:dry-run fixture, NOT public records",
-        select: "sale_date,sale_price,address,city,grantor,grantee,deed_type,just_value,signal_score",
-        order: "sale_date.desc.nullslast",
-        cols: [
-          ["sale_date", "Sale date", dateish],
-          ["sale_price", "Price", money, "num"],
-          ["address", "Address"],
-          ["city", "City"],
-          ["grantor", "Grantor"],
-          ["grantee", "Grantee"],
-          ["deed_type", "Deed"],
-          ["signal_score", "Score", null, "num"]
-        ],
-        search: t => `(address.ilike.*${t}*,grantor.ilike.*${t}*,grantee.ilike.*${t}*)`,
         drawer: "generic"
       },
       foia_workflow_events: {

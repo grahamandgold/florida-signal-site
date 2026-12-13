@@ -1,0 +1,37 @@
+/* Fontsource Latin webfonts. See the adjacent SIL OFL files for credits and permissions. */
+@font-face{font-family:"Newsreader";font-weight:200 800;font-style:normal;font-display:swap;src:url("newsreader-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Newsreader fallback";font-style:normal;font-weight:100 549;src:local("Georgia");size-adjust:96.566%;ascent-override:76.114%;descent-override:27.443%;line-gap-override:0.000%}
+@font-face{font-family:"Newsreader fallback";font-style:normal;font-weight:550 900;src:local("Georgia Bold");size-adjust:86.802%;ascent-override:84.675%;descent-override:30.529%;line-gap-override:0.000%}
+@font-face{font-family:"Newsreader";font-weight:200 800;font-style:italic;font-display:swap;src:url("newsreader-latin-wght-italic.woff2") format("woff2")}
+@font-face{font-family:"Newsreader fallback";font-style:italic;font-weight:100 549;src:local("Georgia Italic");size-adjust:87.858%;ascent-override:83.658%;descent-override:30.162%;line-gap-override:0.000%}
+@font-face{font-family:"Newsreader fallback";font-style:italic;font-weight:550 900;src:local("Georgia Bold Italic");size-adjust:81.907%;ascent-override:89.736%;descent-override:32.354%;line-gap-override:0.000%}
+@font-face{font-family:"Archivo";font-weight:100 900;font-style:normal;font-display:swap;src:url("archivo-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Archivo fallback";font-style:normal;font-weight:100 549;src:local("Arial");size-adjust:98.858%;ascent-override:88.814%;descent-override:21.243%;line-gap-override:0.000%}
+@font-face{font-family:"Archivo fallback";font-style:normal;font-weight:550 900;src:local("Arial Bold");size-adjust:95.878%;ascent-override:91.575%;descent-override:21.903%;line-gap-override:0.000%}
+@font-face{font-family:"Archivo";font-weight:100 900;font-style:italic;font-display:swap;src:url("archivo-latin-wght-italic.woff2") format("woff2")}
+@font-face{font-family:"Archivo fallback";font-style:italic;font-weight:100 549;src:local("Arial Italic");size-adjust:99.003%;ascent-override:88.684%;descent-override:21.212%;line-gap-override:0.000%}
+@font-face{font-family:"Archivo fallback";font-style:italic;font-weight:550 900;src:local("Arial Bold Italic");size-adjust:96.120%;ascent-override:91.344%;descent-override:21.848%;line-gap-override:0.000%}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-style:normal;font-display:swap;src:url("ibm-plex-mono-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono fallback";font-style:normal;font-weight:600;src:local("Courier New Bold");size-adjust:99.984%;ascent-override:102.517%;descent-override:27.504%;line-gap-override:0.000%}
+:root {
+  --sans:Archivo,"Archivo fallback",Arial,sans-serif;
+  --serif:Newsreader,"Newsreader fallback",Georgia,serif;
+  --record-font:"IBM Plex Mono","IBM Plex Mono fallback",monospace;
+}
+body {font-family:var(--sans)}
+:where(h1,h2,h3) {font-family:var(--serif)}
+button,input,textarea,select {font-family:var(--sans)}
+.eyebrow,.mini-label,.ribbon-label,.ribbon-meta,.article-dates,.meta,.kicker,.address,
+.record-result__type,.product-index,address,time {
+  font-family:var(--sans);font-weight:600;font-variant-numeric:tabular-nums;
+  letter-spacing:normal;text-transform:none;font-style:normal
+}
+:is(.record-number,.permit-number,.lead-card__id,.signal-card__id,.record-id,.fs-source,.fs-case-id span) {
+  font-family:var(--record-font);font-weight:600;letter-spacing:0;text-transform:none
+}
+:where(figcaption,caption,.caption,.footnote) {font:400 13px/1.5 var(--sans)}
+body :is(figcaption,caption,.caption,.footnote,.eyebrow,.mini-label,.ribbon-meta,.article-dates,.meta,address,time) {
+ font-family:var(--sans)!important;font-size:max(13px,.8125rem)!important;
+ font-variant-numeric:tabular-nums;letter-spacing:normal!important;text-transform:none!important
+}
+body :is(.eyebrow,.mini-label,.ribbon-label,.ribbon-meta,.article-dates,.meta,address,time) {font-weight:600!important}

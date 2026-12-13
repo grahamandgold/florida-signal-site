@@ -77,6 +77,15 @@ ok("crane headline says review, not construction", /enters FAA review/i.test(cra
 ok("caveat denies construction implication", /does NOT mean construction has started/i.test(crane.caveat));
 ok("height surfaced", /240 ft/.test(crane.evidence_summary || ""), crane.evidence_summary);
 ok("source url built", /oeaaa\.faa\.gov/.test(crane.source_record_url || ""));
+const dated=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/site-20261129/broward-sample.json'),'utf8'));
+ok('all dated markers pass the county polygon',Object.values(dated).flat().every(r=>V.inBroward(r[2],r[3])));
+ok('104 separate FAA cases remain',new Set(dated.faa.map(r=>r[0])).size===104);
+ok('Aventura is outside the county despite the source flag',!V.build({...faaCrane,lat:25.963167,lon:-80.149417},'faa').public_eligibility);
+ok('Miami Gardens area is outside',!V.inBroward(25.958578,-80.212));
+ok('Hallandale Beach stays in',V.inBroward(25.983955,-80.140766));
+ok('Boca Raton stays out',!V.inBroward(26.368,-80.129));
+ok('Pompano is printed in full',V.fromFaa({...faaCrane,nearest_city:'POMPANO'}).municipality==='Pompano Beach');
+ok('unreviewed names do not appear on the public sponsor line',!V.fromFaa({...faaCrane,sponsor:'Example Name'}).contractor_or_sponsor);
 const faaOut = V.build(faaOutside, "faa");
 ok("outside Broward excluded", faaOut.public_eligibility === false, JSON.stringify(faaOut.exclusion_reasons));
 

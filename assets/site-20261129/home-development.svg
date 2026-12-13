@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
+<defs>
+<linearGradient id="air" x2="0" y2="1"><stop offset="0" stop-color="#f06e47"/><stop offset="1" stop-color="#ffd47c"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="200" height="200" fill="url(#air)"/>
+<circle cx="64" cy="109" r="55" fill="#ffedb4"/>
+<path d="M0 200V137h11V134h7V130h5V142h10V171h4V172h13V163h15V150h8V146h10V130h4V137h7V178h10V162h5V161h8V143h9V146h12V145h10V172h13V150h14V137h16V143h5V136h4V200Z" fill="#c5674d"/>
+<path d="M12 110V91l102-8 42 4 35 12v2H12M111 90l-5 110h8l4-111Z" fill="#8b5052"/>
+<g transform="translate(149 41) scale(0.92)" stroke="#0d3047" stroke-linejoin="round">
+<path d="M-158 0H42V10H-158ZM-6 10h13v164H-6ZM-117 1l115-34L36 1M-57 1l55-34L6 1h-14l6-34M-133 10v46h4V10"/>
+<path d="M-155 9l7-9 7 9M-141 9l7-9 7 9M-127 9l7-9 7 9M-113 9l7-9 7 9M-99 9l7-9 7 9M-85 9l7-9 7 9M-71 9l7-9 7 9M-57 9l7-9 7 9M-43 9l7-9 7 9M-29 9l7-9 7 9M-15 9l7-9 7 9M-1 9l7-9 7 9M13 9l7-9 7 9M27 9l7-9 7 9M-6 13l13 10-13 9M-6 32l13 10-13 9M-6 51l13 10-13 9M-6 70l13 10-13 9M-6 89l13 10-13 9M-6 108l13 10-13 9M-6 127l13 10-13 9M-6 146l13 10-13 9M-6 165l13 10-13 9"/>
+<path d="M-23 9h40V21h-40ZM23 8h21v19H23ZM-135 55h8l-2 6h-4Z" fill="#0d3047"/>
+<path d="M-20 11h8v7h-8Z" fill="#ffcf85"/>
+</g>
+<path d="M0 200V192h16V188h10V178h10V166h6V176h11V174h13V180h4V180h11V177h8V174h10V182h8V184h12V173h11V176h8V172h8V170h15V193h8V169h4V175h7V173h4V180h6V172h10V200Z" fill="#22455d"/>
+<path d="M0 160l47-14 42 10v44H0" fill="#123349"/>
+<path d="M0 110l45-8 44 9v7l-44-9-45 8Z" fill="#123349"/>
+<path d="M0 128l45-8 44 9v7l-44-9-45 8Z" fill="#123349"/>
+<path d="M0 146l45-8 44 9v7l-44-9-45 8Z" fill="#123349"/>
+<path d="M0 164l45-8 44 9v7l-44-9-45 8Z" fill="#123349"/>
+<path d="M0 182l45-8 44 9v7l-44-9-45 8Z" fill="#123349"/>
+<path d="M8 97V200" stroke="#123349" stroke-width="3"/>
+<path d="M26 97V200" stroke="#123349" stroke-width="3"/>
+<path d="M45 97V200" stroke="#123349" stroke-width="3"/>
+<path d="M65 97V200" stroke="#123349" stroke-width="3"/>
+<path d="M86 97V200" stroke="#123349" stroke-width="3"/>
+<path d="M138 174l62-29v55h-62Z" fill="#0c293d"/>
+</svg>

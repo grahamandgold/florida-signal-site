@@ -1,0 +1,31 @@
+
+    #full-map .signal-card .signal-card__layer{color:#11516c!important;font:700 14px/1.3 Archivo,Arial,sans-serif;letter-spacing:0;text-transform:none}
+    #full-map .signal-card .signal-card__headline{font:710 18px/1.2 Archivo,Arial,sans-serif}
+    #full-map .signal-card .signal-card__badge{font:650 13px/1.3 Archivo,Arial,sans-serif}
+    #full-map .map-key{display:none!important}
+    #full-map .fs-record-marker>span,.ed-key i{display:block;position:relative;flex:none;width:19px;height:19px;background:transparent;border:none;box-shadow:none;border-radius:0;filter:drop-shadow(0 0 1px #020811)}
+    #full-map .fs-record-marker>span:before,.ed-key i:before,
+    #full-map .fs-record-marker>span:after,.ed-key i:after{display:block;content:"";position:absolute;inset:-2px;clip-path:var(--clip);background:#020810}
+    #full-map .fs-record-marker>span:after,.ed-key i:after{inset:1px;background:var(--ink)}
+    #full-map .fs-record-marker:focus-visible{outline:3px solid #fff;box-shadow:inset 0 0 0 3px #00111e}
+    #full-map .marker-cluster div{font-weight:770;border:2px solid #051523;box-shadow:0 0 0 1px #fff,0 1px 5px #001}
+    #full-map .fs-towns span{font-weight:650}
+    #full-map .fs-record-marker>span[style*="#00b8dc" i],.ed-key .key-circle{--clip:circle(44%);--ink:#34e6ef}
+#full-map .fs-record-marker>span[style*="#071b32" i],.ed-key .key-diamond{--clip:polygon(50% 1%,99% 50%,50% 99%,1% 50%);--ink:#ffe084}
+#full-map .fs-record-marker>span[style*="#ff6d3a" i],.ed-key .key-triangle{--clip:polygon(50% 1%,99% 94%,1% 94%);--ink:#ff6268}
+#full-map .fs-record-marker>span[style*="#1767ff" i],.ed-key .key-bolt{--clip:polygon(46% 0,86% 0,60% 40%,91% 40%,26% 100%,39% 56%,9% 56%);--ink:#9fb7ff}
+#full-map .fs-record-marker>span[style*="#b8860b" i],.ed-key .key-square{--clip:inset(10%);--ink:#ffbd74}
+#full-map .fs-record-marker>span[style*="#8a6d1f" i],.ed-key .key-bar{--clip:polygon(26% 3%,98% 3%,74% 97%,2% 97%);--ink:#fff6d7}
+#full-map .fs-record-marker>span[style*="#7d3cc4" i],.ed-key .key-cross{--clip:polygon(34% 0,66% 0,66% 33%,100% 33%,100% 67%,66% 67%,66% 100%,34% 100%,34% 67%,0 67%,0 33%,34% 33%);--ink:#eabbff}
+#full-map .fs-record-marker>span[style*="#0f9d76" i],.ed-key .key-hexagon{--clip:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);--ink:#93f4aa}
+
+#full-map .fs-record-marker.fs-value>span[style*="#071b32" i],.ed-key .key-diamond {--ink:#34e6ef;--clip:circle(44%)}
+#full-map .fs-record-marker.fs-value>span,.ed-key i.key-diamond{outline:3px solid #ffdf72;outline-offset:1px;border-radius:50%;box-shadow:0 0 0 5px #061323}
+#full-map.ed-toolbar .map-reset-control,#full-map.ed-toolbar .leaflet-control-zoom{display:none!important}
+#full-map .marker-cluster-small div {width:24px;height:24px}
+#full-map .marker-cluster-medium div {width:30px;height:30px}
+#full-map .marker-cluster-large div {width:37px;height:37px}
+#full-map .fs-towns{z-index:610}
+#full-map .fs-towns span{padding:3px 4px;background:#0a2337ed;box-shadow:0 0 0 1px #7095a8;font:600 14px/1.1 Archivo,Arial,sans-serif;color:white;text-shadow:0 1px 2px #061827}
+#full-map .fs-towns span.fs-town-main{font-size:16px;color:#fff}
+#full-map .leaflet-control-attribution{font-size:12px;line-height:1.22}

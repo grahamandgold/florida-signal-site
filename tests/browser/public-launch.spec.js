@@ -37,7 +37,7 @@ test('news links to approved permanent articles and ignores unsolicited CMS draf
 test('homepage uses approved article links, dates and reader tools without private draft UI',async({page})=>{
   test.skip(Boolean(process.env.SITE_BASE_URL), 'Static shell fixture. The published reader has its own signed homepage checks.');
   await page.setViewportSize({width:390,height:844});await page.goto('/');
-  const news=page.getByRole('region',{name:'Latest intelligence.',exact:true});
+  const news=page.getByRole('region',{name:'Latest stories',exact:true});
   await expect(news).toBeVisible();await expect(news.locator('article')).toHaveCount(4);
   await expect(news.locator('.home-news-photo img')).toBeVisible();
   await expect(news.locator('.home-news-photo figcaption')).toHaveText('Photo: City of Fort Lauderdale');
