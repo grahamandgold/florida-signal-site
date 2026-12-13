@@ -134,6 +134,7 @@ def section_label(articles):
     return 'Latest' if DECEMBER_BRIEFS <= released else 'More reporting'
 
 def apply_edition(out, feed, featured=None):
+    from interior import prepare
     base=out=Path(out)
     coverage = markets.load()
     markets.validate_routes(out,coverage)
@@ -143,6 +144,7 @@ def apply_edition(out, feed, featured=None):
     order=front_order(feed['articles'],featured)
     treatment={k:v for k,v in CARDS.items() if k in public and ARCHIVE[k]==public[k]['revision_id']}
     if not order:
+        prepare(base,feed,ARCHIVE,shell,coverage)
         return  # The regular publication renderer already built the empty state.
     heading=section_label(public.values())
     lower_title='More news'
@@ -262,3 +264,4 @@ def apply_edition(out, feed, featured=None):
       shell(other,coverage)
       if rel == "news/index.html":markets.news_filter(other,feed["articles"],coverage)
       save(path,other)
+    prepare(base,feed,ARCHIVE,shell,coverage)
