@@ -317,6 +317,7 @@ def prepare(out, feed, archive, shell, coverage):
         if page == "news":
             news(d, pics)
         if page == "desk":
+            d.select_one("#activity-chart")["role"] = "group"
             d.select_one(".hero .eyebrow").string = "Broward County research desk"
             d.select_one(
                 ".hero__dek"

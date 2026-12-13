@@ -547,3 +547,10 @@ body[data-inside="desk"] #main .neighborhood-profile {
   & h3 {font:730 clamp(24px,8cqw,34px)/1.06 var(--ed-title);font-stretch:73%;letter-spacing:0;overflow-wrap:anywhere;color:#061729;margin:18px 0 12px}
   & dd {font-size:14px;white-space:normal;overflow-wrap:anywhere}
 }
+body[data-inside="desk"] #main #field-search-launcher {
+  background:#f2f7fa;color:#061729;
+  & label {font:500 15px/1.4 var(--sans);color:#315068}
+  & label span {font:740 19px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:#061729}
+  & input {border:1px solid #648294;color:#061729}
+  & button {font:700 15px/1.2 var(--sans);background:#67dfd0;color:#061729}
+}

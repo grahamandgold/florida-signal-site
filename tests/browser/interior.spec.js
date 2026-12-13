@@ -25,6 +25,10 @@ for (const [group, pages] of [['reader',sections],['city',tools]]) {
       await page.goto('/' + path, { waitUntil:'domcontentloaded' });
       await expect(page.locator('body')).toHaveAttribute('data-inside',key);
       await expect(page.locator('.ed-head .ed-brand')).toBeVisible();
+      if (key === 'desk') {
+        await expect(page.locator('#activity-chart')).toHaveRole('group');
+        await expect(page.locator('#field-search-launcher label')).toHaveCSS('color','rgb(49, 80, 104)');
+      }
       await expect(page.locator('#main h1').first()).toBeVisible();
       for (const width of [360, 768, 1440]) {
         await page.setViewportSize({ width, height: 870 });
