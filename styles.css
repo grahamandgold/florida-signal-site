@@ -15,8 +15,8 @@
   --blue-bright: #1767ff;
   --sun: #ffcf4a;
   --orange: #ff6d3a;
-  --serif: "Montserrat", "Newsreader", Georgia, serif;
-  --sans: "Figtree", "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: Newsreader,"Newsreader fallback",Georgia,serif;
+  --sans: Archivo,"Archivo fallback",Arial,sans-serif;
   --shadow: 0 28px 70px rgba(7, 27, 50, 0.14);
 }
 
@@ -1308,7 +1308,7 @@ body.graphic-embed .graphic-card { min-height: 620px; border: 0; box-shadow: non
 .publish-social { position: relative; font-family: var(--sans) !important; text-transform: none !important; }
 .publish-social--x { background: #080808 !important; border-color: #080808 !important; color: #fff !important; }
 .publish-social--linkedin { background: #0a66c2 !important; border-color: #0a66c2 !important; color: #fff !important; font-weight: 800 !important; }
-.publish-social--facebook { background: #1877f2 !important; border-color: #1877f2 !important; color: #fff !important; font-family: Arial, sans-serif !important; font-size: 13px !important; font-weight: 800 !important; }
+.publish-social--facebook { background: #1877f2 !important; border-color: #1877f2 !important; color: #fff !important; font-family: var(--sans) !important; font-size: 13px !important; font-weight: 800 !important; }
 .publish-social[data-network]::after { content: attr(data-network); position: absolute; z-index: 900; top: calc(100% + 7px); left: 50%; padding: 5px 7px; background: var(--ink); color: #fff; font-size: 6px; font-weight: 700; letter-spacing: .06em; opacity: 0; pointer-events: none; transform: translate(-50%, -3px); transition: opacity .15s ease, transform .15s ease; white-space: nowrap; }
 .publish-social[data-network]:hover::after, .publish-social[data-network]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 .surface-publish { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 1px; min-height: 38px; margin-top: 8px; border-top: 1px solid rgba(7,27,50,.12); color: var(--muted); }
@@ -2465,7 +2465,7 @@ body[data-page="meetings"] .meeting-source-note { grid-template-columns: minmax(
 .brand__lockup { display: flex; align-items: center; gap: 13px; }
 .brand img.brand__emblem { width: 46px; height: auto; flex: 0 0 auto; }
 .brand__words { display: flex; flex-direction: column; }
-.brand__name { font-family: "Montserrat", var(--sans); font-size: 20px; font-weight: 800; letter-spacing: .06em; line-height: 1; color: var(--ink); text-transform: uppercase; white-space: nowrap; }
+.brand__name { font-family: var(--sans); font-size: 20px; font-weight: 800; letter-spacing: .06em; line-height: 1; color: var(--ink); text-transform: uppercase; white-space: nowrap; }
 .brand__name i { font-style: normal; color: var(--blue-bright); }
 .brand__words { border-left: 2px solid #c9d6ea; padding-left: 13px; }
 .brand__tag { display: inline-flex; align-items: center; margin-top: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .33em; line-height: 1.05; color: #314f7b; text-transform: uppercase; white-space: nowrap; }
@@ -2490,8 +2490,8 @@ a.brand { width: auto; max-width: none; }
 
 
 /* ===== Header polish (2026-07-19 pm): nav matches brand, standout brief CTA, city desk breathing room ===== */
-.site-nav a { font-family: "Montserrat", var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.brief-button { font-family: "Montserrat", var(--sans); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 8px 22px rgba(23,103,255,.35); }
+.site-nav a { font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.brief-button { font-family: var(--sans); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 8px 22px rgba(23,103,255,.35); }
 .city-switcher { margin-left: 16px; }
 .city-switcher > summary { min-height: 52px; padding: 8px 15px; border-color: #c9d6ea; }
 .city-switcher > summary span { font-size: 8px; letter-spacing: .18em; }
@@ -2499,7 +2499,7 @@ a.brand { width: auto; max-width: none; }
 
 
 /* Personalize-your-brief: visible feature, readable topic grid */
-.signup-preferences > summary span { color: var(--teal-dark); font-family: "Montserrat", var(--sans); font-weight: 800; letter-spacing: .12em; }
+.signup-preferences > summary span { color: var(--teal-dark); font-family: var(--sans); font-weight: 800; letter-spacing: .12em; }
 .brief-interests__grid { gap: 4px 18px; padding: 12px; }
 .brief-interests__grid label { min-height: 32px; display: flex; align-items: center; gap: 8px; font-size: 11px; line-height: 1.3; }
 
@@ -2528,7 +2528,7 @@ a.brand { width: auto; max-width: none; }
 
 /* Map key + refreshed map brand */
 .map-key { position: absolute; z-index: 640; left: 12px; bottom: 12px; padding: 10px 13px; border: 1px solid rgba(7,27,50,.16); background: rgba(255,255,255,.95); backdrop-filter: blur(10px); box-shadow: 0 12px 30px rgba(7,27,50,.18); font-size: 10px; color: var(--ink-2); }
-.map-key summary { font-family: "Montserrat", var(--sans); font-size: 8.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); cursor: pointer; list-style: none; }
+.map-key summary { font-family: var(--sans); font-size: 8.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); cursor: pointer; list-style: none; }
 .map-key summary::-webkit-details-marker { display: none; }
 .map-key summary::after { content: " +"; color: var(--blue-bright); }
 .map-key[open] summary::after { content: " −"; }
@@ -2566,7 +2566,7 @@ a.brand { width: auto; max-width: none; }
 /* Source families — grouped by what the reader is looking for, not by publishing agency. */
 .signal-controls__sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px 20px; align-items: start; }
 .signal-family { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.signal-family__label { margin: 0 0 4px; font-family: "Montserrat", var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: var(--ink); }
+.signal-family__label { margin: 0 0 4px; font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: var(--ink); }
 .signal-family--planned { opacity: .78; }
 .signal-family__tag { display: inline-block; margin-left: 6px; padding: 2px 6px; background: var(--paper-2, #f1f3f7); font-size: 8px; font-weight: 700; letter-spacing: .1em; color: var(--muted); }
 .signal-family__note { margin: 0; font-size: 10.5px; line-height: 1.45; color: var(--muted); }
@@ -2577,21 +2577,21 @@ a.brand { width: auto; max-width: none; }
 .signal-field--grow { flex: 1 1 220px; min-width: 0; }
 .signal-search input[type="search"] { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); background: #fff; font-size: 13px; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .signal-search input[type="search"]:focus { outline: 2px solid var(--blue-bright); outline-offset: -2px; }
-.signal-search button { min-height: 36px; padding: 0 16px; border: 1px solid var(--navy, #082a54); background: var(--navy, #082a54); font-family: "Montserrat", var(--sans); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; cursor: pointer; }
+.signal-search button { min-height: 36px; padding: 0 16px; border: 1px solid var(--navy, #082a54); background: var(--navy, #082a54); font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; cursor: pointer; }
 .signal-search button:hover { background: var(--blue-bright); border-color: var(--blue-bright); }
 .signal-results { margin: 0 0 12px; max-height: 264px; overflow-y: auto; border: 1px solid var(--line); }
 .signal-results__head { margin: 0; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--paper-2, #f1f3f7); font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .signal-result { display: block; width: 100%; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line); background: #fff; text-align: left; cursor: pointer; }
 .signal-result:last-child { border-bottom: 0; }
 .signal-result:hover { background: var(--paper-2, #f1f3f7); }
-.signal-result__layer { display: block; font-family: "Montserrat", var(--sans); font-size: 8px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.signal-result__layer { display: block; font-family: var(--sans); font-size: 8px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 .signal-result__title { display: block; margin: 2px 0; font-size: 12.5px; line-height: 1.35; color: var(--ink); }
 .signal-result__meta { display: block; font-size: 10px; color: var(--muted); }
 .signal-results .signal-empty { padding: 10px; }
 
 .signal-popup .leaflet-popup-content { margin: 14px 16px; }
-.signal-card__layer { margin: 0 0 4px; font-family: "Montserrat", var(--sans); font-size: 8.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-.signal-card__headline { margin: 0 0 8px; font-family: "Montserrat", var(--sans); font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
+.signal-card__layer { margin: 0 0 4px; font-family: var(--sans); font-size: 8.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.signal-card__headline { margin: 0 0 8px; font-family: var(--sans); font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
 .signal-badge { display: inline-block; margin-bottom: 9px; padding: 3px 9px; font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .signal-badge--verified { background: var(--mint); color: #0d47c4; }
 .signal-badge--preliminary { background: #fdf3d7; color: #8a6d1a; }
@@ -2606,7 +2606,7 @@ a.brand { width: auto; max-width: none; }
 .signal-card__actions a, .signal-card__actions button { min-height: 32px; display: inline-flex; align-items: center; padding: 0 11px; border: 1px solid var(--line); background: #fff; font-size: 10.5px; font-weight: 700; color: var(--ink); text-decoration: none; cursor: pointer; }
 .signal-card__actions a:hover, .signal-card__actions button:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
 .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(23,103,255,.22); }
-.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: rgba(8,42,84,.92); color: #fff; font-family: "Montserrat", var(--sans); font-weight: 700; }
+.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: rgba(8,42,84,.92); color: #fff; font-family: var(--sans); font-weight: 700; }
 
 @media (max-width: 620px) {
   .signal-controls { padding: 12px; }
@@ -2624,7 +2624,7 @@ a.brand { width: auto; max-width: none; }
 }
 
 /* ===== Map reset control (all maps) + social rail sizing ===== */
-.map-reset-control { position: absolute; z-index: 700; left: 12px; top: 92px; min-height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid rgba(7,27,50,.18); background: rgba(255,255,255,.95); color: var(--ink); font: 700 10px/1 "Montserrat", var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 10px 26px rgba(7,27,50,.16); backdrop-filter: blur(8px); }
+.map-reset-control { position: absolute; z-index: 700; left: 12px; top: 92px; min-height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid rgba(7,27,50,.18); background: rgba(255,255,255,.95); color: var(--ink); font: 700 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 10px 26px rgba(7,27,50,.16); backdrop-filter: blur(8px); }
 .map-reset-control:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
 .map-reset-control span { font-size: 13px; }
 
@@ -2756,7 +2756,7 @@ a.brand { width: auto; max-width: none; }
 
 /* Map lockup: bare emblem — no circle, ring, gradient plate or shadow (matches the site header). */
 .signal-readout { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
-.signal-readout strong { font-family: "Montserrat", var(--sans); font-size: 15px; color: var(--ink); }
+.signal-readout strong { font-family: var(--sans); font-size: 15px; color: var(--ink); }
 .signal-readout b { color: var(--blue-bright); }
 .signal-readout small { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
 .signal-readout__cap { color: #8a6d1a; }
@@ -2877,3 +2877,33 @@ body.map-embed #full-map { scroll-margin-top: 0; }
 .fs-record-marker:focus-visible{outline:3px solid #0757d9;outline-offset:-3px;background:#ffffff99}
 .marker-cluster{min-width:44px;min-height:44px}.signal-popup .leaflet-popup-content{min-width:0!important;overflow-wrap:anywhere}
 .signal-card__actions a,.signal-card__actions button{min-height:44px}.leaflet-container .leaflet-control-zoom a{min-width:44px!important;min-height:44px!important;line-height:44px!important}
+
+/* Keep the selected location visible while fresh pins load behind the card. */
+.leaflet-popup.fs-pin-card { margin:0; }
+.fs-pin-card .leaflet-popup-tip-container { display:none; }
+.leaflet-marker-icon.fs-active-pin {
+  pointer-events:none;
+  border-radius:50%;
+  box-sizing:border-box;
+  background:#053355;
+  border:3px solid #fff;
+  box-shadow:0 0 0 2px #063454,0 2px 10px #06182766;
+}
+.fs-active-pin::after {content:"";position:absolute;inset:4px;border-radius:50%;background:#66f2df}
+.fs-pin-card .leaflet-popup-content {max-width:calc(100vw - 56px)}
+.fs-pin-card .leaflet-popup-content:focus-visible {outline:2px solid #0757d9;outline-offset:2px}
+.fs-pin-card .signal-card__layer, .fs-pin-card .popup-kicker {padding-right:31px}
+.fs-pin-card .signal-card__facts dd {overflow-wrap:anywhere;min-width:0}
+
+body.map-embed:has(.fs-pin-card) .field-brief-launcher { visibility:hidden; pointer-events:none; }
+.fs-pin-card .leaflet-popup-content { scrollbar-width:thin; scrollbar-color:#527287 #eaf1f6; }
+.fs-pin-card .signal-card__facts, .fs-pin-card .signal-card__why, .fs-pin-card .signal-card__changed,
+.fs-pin-card .signal-card__watch, .fs-pin-card .signal-card__source, .fs-pin-card .signal-card__caveat,
+.fs-pin-card .popup-meta, .fs-pin-card .popup-record-clock, .fs-pin-card .popup-source-note {
+  font-size:13px; line-height:1.4;
+}
+.fs-pin-card .signal-card__actions :is(a,button) {font-size:13px;min-height:44px}
+.fs-pin-card .signal-card__layer {font-size:11px;letter-spacing:.04em}
+.fs-pin-card .signal-card__headline {font-size:16px;line-height:1.25}
+.fs-pin-card .signal-card__facts dt {font-weight:650;color:#435c70}
+.fs-pin-card .signal-card__facts dd {margin-bottom:3px}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
+<defs>
+<linearGradient id="cloud" x2="0" y2="1"><stop offset="0" stop-color="#189da2"/><stop offset="1" stop-color="#aff1d2"/></linearGradient>
+<g id="frond"><path d="M0 0Q31-29 68 7L54 0L51-5L52-1L44-4L39-10L41-5L35-6L29-11L31-6L21-6L17-9L18-6L8-3Z" fill="currentColor"/></g>
+<g id="palm" fill="currentColor"><path d="M-5 150Q9 65-1 0L2 0Q14 70 8 150Z"/>
+<use href="#frond" transform="rotate(-59) scale(0.74 0.74)"/>
+<use href="#frond" transform="rotate(-29) scale(1.03 1.03)"/>
+<use href="#frond" transform="rotate(-3) scale(0.87 0.87)"/>
+<use href="#frond" transform="rotate(25) scale(0.99 0.99)"/>
+<use href="#frond" transform="rotate(58) scale(0.72 0.72)"/>
+<use href="#frond" transform="rotate(75) scale(0.41 0.41)"/>
+<use href="#frond" transform="rotate(118) scale(0.66 -0.66)"/>
+<use href="#frond" transform="rotate(143) scale(0.77 -0.77)"/>
+<use href="#frond" transform="rotate(170) scale(1.02 -1.02)"/>
+<use href="#frond" transform="rotate(201) scale(1.05 -1.05)"/>
+<use href="#frond" transform="rotate(229) scale(0.71 -0.71)"/>
+</g>
+<pattern id="decks" width="160" height="23" patternUnits="userSpaceOnUse"><path d="M0 0h160v23H0Z" fill="#104458"/><path d="M0 5h160v11H0Z" fill="#3fa8a6"/><path d="M11 2v17M38 2v17M61 2v17M82 2v17M110 2v17M132 2v17" stroke="#0b3045" stroke-width="3"/><path d="M0 17h160" stroke="#fcf5da" stroke-width="8"/><path d="M0 10h160" stroke="#ebfce9" stroke-width="1.4"/></pattern></defs>
+<rect x="0" y="0" width="200" height="200" fill="url(#cloud)"/>
+<circle cx="159" cy="56" r="34" fill="#ffefa8"/>
+<path d="M0 65L94 19l34 34v147H0" fill="#0e4964"/>
+<path d="M0 65.0v170" stroke="#89d4cc" stroke-width="2"/>
+<path d="M46 42.0v170" stroke="#89d4cc" stroke-width="2"/>
+<path d="M0 66L94 21l34 30v12L94 31L0 76Z" fill="#6abebc"/>
+<path d="M0 66L94 21l34 30v6L94 27L0 72Z" fill="#f5f7da"/>
+<path d="M0 58L94 13l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 87L94 46l34 30v12L94 56L0 97Z" fill="#6abebc"/>
+<path d="M0 87L94 46l34 30v6L94 52L0 93Z" fill="#f5f7da"/>
+<path d="M0 79L94 38l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 108L94 71l34 30v12L94 81L0 118Z" fill="#6abebc"/>
+<path d="M0 108L94 71l34 30v6L94 77L0 114Z" fill="#f5f7da"/>
+<path d="M0 100L94 63l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 129L94 96l34 30v12L94 106L0 139Z" fill="#6abebc"/>
+<path d="M0 129L94 96l34 30v6L94 102L0 135Z" fill="#f5f7da"/>
+<path d="M0 121L94 88l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 150L94 121l34 30v12L94 131L0 160Z" fill="#6abebc"/>
+<path d="M0 150L94 121l34 30v6L94 127L0 156Z" fill="#f5f7da"/>
+<path d="M0 142L94 113l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 171L94 146l34 30v12L94 156L0 181Z" fill="#6abebc"/>
+<path d="M0 171L94 146l34 30v6L94 152L0 177Z" fill="#f5f7da"/>
+<path d="M0 163L94 138l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 192L94 171l34 30v12L94 181L0 202Z" fill="#6abebc"/>
+<path d="M0 192L94 171l34 30v6L94 177L0 198Z" fill="#f5f7da"/>
+<path d="M0 184L94 163l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M0 213L94 196l34 30v12L94 206L0 223Z" fill="#6abebc"/>
+<path d="M0 213L94 196l34 30v6L94 202L0 219Z" fill="#f5f7da"/>
+<path d="M0 205L94 188l34 30" stroke="#e5ffef" stroke-width="1.5"/>
+<path d="M26 48.0V200" stroke="#ccf3dc" stroke-width="3"/>
+<path d="M68 27.0V200" stroke="#ccf3dc" stroke-width="3"/>
+<path d="M90 16L108 14L137 48V200H90Z" fill="#fffcdd"/>
+<path transform="matrix(1 -.28 0 1 111 91)" fill="url(#decks)" d="M0 0H110V150H0Z"/>
+<path d="M108 98l100 -27v-9l-100 26Z" fill="#fff6d9"/>
+<use href="#palm" transform="translate(174 112) scale(1.32)" color="#07374c"/>
+<use href="#palm" transform="translate(3 158) scale(0.96)" color="#0a4453"/>
+</svg>

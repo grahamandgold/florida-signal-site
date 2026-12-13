@@ -1,0 +1,95 @@
+/* Loaded by the homepage in its own embedded frame only. Leave the map layers,
+   locations, color key, map controls, attribution and public map page intact. */
+:root[data-home-map] {
+  --water:#d7e7ee;
+  --atlas-tile:saturate(.32) contrast(1.08) brightness(1.01);
+  --cluster:#063b83; --cluster-ink:#fff; --rim:#fff;
+  --tool:#fff; --tool-ink:#0d2a43; --divider:#c2d3e0;
+}
+:root[data-home-map=dark] {
+  --water:#13334a;
+  --atlas-tile:grayscale(1) invert(1) sepia(.73) hue-rotate(163deg) saturate(1.7) brightness(1.32) contrast(.95);
+  --cluster:#95eee2; --cluster-ink:#071d35; --rim:#09233c;
+  --tool:#091f33; --tool-ink:#eef7ff; --divider:#547389;
+}
+#full-map {background:var(--water)}
+/* The homepage masthead already identifies the publisher. Keep the tile credits. */
+:root[data-home-map] #full-map .map-signal-control {display:none!important}
+#full-map .leaflet-tile-pane {filter:var(--atlas-tile);background:var(--water)}
+/* Leaflet blends adjoining raster edges additively. Inverted tiles made those joins dark. */
+#full-map .leaflet-tile {mix-blend-mode:normal}
+/* Close hairline subpixel gaps in the raster grid at fractional browser zoom. */
+#full-map .leaflet-tile-loaded[style*="width: 128px"] {width:128.75px!important;height:128.75px!important}
+#full-map .leaflet-tile-loaded[style*="width: 256px"] {width:256.75px!important;height:256.75px!important}
+#full-map .marker-cluster {
+  display:grid;place-items:center;background:none;border-radius:50%;
+  font-variant-numeric:tabular-nums;
+}
+#full-map .marker-cluster div {
+  display:grid;place-items:center;margin:0;width:26px;height:26px;border-radius:50%;
+  background:var(--cluster);box-sizing:border-box;color:var(--cluster-ink);border:1.5px solid var(--rim);
+  font:600 13px/1 Archivo,"Archivo fallback",Arial,sans-serif;box-shadow:0 2px 5px #06214338;
+}
+#full-map .marker-cluster span {line-height:1}
+#full-map .marker-cluster-medium div {width:29px;height:29px}
+#full-map .marker-cluster-large div {width:33px;height:33px}
+#full-map .marker-cluster:is(:focus-visible,:hover) div {
+  background:#0753ca;color:white;outline:2px solid white;box-shadow:0 0 0 5px #09233c;
+}
+#full-map .leaflet-control-zoom {border:none;overflow:hidden;border-radius:7px;box-shadow:0 1px 7px #041d4140}
+#full-map .leaflet-control-zoom a {
+  background:var(--tool);color:var(--tool-ink)!important;border-color:var(--divider);
+  display:grid;place-items:center;font:400 24px/1 var(--sans);
+}
+#full-map .leaflet-control-zoom a:focus-visible {outline:3px solid #448eff;outline-offset:-4px}
+.map-embed .full-map-canvas .map-reset-control {
+  top:110px;left:10px;background:var(--tool);color:var(--tool-ink);
+  border:1px solid var(--divider);border-radius:7px;font:600 13px/1 Archivo,"Archivo fallback",Arial,sans-serif;
+  min-height:44px;min-width:44px;justify-content:center;letter-spacing:0;text-transform:none;
+}
+#full-map .leaflet-control-attribution {font:13px/1.45 var(--sans);background:#fffffff5;color:#102f48}
+#full-map .leaflet-control-attribution a {color:#064288;text-decoration:underline}
+#full-map .leaflet-popup-content-wrapper {border-radius:8px}
+
+#full-map .marker-cluster span {font-variant-numeric:tabular-nums}
+#full-map .map-key {background:var(--tool);color:var(--tool-ink);border:1px solid var(--divider);border-radius:6px;box-shadow:0 1px 8px #08234622;font:500 13px/1.45 Archivo,"Archivo fallback",Arial,sans-serif}
+#full-map .map-key summary {font:600 13px/1.4 Archivo,"Archivo fallback",Arial,sans-serif;letter-spacing:0;text-transform:none;color:inherit;min-height:25px;display:flex;gap:10px;align-items:center}
+#full-map .map-key summary::after {color:inherit}
+#full-map .map-key span {color:inherit}
+#full-map .map-key[open] {bottom:20px}
+#full-map .map-reset-control {text-transform:none}
+#full-map .leaflet-control-zoom .leaflet-disabled {opacity:.8}
+@media (max-width:620px) {#full-map .map-key {bottom:20px}}
+/* Real type, separate from the street tiles. Keep map events and keys usable. */
+#full-map .fs-towns {position:absolute;inset:0;pointer-events:none;z-index:550;overflow:hidden}
+#full-map .fs-towns span {
+  position:absolute;display:inline-block;white-space:nowrap;
+  color:var(--tool-ink);background:var(--tool);border-radius:3px;
+  box-shadow:0 1px 3px #06152b26;
+  font:600 14px/1.15 Archivo,"Archivo fallback",Arial,sans-serif;text-align:center;padding:2px 4px
+}
+#full-map .fs-towns span.fs-town-main {font-size:15px;font-weight:700}
+#full-map .fs-towns span.fs-town-compact {width:min-content;white-space:normal}
+#full-map .leaflet-marker-icon:focus-visible {outline:3px solid #ffd957;outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {
+  #full-map .leaflet-zoom-animated, #full-map .leaflet-marker-icon, #full-map .leaflet-tile {transition:none!important}
+}
+/* Keep controls, town labels and attribution available in both heat modes. */
+.fs-heat #full-map .leaflet-marker-pane,.fs-heat #full-map .leaflet-shadow-pane,
+.fs-heat #full-map .map-key {display:none}
+.fs-heat #full-map .leaflet-tile-pane {opacity:.72}
+.fs-heat #full-map .leaflet-heatmap-layer {pointer-events:none}
+/* Keep the basemap and labels visible while looking at a dated selection. */
+.fs-dated #full-map :is(.leaflet-marker-pane,.leaflet-shadow-pane,.map-key,.leaflet-cluster-spider-leg) {display:none!important}
+#full-map .fs-edition-point {background:transparent;border:none;display:grid;place-items:center}
+#full-map .fs-edition-point span {width:14px;height:14px;background:#63e9db;border:2px solid #071e30;border-radius:100%;box-shadow:0 0 0 1px white}
+#full-map .fs-edition-point.fs-sales span {background:#ffbf75;border-radius:3px}
+#full-map .fs-edition-point.fs-permits span {background:#85baff}
+#full-map .fs-edition-point.fs-faa span {background:#e6aafe;border-radius:3px;transform:rotate(45deg)}
+#full-map .fs-edition-point.fs-early span {height:24px;width:24px;border:4px solid white}
+#full-map .leaflet-popup-content {max-height:min(52svh,370px);overflow-y:auto;overscroll-behavior:contain;font:500 15px/1.45 Archivo,Arial,sans-serif;overflow-wrap:anywhere}
+#full-map .leaflet-popup-content .signal-card__actions a {min-height:44px;display:inline-flex;align-items:center}
+#full-map .leaflet-popup-close-button {width:44px;height:44px;font-size:24px;background:white;color:#09233c;border-radius:8px}
+#full-map .map-key summary {min-height:44px}
+@media(max-width:620px){#full-map .leaflet-popup-content {max-width:calc(100vw - 120px);max-height:min(42svh,220px)}}
+#full-map .fs-edition-point.fs-selected span {width:21px;height:21px;box-shadow:0 0 0 3px #fff,0 0 0 7px #041827,0 0 0 11px #ffffff62}

@@ -134,6 +134,8 @@ def main():
   shell=gate_member_shell(args.shell,args.work/'reader-shell',args.members_active)
   result=build_site(ProjectionStore(projection),shell,args.destination,asset_files=assets,member_login_active=args.members_active,featured_article_id=args.featured_article or None)
   meetings=decode((args.work/'meetings.json').read_bytes());refresh_meetings(args.destination,meetings)
+  from reader_edition import apply_edition
+  apply_edition(args.destination,projection,args.featured_article)
   verify_member_gate(args.destination,args.members_active)
   state={'signed_publication':e,'meeting_hash':meeting_digest(meetings),'meeting_snapshot':meetings}
   (args.destination/'publication-state.json').write_text(json.dumps(state,separators=(',',':')))

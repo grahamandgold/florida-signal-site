@@ -84,26 +84,68 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
   await rejectUnsolicitedNews(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const news = page.getByRole('region', { name: 'Latest intelligence.', exact: true });
+  const news = page.getByRole('region', { name: 'Latest stories', exact: true });
   await expect(news).toBeVisible();
-  const cards = news.locator('article');
-  await expect(cards).toHaveCount(Math.min(4, articles.length));
   if (articles.length) {
-    // An approved story may be pinned. The remaining slots follow publication order.
-    const href = await cards.first().locator('h3 a').getAttribute('href');
-    const lead = articles.find(article => article.canonical_path === href);
-    expect(lead, 'Featured article is in the signed publication').toBeDefined();
-    const featured = [lead, ...articles.filter(article => article !== lead)].slice(0, 4);
-    for (const [index, article] of featured.entries()) await checkCard(cards.nth(index), article);
-    // The compact reader renders four cards and presents at most three on mobile.
-    await expect(news.locator('article:visible')).toHaveCount(Math.min(3, featured.length));
-    const photo = lead.media.find(media => media.role === 'photo');
-    const leadPhoto = news.locator('.home-news-photo');
-    await expect(leadPhoto).toHaveCount(photo ? 1 : 0);
-    if (photo) {
-      await expect(leadPhoto.locator('img')).toHaveAttribute('src', new URL(photo.source_url).pathname);
-      if (photo.credit) await expect(leadPhoto.locator('figcaption')).toHaveText('Photo: ' + photo.credit);
+    const cards = page.locator('.ed-lead,.ed-row');
+    const selected = await cards.evaluateAll(nodes => nodes.map(el => ({
+      url: el.querySelector('a').getAttribute('href'),
+      revision: el.dataset.revisionId,
+      date: el.querySelector('time').getAttribute('datetime'),
+      title: el.querySelector('h1,.ed-h').textContent.trim()
+    })));
+    expect(selected.length).toBeGreaterThanOrEqual(1);
+    expect(selected.length).toBeLessThanOrEqual(Math.min(6, articles.length));
+    expect(new Set(selected.map(row => row.url)).size).toBe(selected.length);
+    const approved = new Map(articles.map(a => [a.canonical_path, a]));
+    for (const [index,row] of selected.entries()) {
+      const source = approved.get(row.url);
+      expect(source, 'Each card is a signed story').toBeDefined();
+      expect(row.revision).toBe(source.revision_id);
+      expect(row.date).toBe(source.published_at);
+      expect(row.title.length).toBeGreaterThan(0);
+      await expect(cards.nth(index)).toBeVisible();
     }
+    const offer = page.locator('.ed-lead + .ed-offer');
+    await expect(offer.locator('h2')).toHaveText("See Fort Lauderdale’s next projects before they’re news.");
+    const trial = offer.getByRole('link',{name:'Start two free weeks'});
+    await expect(trial).toHaveAttribute('href',await page.locator('#newsletters .fs-primary').getAttribute('href'));
+    await expect(trial).toBeVisible();
+    await expect(page.locator('.ed-wire')).toHaveCount(1);
+    await expect(page.locator('#broward-map .fs-coverage #ed-scroll a')).toHaveCount(4);
+    await expect(page.locator('.ed-wire')).toBeHidden();
+    await expect(news).not.toContainText(/archive/i);
+    const lead = approved.get(selected[0].url);
+    const image = page.locator('.ed-lead img');
+    if (await image.count()) {
+      const url = await image.getAttribute('src');
+      if (url.endsWith('/two-lots.svg')) {
+        expect(lead.revision_id).toBe('rev_01M8S6BF8VGAQ6TACMJGK4454B');
+        await expect(page.locator('.ed-lead h1')).toHaveText('A $1.05 million deed. Nine days later, a plan for 38 townhouses.');
+      } else {
+        const media = lead.media.find(item => new URL(item.source_url).pathname === url);
+        expect(media).toBeDefined();
+        await expect(image).toHaveAttribute('alt', media.alt);
+        if (media.credit) await expect(page.locator('.ed-lead .ed-credit')).toHaveText(media.credit);
+      }
+      await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    } else {
+      await expect(page.locator('.ed-lead .ed-fallback')).toBeVisible();
+    }
+    await expect(page.locator('#fs-heat-sample')).toHaveText('Sample of up to 700 recent applications.');
+    await expect(page.locator('.ed-key i')).toHaveCount(8);
+    await expect(page.locator('.ed-open')).toBeVisible();
+    await page.locator('.ed-open').click();
+    await expect(page.locator('#ed-menu .ed-bill')).toContainText('Manage subscription');
+    await expect(page.getByPlaceholder('Search an address')).toBeVisible();
+    await expect(page.locator('#ed-menu .ed-bill')).toHaveAttribute('href', /^https:\/\/billing\.stripe\.com\/p\/login\//);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ed-open')).toBeFocused();
+    expect(await page.evaluate(async () => {
+      await document.fonts.ready;
+      const loaded = Array.from(document.fonts).filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, ''));
+      return ['Archivo', 'Newsreader', 'IBM Plex Mono'].every(n => loaded.includes(n));
+    })).toBe(true);
   } else {
     await expect(news).toContainText('Our first articles are in editorial review.');
   }
@@ -115,4 +157,27 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
   }
   await expect(page.getByRole('region', { name: 'Website analytics', exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('filters reporting by signed place without switching permit service',async({page,request})=>{
+  const rows=await approvedArticles(request);
+  const target=rows.flatMap(a=>a.taxonomy||[]).find(t=>t.kind==='municipality' && t.slug==='hallandale-beach');
+  await page.goto('/news/');
+  const field=page.getByLabel('Reporting by place');
+  const cards=page.locator('.story-list article:visible');
+  await expect(cards).toHaveCount(rows.length);
+  if(!target || !rows.some(a=>a.taxonomy.some(t=>t.kind==='municipality' && t.slug==='fort-lauderdale')))return;
+  await expect(field).toBeVisible();
+  const visible=rows.filter(a=>a.taxonomy.some(t=>t.kind==='municipality' && t.slug===target.slug));
+  await field.selectOption('broward/'+target.slug);
+  await expect(cards).toHaveCount(visible.length);
+  expect(await cards.locator('h3 a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(visible.map(a=>a.canonical_path));
+  await page.reload();
+  await expect(cards).toHaveCount(visible.length);
+  await field.selectOption('');
+  await expect(cards).toHaveCount(rows.length);
+  await page.goBack();
+  await expect(cards).toHaveCount(visible.length);
+  await page.goto('/search/');
+  await expect(page.locator('.page-intro')).toContainText('Fort Lauderdale permit applications');
 });
