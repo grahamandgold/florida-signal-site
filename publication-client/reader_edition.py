@@ -18,7 +18,6 @@ def save(file,s):
     file.write_text(str(s),encoding='utf-8')
 
 def shell(s,coverage,home=False):
- desk = markets.home_market(coverage)["desks"][coverage["permit_city"]]
  member = s.select_one("header a.header-member")
  s.body['data-edition']='front' if home else 'reader'
  s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css"/><script defer src="/{asset}/edition.js"></script>'))
@@ -28,7 +27,7 @@ def shell(s,coverage,home=False):
  def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
  logo=f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
  route='#broward-map' if home else '/#broward-map'
- links=[('/news/','News'),(route,'Records map'),(desk['research'],'Data Room'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
+ links=[('/news/','News'),(route,'Records map'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
  nav=''.join(f'<a href="{url}">{label}</a>' for url,label in links)
  drawer=nav.replace('</a>',icon('next')+'</a>')
  s.header.replace_with(frag(f'''<header class="site-header ed-head">

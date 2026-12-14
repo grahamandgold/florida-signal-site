@@ -10,7 +10,7 @@ const sections = [
   ['about/', 'about'], ['privacy/', 'privacy'], ['404.html', 'missing']
 ];
 const tools = [
-  ['', 'desk'], ['graphics/', 'room'], ['neighborhoods/', 'field'],
+  ['', 'desk'], ['graphics/', 'research'], ['neighborhoods/', 'field'],
   ['method/', 'method'], ['storm/', 'storm'], ['meetings/', 'civic'],
   ['broward-record/', 'property'], ['brand/', 'brand']
 ].map(([route, key]) => ['fort-lauderdale/' + route, key]);
@@ -70,4 +70,77 @@ test('the news feed opens a readable story with a working jump to primary source
   await expect(page.locator('article .source-trail h2')).toBeInViewport();
   await expect(page.locator('article .source-trail li a').first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('professional views reuse all neighborhoods and share a reproducible comparison', async ({page}) => {
+  await page.goto('/research/');
+  await expect(page.locator('#ra-hood option')).toHaveCount(86);
+  await expect(page.locator('.ra-polys path')).toHaveCount(86);
+  await expect(page.locator('#ra-layer option')).toHaveCount(18);
+  await page.getByRole('button',{name:'Developers',exact:true}).click();
+  await expect(page.locator('#ra-layer')).toHaveValue('paired');
+  await expect(page.locator('#ra-compare b')).toHaveText(['11','9','2']);
+  await page.locator('#ra-compare [data-layer="demo"]').click();
+  await expect(page.locator('#ra-layer')).toHaveValue('demo');
+  await page.locator('#ra-lines').uncheck();
+  await expect(page.locator('.ra-polys path').first()).toHaveCSS('stroke','none');
+  await page.locator('#ra-hood').selectOption({label:'Coral Ridge'});
+  await page.locator('#ra-share').click();
+  const shared=await page.locator('#ra-copy').getAttribute('href');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(shared);
+  await expect(page.locator('#ra-view')).toHaveValue('developers');
+  await expect(page.locator('#ra-share')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#ra-hood')).toHaveValue('Coral Ridge');
+  await expect(page.locator('#ra-layer')).toHaveValue('demo');
+  await expect(page.locator('#ra-lines')).not.toBeChecked();
+  await expect(page.locator('#ra-compare b')).toHaveText(['7','5','2']);
+  await page.locator('#ra-lines').check();
+  await expect(page.locator('.ra-polys .ra-selected')).not.toHaveCSS('stroke','none');
+  for (const [view,layer,nums] of [
+    ['agents','s',['1.86%','2.56%']], ['brokers','overlap',['77','7','2']],
+    ['contractors','alter',['37','23','1']], ['design','dock',['9','8']],
+    ['land-use','plans',['7','4','4']]
+  ]) {
+    await page.selectOption('#ra-view',view);
+    await expect(page.locator('#ra-layer')).toHaveValue(layer);
+    await expect(page.locator('#ra-compare b')).toHaveText(nums);
+    expect(await page.locator('#ra-map').evaluate(m=>m.getBoundingClientRect().right<=innerWidth)).toBe(true);
+  }
+});
+
+test('property and heat maps can hide city lines without hiding lot outlines', async ({page})=>{
+  await page.goto('/research/#parcel');
+  const lot=page.locator('#ra-aerial');
+  await lot.scrollIntoViewIfNeeded();
+  await expect(page.locator('#ra-place')).toContainText('1769 & 1841');
+  await expect(lot.locator('path.ra-outline')).toHaveCount(86);
+  await page.locator('#ra-parcel-lines').uncheck();
+  await expect(lot.locator('path.ra-outline')).toHaveCount(0);
+  await expect(lot.locator('.leaflet-overlay-pane path')).toHaveCount(3);
+  await page.locator('#ra-parcel-lines').check();
+  await page.locator('#ra-fit').click();
+  await expect(lot.locator('path.ra-outline')).toHaveCount(86);
+  await expect(page.locator('#ra-street')).toHaveAttribute('href',/map_action=pano/);
+  // The field map uses Leaflet's canvas renderer. Check the actual strokes before and
+  // after switching the overlay, independent of the presence of points or raster tiles.
+  const linePixels=()=>page.locator('#data-room-map .leaflet-overlay-pane canvas').first().evaluate(canvas=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let count=0;
+    for(let i=0;i<pixels.length;i+=4) {
+      if (Math.abs(pixels[i]-143)<4 && pixels[i+1]>243 && Math.abs(pixels[i+2]-239)<4 && pixels[i+3]>100) count++;
+    }
+    return count;
+  });
+  await expect.poll(linePixels,{timeout:15000}).toBeGreaterThan(150);
+  await page.locator('[data-lines]').uncheck();
+  await expect.poll(linePixels).toBeLessThan(100);
+  await page.locator('[data-lines]').check();
+  await expect.poll(linePixels).toBeGreaterThan(150);
+});
+
+test('old graphic links lead to the appropriate section within Research',async ({page})=>{
+  await page.goto('/fort-lauderdale/graphics/#place-lens');
+  await expect(page).toHaveURL(/\/research\/#neighborhoods$/);
+  await expect(page.locator('#ra-question')).toBeVisible();
 });

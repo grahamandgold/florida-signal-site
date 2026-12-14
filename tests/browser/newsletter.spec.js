@@ -168,7 +168,7 @@ test.describe('Florida Signal public launch',()=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto('/');
     if(await page.locator('#ed-records').count()){
-      await expect(page.locator('.ed-pages a[href="/fort-lauderdale/graphics/"]')).toHaveText('Data Room');
+      await expect(page.locator('.ed-pages a[href="/research/"]')).toHaveText('Research');
       const samples=page.locator('#ed-records .fs-coverage #ed-scroll');
       await expect(samples).toBeHidden();
       await page.locator('.fs-coverage summary').click();

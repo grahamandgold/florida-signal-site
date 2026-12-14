@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 import markets
+import research_edition
 from bs4 import BeautifulSoup
 
 ASSET = "/assets/site-20261129/"
@@ -350,6 +351,7 @@ def prepare(out, feed, archive, shell, coverage):
 
         magazine(d, page)
         pages[path] = (d, page)
+    research_edition.build(out, pages)
     for path, (d, page) in pages.items():
         d.body["data-inside"] = page
         d.head.append(node(f'<link rel="stylesheet" href="{ASSET}inside.css">'))

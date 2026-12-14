@@ -93,3 +93,19 @@
     else if(a?.matches('[data-mode],#fs-expand-map,[href="#broward-map"],.bottom-nav a[href="/map/"]')) queued=null;
   },true);
 })();
+
+(() => {
+  const toggle=document.querySelector('[data-record-lines]');
+  const frame=document.querySelector('#live-map');
+  if(!toggle || !frame)return;
+  function connect(){
+    const source=frame.contentDocument?.querySelector('[data-lines]');
+    toggle.disabled=!source;
+    if(!source)return;
+    toggle.checked=source.checked;
+    toggle.onchange=()=>{if(toggle.checked!==source.checked)source.click()};
+    source.addEventListener('change',()=>{toggle.checked=source.checked});
+  }
+  frame.addEventListener('load',connect);
+  connect();
+})();
