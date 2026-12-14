@@ -108,13 +108,15 @@ def build(out, pages):
     link = doc.select_one("#ra-related a")
     if not (out / link["href"].strip("/") / "index.html").is_file():
         link.decompose()
-    doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "atlas.css?v=20261213c"))
+    doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "atlas.css?v=20261213d"))
     app = doc.select_one('script[src^="/app.js"]')
-    app["src"] = "/app.js?v=20261213c"
-    for name in ("atlas", "parcels"):
-        app.insert_before(doc.new_tag("script", src=ASSETS + name + ".js?v=20261213c", defer=""))
+    app["src"] = "/app.js?v=20261213d"
+    app.insert_before(doc.new_tag("script", src=ASSETS + "atlas.js?v=20261213d", defer=""))
+    app.insert_after(doc.new_tag("script", src=ASSETS + "parcels.js?v=20261213d", defer=""))
     pages[path] = (doc, "research")
     for d, key in pages.values():
+        if key in ("field", "desk", "research"):
+            d.head.append(d.new_tag("link", rel="stylesheet", href=ASSETS + "neighborhood-names.css?v=20261213d"))
         if key == "map" and (frame := d.select_one("#live-map")):
             frame.parent.insert_before(
                 Soup(
@@ -136,7 +138,7 @@ def build(out, pages):
                     mount.parent.insert_before(label)
             script = d.select_one('script[src^="/app.js"]')
             if script:
-                script["src"] = "/app.js?v=20261213atlas"
+                script["src"] = "/app.js?v=20261213d"
         navigation(d)
     home = out / "index.html"
     front = Soup(home.read_text(), "html.parser")
