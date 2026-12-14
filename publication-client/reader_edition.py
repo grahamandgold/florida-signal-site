@@ -20,7 +20,7 @@ def save(file,s):
 def shell(s,coverage,home=False):
  member = s.select_one("header a.header-member")
  s.body['data-edition']='front' if home else 'reader'
- s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css"/><script defer src="/{asset}/edition.js"></script>'))
+ s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261214nav"/><script defer src="/{asset}/edition.js"></script>'))
  for l in s.select('link[as=font]'):
   if 'archivo' in l['href']:l['href']=f'/{asset}/fonts/{font}'
  for l in s.select('link[rel=icon]'):l['href']=lock+'icons/favicon-32.png'
@@ -28,8 +28,10 @@ def shell(s,coverage,home=False):
  logo=f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
  route='#broward-map' if home else '/#broward-map'
  links=[('/news/','News'),(route,'Records map'),('/nearby/','Nearby'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
- nav=''.join(f'<a href="{url}">{label}</a>' for url,label in links)
- drawer=nav.replace('</a>',icon('next')+'</a>')
+ def render_links(items):
+  return ''.join(f'<a href="{url}">{label}</a>' for url,label in items)
+ nav=render_links([(url,label) for url,label in links if label not in ('Research','About')])
+ drawer=render_links(links).replace('</a>',icon('next')+'</a>')
  s.header.replace_with(frag(f'''<header class="site-header ed-head">
  <a class="ed-brand" href="/" aria-label="Florida Signal home, Development Intelligence">{logo}</a>
  <nav class="ed-pages" aria-label="Main navigation">{nav}</nav>

@@ -15,7 +15,7 @@ ASSETS = "assets/site-20261129"
 OUT = ASSETS + "/share/edition"
 # Reader path, department, display headline, artwork, search description.
 PAGES = [
-    ("", "Broward County", "See Fort Lauderdale’s next projects before they’re news.", "skyline",
+    ("", "Broward County", "Follow early development plans in Fort Lauderdale.", "skyline",
      "Follow Broward development news through local reporting, property records and an interactive map of permits, deeds and planning requests."),
     ("news", "Local reporting", "Broward development news", "towers",
      "Read Florida Signal’s reporting on proposed projects, property sales and public spending in Broward County. Follow each story to its source."),

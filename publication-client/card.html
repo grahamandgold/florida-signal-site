@@ -126,8 +126,8 @@ window.renderCard=async job=>{
   const title=$('h1'),kicker=$('h2'),footer=$('footer');
   kicker.textContent=job.label;
   title.textContent=job.title.replace(/(\$[0-9.]+) (million|billion)/g,'$1\u00a0$2').replace('Fort Lauderdale','Fort\u00a0Lauderdale');
-  if(job.art==='skyline'&&job.title.endsWith('before they’re news.')){
-    title.replaceChildren();const first=make(title,'span','See Fort Lauderdale’s');first.style.cssText='display:block;white-space:nowrap';title.append('next projects');make(title,'em','before they’re news.');
+  if(job.art==='skyline'&&job.title.endsWith('development plans in Fort Lauderdale.')){
+    title.replaceChildren();const first=make(title,'span','Follow early');first.style.cssText='display:block;white-space:nowrap';title.append('development plans');make(title,'em','in Fort Lauderdale.');
   }
   footer.textContent=job.topic||'thefloridasignal.com';
   if(job.date)make(footer,'span',job.date);
@@ -139,7 +139,7 @@ window.renderCard=async job=>{
   }
   await Promise.all([...document.images].map(i=>i.decode()));
   await document.fonts.ready;
-  for(const [el,size,min,width] of [[kicker,32,23,true],[title,job.date?85:job.title.endsWith('before they’re news.')?71:95,41,false],[footer,25,19,true]]){
+  for(const [el,size,min,width] of [[kicker,32,23,true],[title,job.date?85:job.title.endsWith('development plans in Fort Lauderdale.')?71:95,41,false],[footer,25,19,true]]){
     let n=size;el.style.fontSize=n+'px';
     const fits=()=>width?el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<1.7*n:
       title.scrollWidth<=title.clientWidth+1 && title.offsetHeight+kicker.offsetHeight+18<=$('section').clientHeight-38;

@@ -1,5 +1,5 @@
 const {test,expect}=require('./fixtures');
-const headline = 'See Fort Lauderdale’s next projects before they’re news.';
+const headline = 'Follow early development plans in Fort Lauderdale.';
 function heroSignup(page) {
   return page.locator('body[data-edition] #newsletters, body:not([data-edition]) .fs-lead').getByRole('button', {name:'Get The Broward Lede, free.', exact:true});
 }
@@ -170,7 +170,7 @@ test.describe('Florida Signal public launch',()=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto('/');
     if(await page.locator('#ed-records').count()){
-      await expect(page.locator('.ed-pages a[href="/research/"]')).toHaveText('Research');
+      await expect(page.locator('#ed-menu a[href="/research/"]')).toHaveText('Research');
       const samples=page.locator('#ed-records .fs-coverage #ed-scroll');
       await expect(samples).toBeHidden();
       await page.locator('.fs-coverage summary').click();
@@ -346,4 +346,31 @@ test('Condo Watch has its own company checkout and retired offers point to curre
     await expect(link).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
+});
+
+test('keeps the reader navigation on one line and secondary sections in the menu',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>document.fonts.ready);
+  const head=page.locator('header.ed-head');
+  for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
+    await page.setViewportSize({width,height:865});
+    const broken=await head.evaluate(el=>{
+      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find')].filter(n=>n.getClientRects().length);
+      return parts.filter((n,i)=>{
+        const rect=n.getBoundingClientRect();
+        return rect.left<0||rect.right>innerWidth+1||i>0&&rect.left+1<parts[i-1].getBoundingClientRect().right||
+          (n.matches('.ed-pages a,.ed-sub')&&n.getClientRects().length&&Array.from(n.childNodes).some(c=>{
+            if(c.nodeType!==3||!c.textContent.trim())return false;
+            const range=document.createRange();range.selectNodeContents(c);return range.getClientRects().length>1;
+          }));
+      }).map(n=>n.className+' '+n.innerText);
+    });
+    expect(broken,'navigation at '+width).toEqual([]);
+    if(width>=980)await expect(head.locator('.ed-pages a')).toHaveText(['News','Records map','Nearby','Meetings','Newsletters']);
+  }
+  await head.locator('.ed-open').click();
+  await expect(page.locator('#ed-menu a[href="/research/"]')).toBeVisible();
+  await expect(page.locator('#ed-menu a[href="/about/"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(head.locator('.ed-open')).toBeFocused();
 });
