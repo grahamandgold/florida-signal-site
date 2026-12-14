@@ -38,8 +38,8 @@ test.describe('Florida Signal public launch',()=>{
     await page.goto('/');
     const section=page.locator('#newsletters');
     await expect(section.locator('h3')).toHaveText(['Pre-Application Watch','The Broward Lede','Condo Watch']);
-    await expect(section.locator('.fs-rate')).toHaveText(['$150 a month','Free']);
-    await expect(section.locator('.fs-terms')).toContainText('Cancel anytime.');
+    await expect(section.locator('.fs-rate')).toHaveText(['$499 a month','Free']);
+    await expect(section.locator('.fs-terms')).toContainText('14 days free, then monthly billing.');
     await expect(section.locator('img')).toHaveCount(3);
     for(const image of await section.locator('img').all()){
       await image.scrollIntoViewIfNeeded();
@@ -280,8 +280,8 @@ test.describe('Florida Signal public launch',()=>{
     expect((await example.innerText()).match(/\$[\d.,]+/g)).toEqual(['$11.8']);
     const offers=page.getByRole('link',{name:'Start two free weeks',exact:true});
     await expect(offers).toHaveCount(2);
-    for(const link of await offers.all()) await expect(link).toHaveAttribute('href','https://buy.stripe.com/bJecN59U60tygrp6R4asg00');
-    await expect(page.locator('.fs-paid .fs-terms')).toHaveText('14 days free. Cancel anytime.');
+    for(const link of await offers.all()) await expect(link).toHaveAttribute('href','https://buy.stripe.com/9B614n3vI2BG8YX7V8asg02');
+    await expect(page.locator('.fs-paid .fs-terms')).toContainText('14 days free, then monthly billing.');
     await expect(band).toContainText('Florida Signal analysis of city and county records');
     const free=page.locator('.fs-products').getByRole('button',{name:'Get The Broward Lede, free.',exact:true});
     await free.click();
@@ -307,8 +307,8 @@ test.describe('Florida Signal public launch',()=>{
   test('supports keyboard entry, Escape and focus return',async({page})=>{
     await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();await openSignup(page);await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();await expect(heroSignup(page)).toBeFocused();
   });
-  test('keeps canonical metadata, contacts and sample requests usable',async({page})=>{
-    await page.goto('/');await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://thefloridasignal.com/');await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',/^https:\/\/thefloridasignal.com\/assets\/site-20261129\/share\//);await expect(page.locator('footer')).toContainText('desk@thefloridasignal.com');await expect(page.locator('footer')).not.toContainText('Audit');await expect(page.locator('footer')).not.toContainText('Social templates');await page.goto('/newsletters/condo-watch/');await expect(page.getByRole('link',{name:'Request a sample →',exact:true})).toHaveAttribute('href',/^mailto:desk@thefloridasignal.com/);await expect(page.getByText('Paid subscriptions and automated alerts have not launched.',{exact:false})).toBeVisible();
+  test('keeps canonical metadata and subscription contacts usable',async({page})=>{
+    await page.goto('/');await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://thefloridasignal.com/');await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',/^https:\/\/thefloridasignal.com\/assets\/site-20261129\/share\//);await expect(page.locator('footer')).toContainText('desk@thefloridasignal.com');await expect(page.locator('footer')).not.toContainText('Audit');await expect(page.locator('footer')).not.toContainText('Social templates');await page.goto('/newsletters/condo-watch/');await expect(page.getByRole('link',{name:'Ask the desk a question →',exact:true})).toHaveAttribute('href',/^mailto:desk@thefloridasignal.com/);await expect(page.getByRole('link',{name:'Subscribe to Condo Watch →',exact:true})).toBeVisible();
   });
   test('keeps the former newsletter URL as an alias for the front door',async({page})=>{
     await page.goto('/newsletter/');expect(new URL(page.url()).pathname).toBe('/');await expect(page.locator('.fs-title')).toHaveText(headline);
@@ -318,14 +318,24 @@ test.describe('Florida Signal public launch',()=>{
   });
 });
 
-test('Watch pages use the same Stripe price, trial and cancellation terms',async({page})=>{
+test('Pre-Application Watch pages agree on scope, price, trial and delivery',async({page})=>{
   for(const [path,offer] of [['/','.fs-paid'],['/newsletters/','.preapp-watch']]){
     await page.goto(path);
     await expect(page.locator('body')).not.toContainText(/founding|rate locked|12.month lock/i);
     const panel=page.locator(offer);
-    await expect(panel).toContainText('$150 a month');
-    await expect(panel).toContainText('14 days free. Cancel anytime.');
-    await expect(panel.locator('a[href^="https://buy.stripe.com/"]')).toHaveAttribute('href','https://buy.stripe.com/bJecN59U60tygrp6R4asg00');
+    for (const term of ['Pre-Application Watch','Monday report','selected','development review','FAA height cases','demolition permits','ownership','recorded financing','checkout email','manually','$499 a month','14 days free, then monthly billing.']) {
+      await expect(panel).toContainText(term);
+    }
+    await expect(panel).not.toContainText('$150 a month');
+    if(path==='/' && await page.locator('.ed-offer').count()) {
+      await expect(page.locator('.ed-offer')).toContainText('$499/month after trial');
+    }
+    for(const width of [320,390,768,1440]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>document.fonts.ready);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+    await expect(panel.locator('a[href^="https://buy.stripe.com/"]')).toHaveAttribute('href','https://buy.stripe.com/9B614n3vI2BG8YX7V8asg02');
   }
 });
 
