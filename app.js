@@ -307,13 +307,16 @@
   }
 
   async function loadPublicRecord() {
+    // The signed atlas uses its snapshot, geocoded sample and application dates.
+    // Omit estimates and the featured queue used only by the other desks.
+    const atlas = typeof window.fsResearch === "function" && !!el("#graphic-desk");
     const results = await Promise.allSettled([
       supabase("dashboard_cache", { select: "payload,updated_at", id: "eq.1" }).then(function (r) { return r.json(); }),
-      fastCount("permits"),
-      fastCount("permits", { lat: "not.is.null", lon: "not.is.null" }),
-      fastCount("permits", { source_sunbiz: "not.is.null" }),
+      atlas ? null : fastCount("permits"),
+      atlas ? null : fastCount("permits", { lat: "not.is.null", lon: "not.is.null" }),
+      atlas ? null : fastCount("permits", { source_sunbiz: "not.is.null" }),
       supabase("permits", { select: recordSelect, applied_date: "gte." + CURRENT_MONTH_START, lat: "not.is.null", lon: "not.is.null", order: "applied_date.desc.nullslast,last_seen_at.desc.nullslast", limit: "700" }).then(function (r) { return r.json(); }),
-      supabase("permits", { select: recordSelect, applied_date: "gte." + CURRENT_MONTH_START, valuation: "gte.100000", order: "applied_date.desc.nullslast,valuation.desc.nullslast", limit: "40" }).then(function (r) { return r.json(); }),
+      atlas ? [] : supabase("permits", { select: recordSelect, applied_date: "gte." + CURRENT_MONTH_START, valuation: "gte.100000", order: "applied_date.desc.nullslast,valuation.desc.nullslast", limit: "40" }).then(function (r) { return r.json(); }),
       fetchApplicationDates()
     ]);
 

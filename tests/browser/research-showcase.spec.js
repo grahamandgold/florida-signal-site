@@ -32,16 +32,25 @@ test('unavailable sources remain unavailable rather than fabricated zero activit
 test('value ranges, filing types and contractor totals have distinct accessible layouts',async({page})=>{
   test.skip(!process.env.SITE_BASE_URL, "Requires the signed reader build.");
   await page.route('**/rest/v1/dashboard_cache?**',r=>r.fulfill({json:[{
-    updated_at:'2026-12-13T12:00:00Z',payload:{
+    updated_at:'2026-12-14T01:05:00Z',payload:{stats:{broward_fresh:'2026-12-08'},
       valdist:[{b:'<$250k',n:10},{b:'$250–500k',n:30}],
       ptypes:[{t:'Long filing type with a second line (document submittal)',n:240},{t:'Revision',n:75}],
       contractors:[{c:'Contractor A',n:20},{c:'Contractor B',n:7}]
     }
   }]}));
-  await page.route('**/rest/v1/permits?**',r=>r.fulfill({json:[]}));
+  const calls=[];
+  await page.route('**/rest/v1/permits?**',r=>{
+    calls.push(new URL(r.request().url()).searchParams.get('limit'));
+    return r.fulfill({json:[]});
+  });
   await page.goto('/research/?view=developers#today');
+  await expect(page.locator('[data-snapshot-date]')).toContainText('snapshot updated Dec 13, 2026.');
+  await expect(page.locator('[data-recording-date]')).toContainText('Dec 8, 2026');
+  expect(calls).toContain('700');
+  expect(calls).not.toContain('1');
+  expect(calls).not.toContain('40');
   const ranges=page.getByRole('group',{name:'Property value ranges'});
-  await expect(ranges.locator('[aria-pressed="true"]')).toContainText('$250–$500K');
+  await expect(ranges.locator('[aria-pressed="true"]')).toContainText('$250K–$500K');
   await expect(page.locator('.ra-wheel b')).toHaveText('75.0%');
   const lower=ranges.getByRole('button',{name:/250K, 10 records/});
   await lower.focus();
