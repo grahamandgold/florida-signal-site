@@ -37,7 +37,6 @@ PAGES = {
     "map/": "map",
     "newsletters/": "letters",
     "newsletters/condo-watch/": "condo",
-    "newsletters/development-watch/": "development",
     "search/": "search",
     "nearby/": "nearby",
     "research/": "research",
@@ -190,8 +189,7 @@ def magazine(doc, page):
                 '<small>Planning sample · Dec. 11, 2026 · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></small>'
             )
         )
-        for card, path in zip(doc.select(".product-grid article"), (TOWERS, BUILD)):
-            card.insert(0, photo(path))
+        doc.select_one(".condo-watch").insert(0, photo(TOWERS, title="Las Olas financial district"))
     if page in ("about", "privacy", "method"):
         contents(doc, ".reading, .public-method")
     if page == "calendar":
@@ -227,7 +225,6 @@ def magazine(doc, page):
         "about": (STREET, "Las Olas Boulevard in Fort Lauderdale"),
         "search": (WATER, "Waterfront neighborhoods in Fort Lauderdale"),
         "condo": (TOWERS, "Las Olas financial district"),
-        "development": (BUILD, "Construction in Fort Lauderdale"),
         "missing": (WATER, ""),
         "calendar": (STREET, "Las Olas Boulevard"),
         "research": (COAST, "Fort Lauderdale and the barrier island"),

@@ -5,7 +5,7 @@ test.skip(!process.env.SITE_BASE_URL, 'The local static shell precedes the signe
 
 const sections = [
   ['news/', 'news'], ['newsletters/', 'letters'], ['newsletters/condo-watch/', 'condo'],
-  ['newsletters/development-watch/', 'development'], ['research/', 'research'],
+  ['research/', 'research'],
   ['search/', 'search'], ['nearby/', 'nearby'], ['map/', 'map'], ['meetings/', 'calendar'],
   ['about/', 'about'], ['privacy/', 'privacy'], ['404.html', 'missing']
 ];

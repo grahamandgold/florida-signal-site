@@ -5,7 +5,7 @@
 })(typeof window!=='undefined'?window:undefined,function(){
   'use strict';
   const ID='G-RZD8DE7F8R',KEY='florida-signal-analytics-consent-v1',LIFETIME=180*86400000;
-  const names={'/':'Home','/news/':'News','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/newsletters/development-watch/':'Development Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
+  const names={'/':'Home','/news/':'News','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
   const cards=new Set(['application-pulse','trades-pulse','place-lens','high-value','operator-board','records-desk','value-universe','company-lens','meetings-watch','storm-window']);
   function allowedHost(host){return host==='thefloridasignal.com'||host==='www.thefloridasignal.com';}
   function isArticlePath(path){return /^\/news\/fsa_[0-9A-HJKMNP-TV-Z]{26}\/$/.test(String(path));}
@@ -135,7 +135,7 @@
     d.addEventListener('click',e=>{
       const el=e.target.closest?.('a,button');
       if(!el)return;
-      if(el.matches('a[href^="https://buy.stripe.com/"]'))interaction('trial_link_click');
+      if(el.matches('a[href^="https://buy.stripe.com/"]:not([data-offer="condo-watch"])'))interaction('trial_link_click');
       else if(el.matches('a[href^="https://billing.stripe.com/"]'))interaction('manage_subscription_click');
       else if(el.matches('#ra-professions button'))researchView(el.value);
       else if(el.matches('#broward-map [data-mode="all"]'))interaction('permit_heat_click');

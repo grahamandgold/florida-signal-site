@@ -107,7 +107,7 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
       await expect(cards.nth(index)).toBeVisible();
     }
     const offer = page.locator('.ed-lead + .ed-offer');
-    await expect(offer.locator('h2')).toHaveText("See Fort Lauderdale’s next projects before they’re news.");
+    await expect(offer.locator('h2')).toHaveText("Follow early development plans in Fort Lauderdale.");
     const trial = offer.getByRole('link',{name:'Start two free weeks'});
     await expect(trial).toHaveAttribute('href',await page.locator('#newsletters .fs-primary').getAttribute('href'));
     await expect(trial).toBeVisible();

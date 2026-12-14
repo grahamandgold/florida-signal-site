@@ -49,9 +49,20 @@ body #ed-menu .ed-search :focus-visible{outline-color:#0653bc}
  .ed-head .ed-sub{display:block;min-height:44px;padding:0 17px;font-size:15px}
  .ed-head .ed-open{display:none}
 }
-@media(min-width:980px) and (max-width:1130px){.ed-head .ed-pages a:last-child{display:none}.ed-head .ed-open{display:grid}.ed-head .ed-sub{display:none}}
-@media(min-width:1131px){.ed-head .ed-open{display:grid}.ed-head .ed-pages a:last-child{display:none}}
-@media(min-width:1300px){.ed-head .ed-pages a:last-child{display:flex}}
+/* The drawer retains every section. Let the brand and actions keep their width. */
+.ed-head .ed-pages a,.ed-head .ed-sub{white-space:nowrap;flex-shrink:0}
+.ed-head .ed-pages{flex-shrink:0}
+@media(min-width:980px){
+ body[data-edition] .ed-head{min-height:76px;gap:clamp(12px,1.45vw,22px);padding-inline:max(22px,calc((100% - 1200px)/2))}
+ body[data-edition] .ed-head .ed-open{display:grid}
+ body[data-edition] .ed-head .ed-brand{--n:clamp(22px,1.86vw,27px);--s:clamp(13px,1vw,15px);gap:10px}
+ body[data-edition] .ed-head .ed-pages{gap:clamp(16px,2vw,30px)}
+ .ed-head .ed-find{margin-left:0}
+}
+@media(min-width:980px) and (max-width:1100px){
+ body[data-edition] .ed-head .ed-sub{display:none}
+}
+
 body[data-page=home][data-edition]{--measure:1200px;--gutter:clamp(17px,4.2vw,54px);--paper:#061729;--line:#2f485d;--accent:var(--ed-aqua);background:var(--paper)}
 .ed-wire{background:#102a42;border-block:1px solid #28445e}
 .ed-wire .fs-frame{width:min(100%,var(--measure));position:relative;display:flex}
@@ -217,13 +228,13 @@ body[data-edition] :is(.ed-head,.ed-mast) .ed-brand{
 @media(max-width:363px){.ed-head .ed-find{display:none}}
 @media(max-width:332px){body[data-edition] :is(.ed-head,.ed-mast) .ed-brand{--n:20px;gap:9px;margin-left:5px}.ed-type .ed-sig{font-stretch:79%}}
 @media(min-width:980px){
- body[data-edition] .ed-head .ed-brand{--n:clamp(23px,2.02vw,29px);--s:14px;margin-left:0;gap:13px}
+ body[data-edition] .ed-head .ed-brand{margin-left:0}
 }
 /* A slightly wider setting gives numbers and letters room at text sizes. */
 body[data-edition] :is(.ed-head,.ed-mast) .ed-brand{--s:14px}
 .ed-type .ed-sig{font-stretch:83%;font-weight:560;color:#f0f6ff}
 @media(max-width:365px){.ed-head .ed-find{display:none}.ed-type .ed-sig{font-stretch:74%}}
-@media(min-width:980px){body[data-edition] .ed-head .ed-brand{--s:clamp(14px,1.16vw,17px)}}
+
 #latest-intelligence.ed-cover{padding-bottom:0;border:0;scroll-margin-top:0}
 .ed-cover .ed-title h1,.ed-row .ed-h,body[data-edition] main.editorial-reading h1{font-weight:730;letter-spacing:-.009em;font-stretch:76%;line-height:1.065;text-wrap:balance}
 .ed-row .ed-h{line-height:1.11;font-weight:710;font-stretch:79%;text-wrap:pretty}
