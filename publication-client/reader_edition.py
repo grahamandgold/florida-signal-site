@@ -244,7 +244,12 @@ def apply_edition(out, feed, featured=None):
     moretools.append(search)
     extras.append(moretools)
     target=s.select_one('.fs-band')
-    for component in [front,tools,products,more if lower else None,extras,hero]:
+    tasks=frag(f'''<nav aria-label="Explore public records" class="fs-frame ed-tasks">
+    <a href="/search/">{icon('search')}Check an address</a>
+    <a href="/nearby/">{icon('map')}What’s nearby?</a>
+    <a href="/research/#neighborhoods">{icon('deed')}Compare neighborhoods</a>
+    <a href="/fort-lauderdale/meetings/">{icon('date')}Upcoming decisions</a></nav>''')
+    for component in [front,tasks,tools,products,more if lower else None,extras,hero]:
      if component:target.insert_before(component)
     for card,k in zip(s.select('.ed-lead,.ed-row'),order):
         markets.tag(card,scopes[k])

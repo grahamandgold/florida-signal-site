@@ -70,3 +70,30 @@ test('map searches open visible full-map results and cannot inject another desti
   assert.doesNotMatch(C.mapSearchUrl('https://example.invalid/?embed=map'),/\?embed=map/);
   assert.equal(new URL(C.mapSearchUrl('x'.repeat(100)),'https://thefloridasignal.com').searchParams.get('q').length,80);
 });
+
+test('Nearby checks a fixed Eastern week without reader coordinates or credentials', async()=>{
+  const req=[];
+  const read=async(url,opts)=>{
+    req.push({url,opts});
+    const i=req.length-1;
+    return {ok:true,headers:{get:()=>i+'-'+i+'/2'},json:async()=>[{permit_number:'P'+i,
+      applied_date:'2026-12-11',lat:26.11,lon:-80.12,address:null,permit_type:'Application'}]};
+  };
+  const result=await C.fieldRecords(read,new Date('2026-12-14T01:40Z'));
+  assert.equal(result.day,'2026-12-13');
+  assert.equal(result.start,'2026-12-07');
+  assert.equal(result.rows.length,2);
+  assert.equal(req[0].opts.credentials,'omit');
+  const args=new URL(req[1].url).searchParams;
+  assert.equal(args.get('offset'),'1');assert.equal(args.get('region'),'eq.FTL');
+  assert.equal(args.get('lat'),'not.is.null');assert.equal(args.get('lon'),'not.is.null');
+  assert.doesNotMatch(args.get('select'),/owner|contractor|applicant/);
+});
+
+test('Nearby fails closed on empty pages, bad coordinates and duplicate records',async()=>{
+  const good={permit_number:'X',applied_date:'2026-12-13',lat:26.1,lon:-80.1,address:'A',permit_type:'Document'};
+  for(const page of [[],[good,good],[{...good,lat:0}],[{...good,applied_date:'2026-12-01'}]]){
+    const read=async()=>({ok:true,headers:{get:()=>'0-'+(page.length-1)+'/'+page.length},json:async()=>page});
+    await assert.rejects(C.fieldRecords(read,new Date('2026-12-14T01:40Z')));
+  }
+});

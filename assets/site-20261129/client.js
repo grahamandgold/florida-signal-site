@@ -74,5 +74,39 @@
     if(!payload||payload.configured!==true||payload.connected!==true||!Array.isArray(payload.stories))return [];
     return payload.stories.filter(s=>s&&s.review_status==='approved'&&typeof s.title==='string'&&s.title.trim()&&typeof s.id==='string'&&Array.isArray(s.source_links)&&s.source_links.some(x=>/^https?:\/\//i.test(x))).slice(0,12);
   }
-  return Object.freeze({FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
+  // Every device requests the same Fort Lauderdale window, including when GPS is denied.
+  async function fieldRecords(fetcher, now=new Date(), signal) {
+    const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(now);
+    const start=new Date(Date.parse(day)-6*86400000).toISOString().slice(0,10);
+    const rows=[], seen=new Set();
+    let total;
+    do {
+      const url=new URL(RECORDS);
+      url.search=new URLSearchParams({
+        select:'permit_number,applied_date,address,lat,lon,permit_type',
+        and:'(applied_date.gte.'+start+',applied_date.lte.'+day+')',
+        region:'eq.FTL',lat:'not.is.null',lon:'not.is.null',
+        order:'applied_date.desc,permit_number.asc',limit:1000,offset:rows.length
+      });
+      const response=await fetcher(url.toString(),{headers:{apikey:PUBLIC_KEY,Prefer:'count=exact'},
+        credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
+      const range=/^(\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('content-range')||'');
+      const page=response.ok && await response.json();
+      if(!range||!Array.isArray(page)||!page.length||page.length>1000||+range[1]!==rows.length||
+        +range[2]!==rows.length+page.length-1||+range[3]>7000||+range[3]<=+range[2]||
+        (total!==undefined&&+range[3]!==total)) throw Error('Incomplete week');
+      total=+range[3];
+      for(const r of page){
+        if(!r||typeof r.permit_number!=='string'||!r.permit_number||seen.has(r.permit_number)||
+          !Number.isFinite(r.lat)||!Number.isFinite(r.lon)||r.lat<25.9||r.lat>26.36||r.lon< -80.36||r.lon> -80.04||
+          typeof r.permit_type!=='string'||(r.address!==null&&typeof r.address!=='string')||
+          !/^\d{4}-\d\d-\d\d$/.test(r.applied_date)||r.applied_date<start||r.applied_date>day)
+          throw Error('Record check failed');
+        seen.add(r.permit_number);
+        rows.push(r);
+      }
+    } while(rows.length<total);
+    return {start,day,rows};
+  }
+  return Object.freeze({fieldRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
 });

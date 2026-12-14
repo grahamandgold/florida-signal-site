@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Nearby filings | Florida Signal</title>
+<link rel="stylesheet" href="/nearby/nearby.css">
+<script defer src="/assets/site-20261129/client.js"></script>
+<script defer src="/nearby/nearby.js"></script>
+</head>
+<body>
+<header><div><a href="/"><img width="254" height="40" src="/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/lockups/fs-lockup-compact-reverse-colorbar-2470.png" alt="Florida Signal"></a><a href="/research/">Research ↗</a></div></header>
+<main>
+<p class="eyebrow">Fort Lauderdale &nbsp; / &nbsp; Permit index</p>
+<h1>What’s nearby?</h1>
+<p id="coverage" role="status">Checking the last seven days of filings…</p>
+<noscript>This tool needs JavaScript. <a href="/research/">Visit Research</a>.</noscript>
+<section id="controls" hidden aria-label="Find a starting point">
+<div class="pick"><div><label for="address">Start at a recent filing</label>
+<input type="search" id="address" placeholder="Type an address or permit number" autocomplete="off" maxlength="80" spellcheck="false">
+<div id="matches" aria-live="polite"></div></div><button id="gps" type="button">Use my location once</button></div>
+<p id="message" role="status">Choose a street address from the index or use GPS. Your location stays on this device.</p>
+<div class="line"><fieldset><legend>Distance</legend>
+<label><input type="radio" name="radius" value="0.25"><span>¼ mi</span></label>
+<label><input type="radio" name="radius" value="0.5" checked><span>½ mi</span></label>
+<label><input type="radio" name="radius" value="1"><span>1 mi</span></label>
+</fieldset><button id="reset" type="button">Clear stop</button></div>
+</section>
+<section id="results" hidden aria-label="Nearby filings">
+<div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite"></h2></div><button type="button" id="switch">Show map</button></div>
+<div id="map" hidden><svg viewBox="-115 -115 230 230" role="img" aria-label="Filing locations relative to your stop, north up"></svg>
+<p>North is up. The center cross marks your stop. Dots can overlap. Select a numbered point to see its filing.</p></div>
+<ol id="list"></ol></section>
+<section class="guide"><h2>Prepare for a site visit</h2>
+<p><a href="/search/">Look up another address</a> · <a href="/fort-lauderdale/meetings/">Check the agenda</a> · <a href="/news/">Read the latest reporting</a></p>
+<p>Compare neighborhood records by profession</p>
+<nav><a href="/research/?view=agents#neighborhoods">Real estate agents</a><a href="/research/?view=developers#neighborhoods">Developers</a><a href="/research/?view=brokers#neighborhoods">Brokers</a><a href="/research/?view=contractors#neighborhoods">Contractors</a></nav>
+</section>
+<footer>Only Fort Lauderdale permit index entries with coordinates appear. A record can be a revision or administrative filing. An application does not establish approval. Distances are straight lines to approximate record locations. <a href="/research/#methodology">Methods</a></footer>
+</main>
+</body>
+</html>
