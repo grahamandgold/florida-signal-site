@@ -181,3 +181,30 @@ test('filters reporting by signed place without switching permit service',async(
   await page.goto('/search/');
   await expect(page.locator('.page-intro')).toContainText('Fort Lauderdale permit applications');
 });
+
+test('keeps the reader navigation on one line and secondary sections in the menu',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>document.fonts.ready);
+  const head=page.locator('header.ed-head');
+  for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
+    await page.setViewportSize({width,height:865});
+    const broken=await head.evaluate(el=>{
+      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find')].filter(n=>n.getClientRects().length);
+      return parts.filter((n,i)=>{
+        const rect=n.getBoundingClientRect();
+        return rect.left<0||rect.right>innerWidth+1||i>0&&rect.left+1<parts[i-1].getBoundingClientRect().right||
+          (n.matches('.ed-pages a,.ed-sub')&&n.getClientRects().length&&Array.from(n.childNodes).some(c=>{
+            if(c.nodeType!==3||!c.textContent.trim())return false;
+            const range=document.createRange();range.selectNodeContents(c);return range.getClientRects().length>1;
+          }));
+      }).map(n=>n.className+' '+n.innerText);
+    });
+    expect(broken,'navigation at '+width).toEqual([]);
+    if(width>=980)await expect(head.locator('.ed-pages a')).toHaveText(['News','Records map','Nearby','Meetings','Newsletters']);
+  }
+  await head.locator('.ed-open').click();
+  await expect(page.locator('#ed-menu a[href="/research/"]')).toBeVisible();
+  await expect(page.locator('#ed-menu a[href="/about/"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(head.locator('.ed-open')).toBeFocused();
+});

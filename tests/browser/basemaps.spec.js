@@ -304,7 +304,8 @@ test('A recovered timeout shows the correct record and dated panels fit the desk
   await expect(page.locator('#fs-findings')).toContainText('Nov 4, 2026');
   await expect(page.locator('[data-mode=all]')).toBeHidden();
   await expect(edition.locator('optgroup')).toHaveCount(3);
-  expect(await edition.locator('optgroup').evaluateAll(xs=>xs.map(x=>x.label))).toEqual(['Live layers','Dated samples','Dated stories']);
+  expect(await edition.locator('optgroup').evaluateAll(xs=>xs.map(x=>x.label))).toEqual(['Record layers','Dated samples','Dated stories']);
+  await expect(edition.locator('option[value="live"]')).toHaveText('Selected records');
   expect(await edition.locator('option').evaluateAll(xs=>xs.map(x=>x.value))).toEqual(['live','planning','sales','permits','faa','skyline','money','early']);
   for(const [id,count] of Object.entries({planning:8,sales:101,permits:296,faa:104,skyline:108,money:2,early:1})) {
     await edition.selectOption(id);
