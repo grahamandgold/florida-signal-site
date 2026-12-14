@@ -34,3 +34,8 @@
   padding-bottom:4px;
   border-bottom:1px solid currentColor;
 }
+.leaflet-container .fs-area-labels span.compact {
+  width:min-content;
+  white-space:normal;
+  text-align:center;
+}

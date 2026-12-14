@@ -687,13 +687,18 @@
       const frame = root.getBoundingClientRect();
       const occupied = [];
       const obstacles = [...root.querySelectorAll(".leaflet-marker-icon,.leaflet-control,.leaflet-popup,.map-key,.map-reset-control,.in-towns span,.fs-towns span,.map-publish-tools,.map-signal-control,.surface-publish")];
-      if (root.id === "ra-aerial") obstacles.push(...root.parentElement.querySelectorAll("#ra-bases"));
+      // Some views put the share rail or aerial switch beside the Leaflet root.
+      obstacles.push(...root.parentElement.querySelectorAll(":scope > .map-publish-tools--map,:scope > #ra-bases"));
       for (const el of obstacles) {
         if (el.style.opacity === "0") continue;
         const r = (el.querySelector(".fs-record-marker span,.marker-cluster div") || el).getBoundingClientRect();
+        if (el.matches(".map-publish-tools--map") && r.width && r.height) {
+          occupied.push([r.left-frame.left-8,0,w,r.bottom-frame.top+12]);
+          continue;
+        }
         if (r.width && r.height) occupied.push([r.left-frame.left, r.top-frame.top, r.right-frame.left, r.bottom-frame.top]);
       }
-      const available = (l,t,r,b) => l >= 3 && t >= 3 && r <= w-3 && b <= h-3 &&
+      const available = (l,t,r,b) => l >= 5 && t >= 5 && r <= w-5 && b <= h-10 &&
         !occupied.some(([x,y,x2,y2]) => l < x2+3 && r > x-3 && t < y2+3 && b > y-3);
       const visible = [];
       for (const area of areas) {
@@ -706,11 +711,18 @@
         visible.push({...area,l,t,width,height,weight: area.layer === selected ? Infinity : weight});
       }
       visible.sort((a,b) => b.weight-a.weight);
-      const limit = (w < 550 ? 3 : 6) + Math.max(0,map.getZoom()-12)*2;
+      const detail = Math.max(0,map.getZoom()-12);
+      const limit = w < 550 ? Math.min(5,3+detail) : Math.min(10,6+detail*2);
       let count = 0;
-      for (const {layer,name,l,t,width,height} of visible) {
+      // Try narrow multi-line labels only if no single-line name fits among the pins.
+      const narrow = visible.filter(area => area.name.includes(" ")).map(area => ({...area, compact:true}));
+      for (const {layer,name,l,t,width,height,compact} of visible.concat(narrow)) {
         const tag = document.createElement("span");
         tag.textContent = name;
+        if (compact) {
+          if (count) break;
+          tag.className = "compact";
+        }
         labels.append(tag);
         const tw = tag.offsetWidth, th = tag.offsetHeight;
         let placed = false;

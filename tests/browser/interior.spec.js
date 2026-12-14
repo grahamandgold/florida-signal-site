@@ -118,6 +118,11 @@ test('property and heat maps can hide city lines without hiding lot outlines', a
   const names=lot.locator('.fs-area-labels span');
   await expect(names).toHaveText(['Chula Vista Isles']);
   await expect(page.locator('#ra-status')).toContainText('Chula Vista Isles');
+  expect(await names.first().evaluate(tag => {
+    const name=tag.getBoundingClientRect();
+    const controls=document.querySelector('#ra-bases').getBoundingClientRect();
+    return name.top>=controls.bottom || name.left>=controls.right;
+  })).toBe(true);
   await page.locator('#ra-parcel-lines').uncheck();
   await expect(names).toHaveCount(0);
   await expect(lot.locator('path.ra-outline')).toHaveCount(0);
