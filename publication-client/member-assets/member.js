@@ -4,7 +4,7 @@
   const local=['127.0.0.1','localhost'].includes(location.hostname);
   const base=local?location.origin:'https://api.thefloridasignal.com';
   let csrf='', mode='sign-in', busy=false, hiddenInterestIds=[],initialInterestIds=[];
-  const products={'broward-lede':'The Broward Lede · Free weekly briefing','condo-watch':'Condo Watch · Professional newsletter interest','development-watch':'Development Watch · Professional newsletter interest'};
+  const products={'broward-lede':'The Broward Lede · Free weekly briefing','condo-watch':'Condo Watch · Professional newsletter interest'};
   function message(text,error=false){status.textContent=text;status.dataset.error=String(error);}
   function text(tag,value){const el=document.createElement(tag);el.textContent=value;return el;}
   async function api(path,method='GET',data){

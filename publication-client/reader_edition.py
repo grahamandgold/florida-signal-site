@@ -193,7 +193,7 @@ def apply_edition(out, feed, featured=None):
     products=s.select_one('#newsletters').extract()
     price=html.escape(products.select_one('.fs-paid .fs-rate strong').get_text(strip=True))
     news=products.select_one('.fs-art-note')
-    news.select('p')[-1].string='The A1A beach scene and two smaller newsletter covers are AI-generated illustrations. The request and envelope graphics illustrate the reporting process. None depict proposed buildings.'
+    news.select('p')[-1].string='The A1A beach scene and the Condo Watch cover are AI-generated illustrations. The request and envelope graphics illustrate the reporting process. None depict proposed buildings.'
     news.append(frag('<p>Two-lot illustration · Florida Signal using 2025 statewide parcels. Fort Lauderdale aerial photography · Adobe Stock 257427799. North Federal Highway locator · Florida Signal, © OpenStreetMap contributors.</p>'))
     meet=s.select_one('#meetings-strip').extract()
     # Avoid the older unresolved spelling in the rotating headline. Leave the signed story unmodified.
@@ -261,7 +261,7 @@ def apply_edition(out, feed, featured=None):
     script=next(el for el in s.select('script') if 'function styleEmbed()' in (el.string or ''))
     script.replace_with(frag(f'<script src="/{asset}/edition-map.js"></script>'))
     save(file,s)
-    for rel in ['news/index.html','search/index.html','newsletters/index.html','research/index.html','about/index.html','privacy/index.html','newsletters/condo-watch/index.html','newsletters/development-watch/index.html']:
+    for rel in ['news/index.html','search/index.html','newsletters/index.html','research/index.html','about/index.html','privacy/index.html','newsletters/condo-watch/index.html']:
      path=base/rel
      if not path.is_file():continue
      other=read(path)

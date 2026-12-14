@@ -30,11 +30,9 @@ PAGES = [
     ("privacy", "Reader guide", "Your privacy and analytics choices", "water",
      "See how Florida Signal handles email subscriptions and website analytics, and how to change your choices."),
     ("newsletters", "Newsletters", "The Broward Lede", "water",
-     "Get The Broward Lede free each week or follow early Fort Lauderdale planning requests with Pre-Application Watch."),
+     "Choose The Broward Lede, Pre-Application Watch or Condo Watch for reporting on Broward development and Fort Lauderdale filings."),
     ("newsletters/condo-watch", "Newsletters", "Condo Watch", "skyline",
-     "Follow Broward condominium repairs, restoration work and reserve studies with the public records behind each building."),
-    ("newsletters/development-watch", "Newsletters", "Development Watch", "cranes",
-     "Follow proposed developments, land purchases and planning filings in Broward County. See what the records show and what to check next."),
+     "Follow selected Fort Lauderdale condo repair permits and notices of commencement with links to the public records. $399 per company per month."),
     ("nearby", "Broward County", "What’s nearby?", "atlas",
      "Explore nearby Broward deeds, easements and FAA cases, plus Fort Lauderdale plans and permit filings. Distances are calculated on your device."),
     ("search", "Fort Lauderdale", "Find an address", "water",
@@ -78,7 +76,7 @@ ALT = {
     "housing": "Proposed split of $17 million for rentals, $5 million for down payments and $5 million for Village of the Arts.",
     "filings": "The city voided eight of the 19 filings on Nov. 30.",
 }
-ALIASES = {"newsletter": "", "fort-lauderdale/graphics": "research", "fort-lauderdale/briefs": "news"}
+ALIASES = {"newsletter": "", "newsletters/development-watch": "newsletters", "fort-lauderdale/graphics": "research", "fort-lauderdale/briefs": "news"}
 
 def article_card(a):
     rev = a['revision_id']
@@ -137,7 +135,7 @@ def replace_head(file, url, image, alt, title=None, description=None, article=Fa
     for key,val in fields.items():
         tag(key)['content']=val
     for script in soup.select('script[src*="/analytics.js"]'):
-        script['src']=script['src'].split('?')[0]+'?v=20261213-share'
+        script['src']=script['src'].split('?')[0]+'?v=20261214-condo'
     schemas=soup.select('script[type="application/ld+json"]')
     if not schemas and not article:
         node=soup.new_tag('script',type='application/ld+json')

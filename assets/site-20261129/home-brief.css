@@ -115,6 +115,7 @@ main#main {max-width:none;padding:0}
 .fs-action .fs-free:hover {background:var(--line);text-decoration:none}
 .fs-terms {margin-top:11px;color:var(--muted);font-size:14px;line-height:20px}
 .fs-issue {display:grid;position:relative;grid-template-columns:clamp(78px,8vw,108px) minmax(0,1fr);align-items:center;gap:clamp(14px,1.45vw,22px);padding-top:20px;border-top:1px solid var(--line)}
+.fs-shelf > .fs-issue:last-child {grid-column:1/-1}
 .fs-issue>img {display:block;width:100%;height:auto;border-radius:6px}
 .fs-issue h3 {font-size:clamp(23px,2.05vw,29px);margin:0 0 6px;letter-spacing:-.027em}
 .fs-issue h3 a {gap:6px}

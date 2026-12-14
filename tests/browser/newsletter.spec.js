@@ -37,10 +37,10 @@ test.describe('Florida Signal public launch',()=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto('/');
     const section=page.locator('#newsletters');
-    await expect(section.locator('h3')).toHaveText(['Pre-Application Watch','The Broward Lede','Condo Watch','Development Watch']);
+    await expect(section.locator('h3')).toHaveText(['Pre-Application Watch','The Broward Lede','Condo Watch']);
     await expect(section.locator('.fs-rate')).toHaveText(['$150 a month','Free']);
     await expect(section.locator('.fs-terms')).toContainText('Cancel anytime.');
-    await expect(section.locator('img')).toHaveCount(4);
+    await expect(section.locator('img')).toHaveCount(3);
     for(const image of await section.locator('img').all()){
       await image.scrollIntoViewIfNeeded();
       if(await image.evaluate(el=>el.closest('.fs-paid')!==null)){
@@ -49,9 +49,9 @@ test.describe('Florida Signal public launch',()=>{
       } else await expect(image).toHaveAttribute('alt','');
       await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0&&el.width>0&&el.height>0)).toBe(true);
     }
-    for(const [label,path] of [['Condo Watch','condo-watch'],['Development Watch','development-watch']]){
-      await expect(section.getByRole('link',{name:label})).toHaveAttribute('href','/newsletters/'+path+'/');
-    }
+    await expect(section.getByRole('link',{name:'Condo Watch'})).toHaveAttribute('href','/newsletters/condo-watch/');
+    await expect(section).toContainText('$399 per company per month');
+    await expect(section).not.toContainText('Development Watch');
     await expect(section.getByRole('link',{name:'View all newsletters'})).toHaveAttribute('href','/newsletters/');
     await expect(page.getByLabel('Search a Fort Lauderdale address')).toHaveAttribute('placeholder','Enter an address.');
     const links=page.locator('.research-entry-links a');
@@ -326,5 +326,24 @@ test('Watch pages use the same Stripe price, trial and cancellation terms',async
     await expect(panel).toContainText('$150 a month');
     await expect(panel).toContainText('14 days free. Cancel anytime.');
     await expect(panel.locator('a[href^="https://buy.stripe.com/"]')).toHaveAttribute('href','https://buy.stripe.com/bJecN59U60tygrp6R4asg00');
+  }
+});
+
+test('Condo Watch has its own company checkout and retired offers point to current options',async({page})=>{
+  await page.goto('/newsletters/development-watch/');
+  await expect(page).toHaveURL(/\/newsletters\/$/);
+  await expect(page.locator('main')).not.toContainText('Development Watch');
+  await expect(page.locator('main')).toContainText('$399 per company per month');
+  await page.getByRole('link',{name:'Explore Condo Watch'}).click();
+  await expect(page.locator('main')).toContainText('$399 per company per month');
+  await expect(page.locator('main')).toContainText('set up delivery manually');
+  await expect(page.locator('main')).not.toContainText(/\$149|free trial|reserve.study/i);
+  const link=page.getByRole('link',{name:'Subscribe to Condo Watch'});
+  await expect(link).toHaveAttribute('href','https://buy.stripe.com/4gM28rc2e1xCcb96R4asg01');
+  for(const width of [320,390,768,1440]){
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>document.fonts.ready);
+    await expect(link).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
 });
