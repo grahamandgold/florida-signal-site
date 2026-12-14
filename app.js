@@ -674,8 +674,7 @@
     let timer, selected, moving = false, disposed = false;
     const fractions = [.5, .26, .74, .12, .88];
     const areas = group.getLayers().map(layer => {
-      const name = neighborhoodName(layer.feature)
-        .replace(/ (?:Residential Association|(?:Civic |Homeowners |Home Owners |Improvement |Neighborhood |Residents |Community |Townhouse |Master )?Association|HOA|Neighborhood)$/i, "");
+      const name = neighborhoodName(layer.feature).replace(" Homeowners Association (", " (");
       return { layer, name, bounds: layer.getBounds() };
     });
 
@@ -794,9 +793,11 @@
   }
   window.fsLabelNeighborhoods = showNeighborhoodNames;
 
-  function neighborhoodName(feature) {
+  function neighborhoodName(feature, legacy = false) {
     const raw = feature && feature.properties ? feature.properties.OFFICIALNAME || feature.properties.NAME || "Neighborhood" : "Neighborhood";
-    return String(raw).replace(/\s+(Homeowners|Neighborhood|Civic|Improvement) Association.*$/i, "").replace(/,?\s+Inc\.?$/i, "").trim();
+    // Keep incoming area links working while matching the Research atlas names.
+    if (legacy) return String(raw).replace(/\s+(Homeowners|Neighborhood|Civic|Improvement) Association.*$/i, "").replace(/,?\s+Inc\.?$/i, "").trim();
+    return String(raw).trim().replace(/ (?:Residential Association|(?:Civic |Homeowners |Home Owners |Improvement |Neighborhood |Residents |Community |Townhouse |Master )?Association|HOA|Neighborhood)(?:,? Inc\.?)?$/, "").trim();
   }
 
   function neighborhoodCounts(features, records) {
@@ -1352,7 +1353,7 @@
     state.polygonLayer = L.geoJSON(geojson, {
       style: { color: "#00796f", weight: 1.1, opacity: .58, fillColor: "#76d4c0", fillOpacity: .055 },
       onEachFeature: function (feature, layer) {
-        layer.bindTooltip(neighborhoodName(feature), { sticky: true, direction: "top", opacity: .95 });
+        layer.bindTooltip(escapeHtml(neighborhoodName(feature)), { sticky: true, direction: "top", opacity: .95 });
         layer.on("click", function () { map.fitBounds(layer.getBounds(), { padding: [22, 22], maxZoom: 15 }); });
       }
     }).addTo(map);
@@ -1371,7 +1372,7 @@
     }
     const areaParam = new URLSearchParams(window.location.search).get("area");
     if (areaParam) {
-      const targetArea = (geojson.features || []).find(function (feature) { return neighborhoodName(feature).toLowerCase() === areaParam.toLowerCase(); });
+      const targetArea = (geojson.features || []).find(function (feature) { return neighborhoodName(feature).toLowerCase() === areaParam.toLowerCase() || neighborhoodName(feature, true).toLowerCase() === areaParam.toLowerCase(); });
       if (targetArea) map.fitBounds(L.geoJSON(targetArea).getBounds(), { padding: [25, 25], maxZoom: 15 });
     }
     state.map = map;
