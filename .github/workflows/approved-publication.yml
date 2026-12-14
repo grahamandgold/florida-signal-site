@@ -48,7 +48,10 @@ jobs:
           if [ "$MEMBERS_ACTIVE" = 'true' ]; then args+=(--members-active); fi
           if [ -n "$FEATURED_ARTICLE" ]; then args+=(--featured-article "$FEATURED_ARTICLE"); fi
           .publication-venv/bin/python publication-client/client.py render --key publication-client/public-key.txt --work /tmp/fs-publication --shell _site --destination _release "${args[@]}"
+          npm ci --ignore-scripts --no-audit --no-fund
+          .publication-venv/bin/python publication-client/share_cards.py _release
           .publication-venv/bin/python publication-client/verify_reader.py _release
+          .publication-venv/bin/python tests/check_share_cards.py _release
       - name: Recheck journal state immediately before promotion
         if: github.event_name != 'schedule' || steps.feed.outputs.changed == 'true'
         run: .publication-venv/bin/python publication-client/client.py verify-promotion --key publication-client/public-key.txt --work /tmp/fs-publication

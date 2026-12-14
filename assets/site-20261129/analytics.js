@@ -5,7 +5,7 @@
 })(typeof window!=='undefined'?window:undefined,function(){
   'use strict';
   const ID='G-RZD8DE7F8R',KEY='florida-signal-analytics-consent-v1',LIFETIME=180*86400000;
-  const names={'/':'Home','/news/':'News','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/newsletters/development-watch/':'Development Watch','/research/':'Research','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Data Room','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
+  const names={'/':'Home','/news/':'News','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/newsletters/development-watch/':'Development Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
   const cards=new Set(['application-pulse','trades-pulse','place-lens','high-value','operator-board','records-desk','value-universe','company-lens','meetings-watch','storm-window']);
   function allowedHost(host){return host==='thefloridasignal.com'||host==='www.thefloridasignal.com';}
   function isArticlePath(path){return /^\/news\/fsa_[0-9A-HJKMNP-TV-Z]{26}\/$/.test(String(path));}
@@ -45,7 +45,39 @@
     const info=pageInfo(w.location.href,d.referrer);
     const production=allowedHost(w.location.hostname);
     const denied={analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
+    let scope;
     function command(){w.dataLayer.push(arguments);}
+    // GA's automatic site-search listener can read location.search independently
+    // of page_location. Give the tag its own clean document without reader URLs,
+    // forms, history changes, map links or an incoming referrer.
+    function loadTag(){
+      const path='/assets/site-20261129/analytics-scope.html';
+      scope=d.createElement('iframe');
+      scope.id='fs-analytics-scope';
+      // A zero-height viewport counts as a completed scroll in enhanced
+      // measurement. Keep this inert frame smaller than its blank document.
+      scope.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+      scope.tabIndex=-1;
+      scope.inert=true;
+      scope.setAttribute('aria-hidden','true');
+      scope.title='Website analytics';
+      scope.referrerPolicy='no-referrer';
+      scope.addEventListener('load',()=>{
+        const frame=scope.contentWindow;
+        if(choice!=='granted'||!frame||frame.location.href!==w.location.origin+path)return;
+        const doc=frame.document;
+        if(doc.referrer||doc.title!=='Florida Signal analytics')return;
+        frame.dataLayer=w.dataLayer;
+        frame.gtag=command;
+        const script=doc.createElement('script');
+        script.id='fs-google-analytics';
+        script.async=true;
+        script.src='https://www.googletagmanager.com/gtag/js?id='+ID;
+        doc.head.append(script);
+      },{once:true});
+      scope.src=path;
+      d.body.append(scope);
+    }
     function start(){
       if(started||choice!=='granted'||!production)return;
       started=true;w['ga-disable-'+ID]=false;
@@ -55,7 +87,7 @@
       command('js',new Date());
       command('config',ID,{...info,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:LIFETIME/1000,cookie_update:false,cookie_flags:'SameSite=Lax;Secure'});
       command('event','page_view',{...info,send_to:ID});
-      const script=d.createElement('script');script.id='fs-google-analytics';script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+ID;d.head.append(script);
+      loadTag();
     }
     function forgetCookies(){
       for(const cookie of ['_ga','_ga_'+ID.slice(2)])for(const domain of ['',w.location.hostname,'.thefloridasignal.com'])d.cookie=cookie+'=; Max-Age=0; path=/; SameSite=Lax; Secure'+(domain?'; domain='+domain:'');
@@ -71,7 +103,12 @@
       choice=next;if(persist)try{w.localStorage.setItem(KEY,JSON.stringify({choice,at:Date.now()}));}catch(_){}
       hide();
       if(choice==='granted')start();
-      else{w['ga-disable-'+ID]=true;forgetCookies();}
+      else{
+        w['ga-disable-'+ID]=true;
+        if(scope?.contentWindow)scope.contentWindow['ga-disable-'+ID]=true;
+        scope?.remove();
+        forgetCookies();
+      }
       d.dispatchEvent(new CustomEvent('fs-analytics-consent',{detail:{granted:choice==='granted'}}));
       if(choice==='denied'&&started)w.location.reload();
     }
@@ -84,6 +121,28 @@
       const safe=safeEvent(event.detail,w.FloridaSignalClient);if(safe)command('event',safe.name,{...safe.properties,...info,send_to:ID});
     });
     w.addEventListener('storage',event=>{if(event.key===KEY){const next=consentValue(event.newValue);if(next)choose(next,false);else if(started)choose('denied',false);else{choice=null;hide();}}});
+    // Measure the reader's choice, never the external URL or a checkout result.
+    // Do not send addresses, record IDs, button text or account information.
+    function interaction(name, properties={}){
+      if(choice==='granted'&&started)command('event',name,{...properties,...info,send_to:ID});
+    }
+    function researchView(value){
+      if(['all','agents','developers','brokers','contractors','design','land-use'].includes(value))
+        interaction('research_view',{view_name:value});
+    }
+    d.addEventListener('click',e=>{
+      const el=e.target.closest?.('a,button');
+      if(!el)return;
+      if(el.matches('a[href^="https://buy.stripe.com/"]'))interaction('trial_link_click');
+      else if(el.matches('a[href^="https://billing.stripe.com/"]'))interaction('manage_subscription_click');
+      else if(el.matches('#ra-professions button'))researchView(el.value);
+      else if(el.matches('#broward-map [data-mode="all"]'))interaction('permit_heat_click');
+    });
+    d.addEventListener('change',e=>{
+      if(e.target.id==='ra-view')researchView(e.target.value);
+      else if(e.target.matches('#ra-lines,#ra-parcel-lines,[data-frame-lines],[data-lines],[data-record-lines]'))
+        interaction('neighborhood_lines',{layer_state:e.target.checked?'on':'off'});
+    });
     panel.hidden=true;
     start();
     return Object.freeze({isAllowed:()=>choice==='granted'});

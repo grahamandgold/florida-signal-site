@@ -53,3 +53,11 @@ test('free-text slugs, malformed article IDs and private paths remain collapsed'
     assert.equal(A.safePath(path),'/other/');
   }
 });
+
+test('meetings and research retain useful page names without query strings',()=>{
+  for(const [path,name] of [['/meetings/','Meetings'],['/fort-lauderdale/graphics/','Research']]){
+    const info=A.pageInfo('https://thefloridasignal.com'+path+'?address=secret#private');
+    assert.equal(info.page_title,'Florida Signal · '+name);
+    assert.equal(info.page_location,'https://thefloridasignal.com'+path);
+  }
+});
