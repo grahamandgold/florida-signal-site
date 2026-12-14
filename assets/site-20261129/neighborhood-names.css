@@ -39,3 +39,35 @@
   white-space:normal;
   text-align:center;
 }
+
+/* The field map has its own share tools. Give them a separate row so the
+   top right corner stays available for towns and records at every zoom. */
+.inside-atlas body[data-inside="field"]:not(.map-embed) #main .full-map-shell {
+  margin-inline:auto;
+}
+.inside-atlas body[data-inside="field"]:not(.map-embed) #main .full-map-canvas {
+  background:#0c2136;
+  padding-bottom:60px;
+}
+.inside-atlas body[data-inside="field"]:not(.map-embed) #main .full-map-canvas .map-publish-tools--map {
+  inset:auto 0 0 0!important;
+  width:100%!important;
+  max-width:none!important;
+  height:60px;
+  padding:8px 12px!important;
+  border-radius:0;
+  gap:8px!important;
+  background:#0c2136!important;
+  justify-content:flex-end;
+}
+.inside-atlas body[data-inside="field"]:not(.map-embed) #main .map-publish-tools--map::before {
+  content:"Share map";
+  margin-right:auto;
+  font:620 15px/1.25 Archivo, sans-serif;
+  color:#eef7ff;
+}
+@media(min-width:961px) {
+  .inside-atlas body[data-inside="field"]:not(.map-embed) #main #full-map {
+    min-height:660px;
+  }
+}
