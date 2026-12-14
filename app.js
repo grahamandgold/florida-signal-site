@@ -878,8 +878,10 @@
       panel.style.translate = Math.round(clamp(x0, w - width) - x + width / 2) + "px " +
         Math.round(clamp(y0, bottom - height) - y + height) + "px";
     }
+    let returnToPin = false;
     function dismiss(event) {
       if (event.key !== "Escape" || !map.getContainer().contains(event.target)) return;
+      returnToPin = panel.contains(event.target);
       event.preventDefault();
       event.stopPropagation();
       map.closePopup(popup);
@@ -894,12 +896,24 @@
       if (resize) resize.disconnect();
       map.off("moveend resize", place);
       pin.remove();
-      if (panel.contains(document.activeElement)) {
-        (marker.getElement() || map.getContainer()).focus({preventScroll:true});
+      if (returnToPin || panel.contains(document.activeElement)) {
+        // The live layer can replace the preview marker while this card is
+        // open. Restore the exact record, never a different pin at its address.
+        focusRecord(map, marker);
       }
     });
     place();
     if (keyboard) content.focus({preventScroll:true});
+  }
+
+  function focusRecord(map, marker) {
+    let target = marker.getElement();
+    if (!target?.isConnected && marker.signalId) {
+      map.eachLayer(layer => {
+        if (layer.signalId === marker.signalId && layer.getElement()?.isConnected) target = layer.getElement();
+      });
+    }
+    (target?.isConnected ? target : map.getContainer()).focus({preventScroll:true});
   }
 
   function recordMarker(map, point, color, radius, label, html, gold) {
@@ -930,6 +944,7 @@
         Number(permitDeclaredValue(record) || 0) >= 500000 ? 7 : 5,
         record.address || record.permit_number || "Permit filing", mapPopup(record), Number(permitDeclaredValue(record)||0)>=500000);
       marker.record = record;
+      if (record.permit_number) marker.signalId = "permit:" + String(record.permit_number).trim();
       marker.addTo(state.markerLayer);
     });
     const count = el("#map-point-count");
@@ -1543,6 +1558,12 @@
   function drawSignalLayer() {
     if (!state.map || !window.FloridaSignalV1) return;
     const V = window.FloridaSignalV1;
+    let focusedPin;
+    if (document.activeElement?.classList.contains("fs-record-marker")) {
+      state.map.eachLayer(marker => {
+        if (marker.signalId && marker.getElement() === document.activeElement) focusedPin = marker;
+      });
+    }
     if (signalState.layer) { state.map.removeLayer(signalState.layer); signalState.layer = null; }
     const items = visibleSignals();
     const useCluster = typeof L.markerClusterGroup === "function";
@@ -1558,6 +1579,7 @@
     signalState.layer = layer;
     layer.addTo(state.map);
     if (state.markerLayer) state.map.removeLayer(state.markerLayer); // no duplicate legacy dots over filtered Signals
+    if (focusedPin) focusRecord(state.map, focusedPin);
     // Only counts and date windows cross the embed boundary.
     if (window.location && new URLSearchParams(window.location.search).get("embed")==="map") {
       const names={permits:"Fort Lauderdale permits",faa:"Broward FAA filings",fdep:"Environmental filings",deeds:"Deeds",easements:"Easements"};
