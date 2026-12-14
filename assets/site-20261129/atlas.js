@@ -254,7 +254,12 @@
 })();
 (function(){
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
-  const date=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'date unavailable';
+  function date(s){
+    if(!s||!Number.isFinite(Date.parse(s)))return 'date unavailable';
+    // Calendar dates already describe the local day. Only convert timestamps.
+    const timeZone=/^\d{4}-\d{2}-\d{2}$/.test(s)?'UTC':'America/New_York';
+    return new Date(s).toLocaleDateString('en-US',{timeZone,month:'short',day:'numeric',year:'numeric'});
+  }
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const missing='<p class="ra-unavailable">Breakdown unavailable.</p>';
   const counts=(items,key)=>items.filter(r=>r&&typeof r[key]==='string'&&r[key].trim()&&Number.isSafeInteger(r.n)&&r.n>=0);
@@ -274,7 +279,13 @@
     return `<table class="ra-companies"><thead><tr><th scope="col">Contractor</th><th scope="col">Filings</th></tr></thead>
       <tbody>${rows.map((r,i)=>`<tr><th scope="row"><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(r.c)}</th><td>${fmt(r.n)}</td></tr>`).join('')}</tbody></table>`;
   }
-  const displayBand=b=>b.replace(/k/g,'K').replace(/–(?=\d)/,'–$');
+  function displayBand(label){
+    const parts=label.replace(/k/g,'K').split('–');
+    if(parts.length!==2)return parts.join('–');
+    const unit=parts[1].match(/[KM]$/)?.[0]||'';
+    const low=parts[0].replace(/(\d)$/,'$1'+unit);
+    return low+'–'+(parts[1].startsWith('$')?'':'$')+parts[1];
+  }
   let chosenBand;
   function valueChart(items){
     // The denominator is the displayed distribution. A bad row invalidates its shares.
@@ -355,7 +366,7 @@
           <p>These names appear most often in the permit index.</p>${companies(contractors)}</article>
       </div>
     </section>
-    <p class="ra-credit" data-snapshot-date>${updated?'Full index · snapshot updated '+date(updated):'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> records across city permits and county instruments. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels. <span data-recording-date>County recordings through ${date(s.broward_fresh)}</span>.</p>
+    <p class="ra-credit" data-snapshot-date>${updated?'Full index · snapshot updated '+date(updated)+'.':'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> records across city permits and county instruments. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels. <span data-recording-date>County recordings through ${date(s.broward_fresh)}</span>.</p>
     <div id="watch"><article id="meetings-watch"><div class="graphic-card__brand"><time>${esc(meetingStamp)}</time></div>
       <h3 class="graphic-card__dek">${esc(nextMeeting?nextMeeting.title:verifiedCalendarEmpty?emptyMessage:'Official calendar data is unavailable.')}</h3>
       <a href="/fort-lauderdale/meetings/">Check agendas &amp; hearings →</a></article></div>`;
