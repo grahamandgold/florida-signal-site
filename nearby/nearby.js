@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const rad=Math.PI/180, earth=3958.76;
-  let records=[], center=null, request=0, checkedAt=0;
+  let records=[], center=null, request=0, checkedAt=0, expiry;
   const text=(tag,s)=>{const node=document.createElement(tag);node.textContent=s;return node;};
   const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
   const msg=s=>{$('message').textContent=s;};
@@ -24,18 +24,29 @@
     shape(svg,'circle',{r:50,fill:'none',stroke:'#569690','stroke-width':.5,'stroke-dasharray':'2 2'});
     shape(svg,'path',{d:'M-6 0H6M0 -6V6',stroke:'#b44217','stroke-width':2});
     shape(svg,'text',{x:0,y:-104,'text-anchor':'middle','font-size':8,fill:'#0b2135'},'N');
+    const points=new Map();
     rows.forEach(({r},i)=>{
       const x=100*earth*rad*(r.lon-center.lon)*Math.cos(center.lat*rad)/radius;
       const y=-100*earth*rad*(r.lat-center.lat)/radius;
-      const g=shape(svg,'g',{transform:'translate('+x+' '+y+')'});
-      shape(g,'circle',{r:6,fill:'#0b2135',stroke:'white','stroke-width':0.6});
-      shape(g,'text',{y:2,'text-anchor':'middle',fill:'white','font-size':6},String(i+1));
-      g.addEventListener('click',()=>{$('list').children[i]?.focus();});
+      const key=rows.length>150 ? Math.round(x/10)+','+Math.round(y/10) : r.lat+','+r.lon;
+      if(!points.has(key))points.set(key,{x,y,indices:[]});
+      points.get(key).indices.push(i);
+    });
+    points.forEach(({x,y,indices})=>{
+      const i=indices[0],multi=indices.length>1;
+      const label=multi?indices.length+' filings near point '+(i+1)+' · go to first filing':'Go to filing '+(i+1);
+      const g=shape(svg,'g',{transform:'translate('+x+' '+y+')',tabindex:0,role:'button','aria-label':label});
+      shape(g,'title',{},label);
+      shape(g,'circle',{r:6,fill:multi?'#006861':'#0b2135',stroke:'white','stroke-width':0.6});
+      shape(g,'text',{y:2,'text-anchor':'middle',fill:'white','font-size':6},multi?'×'+indices.length:String(i+1));
+      const focus=()=>{$('list').children[i]?.focus();};
+      g.addEventListener('click',focus);
+      g.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();focus();}});
     });
   }
   function draw(){
     if(!center)return;
-    if(Date.now()-checkedAt>30*60*1000){reset();msg('Reload the page to check this window again.');return;}
+    if(Date.now()-checkedAt>=30*60*1000){expire();return;}
     const radius=Number(document.querySelector('input[name=radius]:checked').value);
     const rows=records.map(r=>({r,d:distance(center,r)})).filter(row=>row.d<=radius).sort((a,b)=>a.d-b.d);
     $('results').hidden=false;
@@ -64,6 +75,17 @@
     $('map').querySelector('svg').replaceChildren();$('list').replaceChildren();
     $('switch').textContent='Show map';msg('Choose a recent filing or use GPS. Your location stays on this device.');
   }
+  function expire(){
+    reset();$('controls').hidden=true;
+    $('coverage').textContent='This check has expired and your stop was cleared. ';
+    const refresh=text('button','Refresh filings');
+    refresh.onclick=()=>{refresh.disabled=true;start();};
+    $('coverage').append(refresh);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && center)reset();
+    if(!document.hidden && checkedAt && Date.now()-checkedAt>=30*60*1000)expire();
+  });
   $('reset').onclick=()=>{reset();$('address').focus();};
   $('switch').onclick=()=>{
     $('map').hidden=!$('map').hidden;
@@ -110,21 +132,24 @@
     },fail,{enableHighAccuracy:true,timeout:12000,maximumAge:0});
   };
   async function start(){
+    clearTimeout(expiry);checkedAt=0;
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),18000);
     try {
-      const [data,health]=await Promise.all([
-        window.FloridaSignalClient.fieldRecords(fetch,new Date(),controller.signal),
-        fetch('https://api.thefloridasignal.com/api/data-health',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
-          .then(r=>r.ok?r.json():null)
-      ]);
-      const age=Date.now()-Date.parse(health.generated_at);
+      const response=await fetch('https://api.thefloridasignal.com/api/data-health',{
+        signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+      if(!response.ok)throw Error('No feed status');
+      const health=await response.json();
+      const reference=new Date(health.generated_at);
+      const age=Date.now()-reference.getTime();
+      if(!(age>=-300000&&age<3600000))throw Error('Expired check');
+      const data=await window.FloridaSignalClient.fieldRecords(fetch,reference,controller.signal);
       const permits=health.sources.find(x=>x.id==='permits');
-      if(!(age>=-300000&&age<3600000)||permits.status!=='current'||
+      if(permits.status!=='current'||
          health.sources.find(x=>x.id==='supabase-sync').status!=='current'||
          !/^\d{4}-\d\d-\d\d$/.test(permits.event_through)||permits.event_through<data.rows[0].applied_date||
          permits.event_through>data.day)throw Error('Feed check failed');
-      records=data.rows;checkedAt=Date.now();
+      records=data.rows;checkedAt=Date.now();expiry=setTimeout(expire,30*60*1000);
       $('coverage').textContent=records.length.toLocaleString('en-US')+' mapped filings · '+data.start+' to '+data.day+
         '. Latest mapped application '+records[0].applied_date+'. Checked '+new Date().toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})+' ET.';
       $('controls').hidden=false;

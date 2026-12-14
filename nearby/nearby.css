@@ -46,3 +46,5 @@ li span{border-radius:50%;background:var(--ink);color:white;display:grid;place-i
 .guide nav a{padding:11px 13px;border-radius:3px;text-decoration:none;font-size:15px}
 @media(max-width:580px){.pick{display:block}#gps{width:100%;margin-top:12px}#controls{padding:14px}.line,.summary{gap:6px}.line button,fieldset span,.summary button{padding-inline:9px;font-size:15px}h2{font-size:26px}body{font-size:16px}li b{font-size:16px}li{gap:6px}main{padding-top:24px}}
 @media(max-width:358px){.line{flex-wrap:wrap}}
+
+#map g:focus-visible circle{stroke:#b95514;stroke-width:2px}

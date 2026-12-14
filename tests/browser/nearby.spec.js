@@ -13,6 +13,7 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{
     getCurrentPosition:(ok,fail)=>{window.simulateFix=ok;window.deny=fail;}}}));
   await page.setViewportSize({width:360,height:800});
+  await page.clock.install();
   await page.goto('/nearby/');
   await expect(page.locator('#controls')).toBeVisible();
   const calls=[];
@@ -42,6 +43,12 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   await expect(list).toBeEmpty();
   await expect(page.locator('#map svg')).toBeEmpty();
   await expect(input).toHaveValue('');
+  await page.locator('#gps').click();
+  await page.evaluate(()=>window.simulateFix({coords:{latitude:26.115,longitude:-80.14,accuracy:25}}));
+  await page.clock.fastForward(31*60*1000);
+  await expect(page.locator('#controls')).toBeHidden();
+  await expect(list).toBeEmpty();
+  await expect(page.locator('#coverage')).toContainText('expired');
   expect(calls).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
 });

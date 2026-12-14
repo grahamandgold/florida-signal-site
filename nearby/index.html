@@ -21,7 +21,7 @@
 <div class="pick"><div><label for="address">Start at a recent filing</label>
 <input type="search" id="address" placeholder="Type an address or permit number" autocomplete="off" maxlength="80" spellcheck="false">
 <div id="matches" aria-live="polite"></div></div><button id="gps" type="button">Use my location once</button></div>
-<p id="message" role="status">Choose a street address from the index or use GPS. Your location stays on this device.</p>
+<p id="message" role="status">Choose a street address from the index or use GPS. Your location stays on this device. Opening a record visits its public page.</p>
 <div class="line"><fieldset><legend>Distance</legend>
 <label><input type="radio" name="radius" value="0.25"><span>¼ mi</span></label>
 <label><input type="radio" name="radius" value="0.5" checked><span>½ mi</span></label>
@@ -30,8 +30,8 @@
 </section>
 <section id="results" hidden aria-label="Nearby filings">
 <div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite"></h2></div><button type="button" id="switch">Show map</button></div>
-<div id="map" hidden><svg viewBox="-115 -115 230 230" role="img" aria-label="Filing locations relative to your stop, north up"></svg>
-<p>North is up. The center cross marks your stop. Dots can overlap. Select a numbered point to see its filing.</p></div>
+<div id="map" hidden><svg viewBox="-115 -115 230 230" role="group" aria-label="Filing locations relative to your stop, north up"></svg>
+<p>North is up. The center cross marks your stop. Numbers match the list. Teal points group filings at the same location or, on crowded maps, nearby locations. Select a point to reach the first filing in that group.</p></div>
 <ol id="list"></ol></section>
 <section class="guide"><h2>Prepare for a site visit</h2>
 <p><a href="/search/">Look up another address</a> · <a href="/fort-lauderdale/meetings/">Check the agenda</a> · <a href="/news/">Read the latest reporting</a></p>
