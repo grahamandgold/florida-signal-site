@@ -5,41 +5,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="index,follow">
-<script defer src="/assets/site-20261129/analytics.js" data-local-only></script>
-<title>Nearby filings | Florida Signal</title>
+<meta name="description" content="Look up Broward deeds, easements and FAA filings alongside Fort Lauderdale plans, permits and reporting.">
+<link rel="canonical" href="https://thefloridasignal.com/nearby/">
+<link rel="icon" href="/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/icons/favicon-32.png">
+<link rel="preload" href="/assets/site-20261129/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/site-20261129/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>What’s nearby? | Florida Signal</title>
+<link rel="stylesheet" href="/assets/site-20261129/site.css">
+<link rel="stylesheet" href="/assets/site-20261129/fonts/type.css">
 <link rel="stylesheet" href="/nearby/nearby.css">
-<script defer src="/assets/site-20261129/client.js"></script>
+<script defer src="/assets/site-20261129/analytics.js" data-local-only></script>
+<script defer src="/signals.js"></script>
+<script defer src="/assets/site-20261129/client.js?v=20261213nearby"></script>
+<script defer src="/nearby/sources.js"></script>
 <script defer src="/nearby/nearby.js"></script>
 </head>
-<body>
-<header><div><a href="/"><img width="254" height="40" src="/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/lockups/fs-lockup-compact-reverse-colorbar-2470.png" alt="Florida Signal"></a><a href="/research/">Research ↗</a></div></header>
-<main>
-<p class="eyebrow">Fort Lauderdale &nbsp; / &nbsp; Permit index</p>
+<body data-page="nearby">
+<a class="skip-link" href="#main">Skip to Nearby</a>
+<header class="nb-fallback"><a href="/">Florida Signal</a><a href="/research/">Research →</a></header>
+<main id="main">
+<div class="nb-layout">
+<div class="nb-find">
+<p class="eyebrow">Broward County &nbsp; / &nbsp; Public records</p>
 <h1>What’s nearby?</h1>
-<p id="coverage" role="status">Checking the last seven days of filings…</p>
-<noscript>This tool needs JavaScript. <a href="/research/">Visit Research</a>.</noscript>
+<p class="nb-dek">Explore deeds, easements and FAA cases across Broward, plus plans and permits in Fort Lauderdale.</p>
+<noscript>Nearby needs JavaScript. <a href="/research/">Visit Research</a>.</noscript>
 <section id="controls" hidden aria-label="Find a starting point">
-<div class="pick"><div><label for="address">Start at a recent filing</label>
-<input type="search" id="address" placeholder="Type an address or permit number" autocomplete="off" maxlength="80" spellcheck="false">
-<div id="matches" aria-live="polite"></div></div><button id="gps" type="button">Use my location once</button></div>
-<p id="message" role="status">Choose a street address from the index or use GPS. Your location stays on this device. Opening a record visits its public page.</p>
-<div class="line"><fieldset><legend>Distance</legend>
+<label for="address">Find a property or record</label>
+<div class="nb-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+<input type="search" id="address" placeholder="Address, folio or record number" autocomplete="off" maxlength="80" spellcheck="false" aria-controls="matches"></div>
+<div id="matches"></div>
+<div class="line"><button id="gps" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 0v5m0 14v5M0 12h5m14 0h5"/></svg> Use my location once</button>
+<button id="reset" type="button">Clear</button></div>
+<p id="message" role="status">Search mapped records or use GPS. Your location stays on this device.</p>
+<fieldset><legend>Distance</legend>
 <label><input type="radio" name="radius" value="0.25"><span>¼ mi</span></label>
 <label><input type="radio" name="radius" value="0.5" checked><span>½ mi</span></label>
 <label><input type="radio" name="radius" value="1"><span>1 mi</span></label>
-</fieldset><button id="reset" type="button">Clear stop</button></div>
+</fieldset>
 </section>
-<section id="results" hidden aria-label="Nearby filings">
-<div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite"></h2></div><button type="button" id="switch">Show map</button></div>
-<div id="map" hidden><svg viewBox="-115 -115 230 230" role="group" aria-label="Filing locations relative to your stop, north up"></svg>
-<p>North is up. The center cross marks your stop. Numbers match the list. Teal points group filings at the same location or, on crowded maps, nearby locations. Select a point to reach the first filing in that group.</p></div>
-<ol id="list"></ol></section>
-<section class="guide"><h2>Prepare for a site visit</h2>
-<p><a href="/search/">Look up another address</a> · <a href="/fort-lauderdale/meetings/">Check the agenda</a> · <a href="/news/">Read the latest reporting</a></p>
-<p>Compare neighborhood records by profession</p>
-<nav><a href="/research/?view=agents#neighborhoods">Real estate agents</a><a href="/research/?view=developers#neighborhoods">Developers</a><a href="/research/?view=brokers#neighborhoods">Brokers</a><a href="/research/?view=contractors#neighborhoods">Contractors</a></nav>
+<p id="coverage" role="status">Checking the public records…</p>
+<details id="sources"><summary>Dates and coverage</summary><ul id="dates"></ul>
+<p>Only records with usable locations appear. A deed records a transfer of title or another title action. Plans, permit applications and FAA filings do not establish approval or construction. A point can represent several units.</p>
+<p>Distances are straight lines to approximate locations. Following a source link opens that public record or its search page. <a href="/research/#methodology">Research methods</a></p></details>
+</div>
+<aside id="context" aria-label="In context" hidden>
+<div id="example" hidden></div>
+<div id="area" hidden></div>
+<div id="map" hidden><div class="nb-plot"><img alt="" id="nb-base" src="/assets/site-20261129/broward.svg"><svg viewBox="-115 -115 230 230" role="group" aria-label="Record locations relative to your stop, north up"></svg></div>
+<p id="map-key"></p><p>North is up. Tap a number for the record below. A × groups records at or near the same spot. Map by Florida Signal using U.S. Census TIGER/Line, 2025.</p></div>
+</aside>
+</div>
+<section id="results" hidden aria-label="Nearby records">
+<div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite" tabindex="-1"></h2></div><button type="button" id="switch" aria-controls="map" aria-expanded="false">Show map</button></div>
+<div id="filters" role="group" aria-label="Filter records"></div>
+<div id="connections" hidden></div>
+<ol id="list"></ol><p id="empty" hidden></p>
 </section>
-<footer>Only Fort Lauderdale permit index entries with coordinates appear. A record can be a revision or administrative filing. An application does not establish approval. Distances are straight lines to approximate record locations. <a href="/research/#methodology">Methods</a></footer>
+<section class="guide"><h2>Keep exploring</h2>
+<nav aria-label="Research tools"><a href="/research/#parcel">Parcels &amp; aerials ↗</a><a href="/research/#neighborhoods">Compare neighborhoods ↗</a><a href="/fort-lauderdale/meetings/">Upcoming decisions ↗</a><a href="/news/">Local reporting ↗</a></nav>
+</section>
+<template id="nb-reporting"></template>
 </main>
+<footer><img width="254" height="40" src="/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/lockups/fs-lockup-compact-reverse-colorbar-2470.png" alt="Florida Signal">
+<p>Development intelligence for Broward County.</p>
+<nav aria-label="Footer navigation"><a href="/newsletters/">Newsletters</a><a href="/research/">Research</a><a href="/about/">About &amp; methodology</a><a href="/privacy/">Privacy</a></nav></footer>
 </body>
 </html>

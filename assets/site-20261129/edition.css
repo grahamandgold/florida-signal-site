@@ -368,8 +368,11 @@ body[data-edition] #broward-map .ed-map-tools[hidden] + label.fs-lines {display:
 body[data-edition] #main .live-map-stage__head {flex-wrap:wrap;gap:10px}
 
 /* Direct entry points beneath the lead, in the same order on small screens. */
-body[data-edition] .ed-tasks{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#cadae3;border:1px solid #cadae3;margin-block:22px}
-body[data-edition] .ed-tasks a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:8px;background:#f2f7f8;color:#0b2135;text-decoration:none;font:700 17px/1.18 var(--ed-title);font-stretch:88%}
-body[data-edition] .ed-tasks svg{flex:none;color:#096e70}
-body[data-edition] .ed-tasks a:is(:focus-visible,:hover){background:#cdf7ef;text-decoration:underline}
-@media(max-width:860px){body[data-edition] .ed-tasks{grid-template-columns:1fr 1fr}body[data-edition] .ed-tasks a{font-size:15px;justify-content:start;gap:7px}body[data-edition] .ed-tasks svg{width:18px}}
+body[data-edition] .ed-tasks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#33566d;border:1px solid #33566d;margin-block:22px}
+body[data-edition] .ed-tasks a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px;background:#0d283f;color:#f4faff;text-decoration:none;font:680 18px/1.16 var(--ed-title);font-stretch:88%}
+body[data-edition] .ed-tasks svg{flex:none;color:#76e6db}
+body[data-edition] .ed-tasks a[href="/nearby/"]{background:#123b49;color:#87f2e2}
+body[data-edition] .ed-tasks a:is(:focus-visible,:hover){background:#1b4861;text-decoration:underline}
+@media(max-width:860px){body[data-edition] .ed-tasks{grid-template-columns:1fr 1fr}body[data-edition] .ed-tasks a{font-size:16px;justify-content:start;gap:7px}body[data-edition] .ed-tasks svg{width:18px}}
+@media(min-width:980px) and (max-width:1299px){.ed-head .ed-pages{gap:14px}}
+body[data-inside] #main a.in-nearby{display:inline-flex;align-items:center;margin-inline:12px;min-height:44px;color:var(--mint-ink)}

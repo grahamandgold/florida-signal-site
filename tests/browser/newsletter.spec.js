@@ -145,7 +145,9 @@ test.describe('Florida Signal public launch',()=>{
         await page.setViewportSize({width,height:844});
         await expect(page.locator('.ed-lead .ed-visual')).toBeInViewport();
         await expect(page.locator('.ed-lead h1')).toBeVisible();
-        await expect(page.locator('#latest-intelligence + #ed-records')).toHaveCount(1);
+        await expect(page.locator('#latest-intelligence + .ed-tasks + #ed-records')).toHaveCount(1);
+        await expect(page.locator('.ed-tasks a')).toHaveText(['Check an address','What’s nearby?','Compare neighborhoods','Upcoming decisions']);
+        await expect(page.locator('.ed-tasks a[href="/nearby/"]')).toBeVisible();
         await expect(page.locator('.ed-lead + .ed-offer .fs-title')).toHaveText(headline);
       }
       return;

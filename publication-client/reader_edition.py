@@ -10,7 +10,7 @@ font='archivo-latin-standard-normal.woff2'
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
 compact=lock+'lockups/fs-lockup-compact-reverse-colorbar-2470.png'
 portal="https://billing.stripe.com/p/login/bJecN59U60tygrp6R4asg00"
-ico={'map':'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>','search':'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>','menu':'<path d="M2 5h20M2 12h20M2 19h20"/>','x':'<path d="M4 4l16 16M4 20L20 4"/>','right':'<path d="M4 12h16m-7-7 7 7-7 7"/>','person':'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','sheet':'<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/>','deed':'<path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/>','faa':'<path d="M2 12 10 9V5q2-6 4 0v4l8 3v3l-8-2v5l2 2v1l-4-1-4 1v-1l2-2v-5l-8 2z"/>','next':'<path d="m9 5 7 7-7 7"/>','date':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>'}
+ico={'nearby':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>','map':'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>','search':'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>','menu':'<path d="M2 5h20M2 12h20M2 19h20"/>','x':'<path d="M4 4l16 16M4 20L20 4"/>','right':'<path d="M4 12h16m-7-7 7 7-7 7"/>','person':'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','sheet':'<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/>','deed':'<path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/>','faa':'<path d="M2 12 10 9V5q2-6 4 0v4l8 3v3l-8-2v5l2 2v1l-4-1-4 1v-1l2-2v-5l-8 2z"/>','next':'<path d="m9 5 7 7-7 7"/>','date':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>'}
 def icon(key):return f'<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ico[key]}</svg>'
 def frag(s):return Soup(s,'html.parser')
 def read(file):return frag(file.read_text())
@@ -27,7 +27,7 @@ def shell(s,coverage,home=False):
  def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
  logo=f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
  route='#broward-map' if home else '/#broward-map'
- links=[('/news/','News'),(route,'Records map'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
+ links=[('/news/','News'),(route,'Records map'),('/nearby/','Nearby'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
  nav=''.join(f'<a href="{url}">{label}</a>' for url,label in links)
  drawer=nav.replace('</a>',icon('next')+'</a>')
  s.header.replace_with(frag(f'''<header class="site-header ed-head">
@@ -45,7 +45,7 @@ def shell(s,coverage,home=False):
  if member:s.select_one('#ed-menu nav').append(member)
  f=s.footer.select_one('img')
  if f:f.replace_with(frag(f'<a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="2470" height="540" alt="Florida Signal" loading="lazy"/></a>'))
- if s.footer.nav:s.footer.nav.append(frag(f'<a href="{portal}">Manage subscription</a>'))
+ if s.footer.nav:s.footer.nav.append(frag(f'<a href="/nearby/">Nearby</a><a href="{portal}">Manage subscription</a>'))
 def picture(path,alt,caption,lead=False):
  return f'''<span class="ed-visual"><img src="{path}" alt="{alt}" loading="{'eager' if lead else 'lazy'}" fetchpriority="{'high' if lead else 'auto'}"/><span class="ed-credit">{caption}</span></span>'''
 
@@ -202,6 +202,7 @@ def apply_edition(out, feed, featured=None):
     tools=s.select_one('.fs-reader').extract()
     search=tools.select_one('.search-entry').extract()
     tools['id']='ed-records'
+    tools.select_one('.fs-text-links').append(frag('<a class="text-link" href="/nearby/">What’s nearby? →</a>'))
     markets.configure_map(tools,coverage)
     tools.select_one('#home-map-title').string='Records map'
     tools.select_one('#broward-map')['aria-label']='Interactive map'
@@ -246,7 +247,7 @@ def apply_edition(out, feed, featured=None):
     target=s.select_one('.fs-band')
     tasks=frag(f'''<nav aria-label="Explore public records" class="fs-frame ed-tasks">
     <a href="/search/">{icon('search')}Check an address</a>
-    <a href="/nearby/">{icon('map')}What’s nearby?</a>
+    <a href="/nearby/">{icon('nearby')}What’s nearby?</a>
     <a href="/research/#neighborhoods">{icon('deed')}Compare neighborhoods</a>
     <a href="/fort-lauderdale/meetings/">{icon('date')}Upcoming decisions</a></nav>''')
     for component in [front,tasks,tools,products,more if lower else None,extras,hero]:

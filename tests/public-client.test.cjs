@@ -97,3 +97,32 @@ test('Nearby fails closed on empty pages, bad coordinates and duplicate records'
     await assert.rejects(C.fieldRecords(read,new Date('2026-12-14T01:40Z')));
   }
 });
+
+test('Nearby reads only bounded approved county views and rejects ambiguous transfers',async()=>{
+  const deed={instrument_number:'121239220',doc_type_code:'D',folio_canonical:'484306AB0040',
+    recording_date:'2026-12-08',latitude:26.11,longitude:-80.14,verified_flag:'V',
+    verification_state:'VERIFIED',matched_parcel_count:1,linkage_method:'DIRECT_EXACT_FOLIO'};
+  const served=row=>async(url,options)=>{
+    const u=new URL(url);
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.doesNotMatch(u.search,/owner|applicant|party|sponsor|26\.11/);
+    if(row.asn)assert.equal(u.pathname,'/rest/v1/faa_oeaaa');
+    else {
+      assert.equal(u.pathname,'/rest/v1/broward_property_transfer_current');
+      assert.equal(u.searchParams.get('map_eligible'),'is.true');
+      assert.equal(u.searchParams.get('and'),'(recording_date.gte.2026-11-25,recording_date.lte.2026-12-08)');
+    }
+    return {ok:true,headers:{get:()=>'0-0/1'},json:async()=>[row]};
+  };
+  const read=overrides=>C.countyRecords(served({...deed,...overrides}),'transfers','2026-12-08');
+  assert.equal((await read({})).rows.length,1);
+  assert.equal((await read({doc_type_code:'EAS'})).rows.length,1);
+  for(const overrides of [{verification_state:'CONFLICT'},{matched_parcel_count:2},{verified_flag:'P'},
+    {folio_canonical:null},{doc_type_code:'M'},{recording_date:'2026-12-09'},{linkage_method:'NAME'}])
+    await assert.rejects(read(overrides));
+  const faa={asn:'2026-TEST',date_entered:'2026-12-01',lat:26.115,lon:-80.14,in_broward:true};
+  assert.equal((await C.countyRecords(served(faa),'faa','2026-12-13')).start,'2026-09-15');
+  await assert.rejects(C.countyRecords(served({...faa,in_broward:false}),'faa','2026-12-13'));
+  await assert.rejects(C.countyRecords(served(faa),'private','2026-12-13'));
+});
