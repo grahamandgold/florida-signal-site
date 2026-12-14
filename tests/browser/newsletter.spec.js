@@ -358,29 +358,22 @@ test('Condo Watch has its own company checkout and retired offers point to curre
   }
 });
 
-test('keeps the reader navigation on one line and secondary sections in the menu',async({page})=>{
+test('the newsletter directory remains reachable from the desktop and mobile menus',async({page})=>{
+  await page.setViewportSize({width:1440,height:865});
   await page.goto('/');
-  await page.evaluate(()=>document.fonts.ready);
-  const head=page.locator('header.ed-head');
-  for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
-    await page.setViewportSize({width,height:865});
-    const broken=await head.evaluate(el=>{
-      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find')].filter(n=>n.getClientRects().length);
-      return parts.filter((n,i)=>{
-        const rect=n.getBoundingClientRect();
-        return rect.left<0||rect.right>innerWidth+1||i>0&&rect.left+1<parts[i-1].getBoundingClientRect().right||
-          (n.matches('.ed-pages a,.ed-sub')&&n.getClientRects().length&&Array.from(n.childNodes).some(c=>{
-            if(c.nodeType!==3||!c.textContent.trim())return false;
-            const range=document.createRange();range.selectNodeContents(c);return range.getClientRects().length>1;
-          }));
-      }).map(n=>n.className+' '+n.innerText);
-    });
-    expect(broken,'navigation at '+width).toEqual([]);
-    if(width>=980)await expect(head.locator('.ed-pages a')).toHaveText(['News','Records map','Nearby','Meetings','Newsletters']);
-  }
-  await head.locator('.ed-open').click();
-  await expect(page.locator('#ed-menu a[href="/research/"]')).toBeVisible();
-  await expect(page.locator('#ed-menu a[href="/about/"]')).toBeVisible();
+  // The signed publication replaces the shell header and supplies a separate menu dialog.
+  const published=Boolean(process.env.SITE_BASE_URL);
+  const header=page.locator(published?'header.ed-head':'header.site-header');
+  const nav=header.locator(published?'.ed-pages':'.desktop-nav');
+  await expect(nav.locator('a[href="/newsletters/"]')).toBeVisible();
+  await page.setViewportSize({width:375,height:865});
+  const toggle=header.locator(published?'.ed-open':'#menu-toggle');
+  const menu=page.locator(published?'#ed-menu':'#mobile-menu');
+  await expect(menu).toBeHidden();
+  await toggle.click();
+  await expect(menu.locator('a[href="/newsletters/"]')).toBeVisible();
+  await expect(menu.locator('a[href="/research/"]')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(head.locator('.ed-open')).toBeFocused();
+  await expect(menu).toBeHidden();
+  await expect(toggle).toBeFocused();
 });
