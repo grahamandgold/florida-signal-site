@@ -324,6 +324,8 @@
     }
     state.records = results[4].status === "fulfilled" ? results[4].value.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || String(b.last_seen_at || "").localeCompare(String(a.last_seen_at || "")); }) : [];
     state.featured = results[5].status === "fulfilled" ? results[5].value.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || Number(permitDeclaredValue(b) || 0) - Number(permitDeclaredValue(a) || 0); }) : [];
+    state.researchLoaded = true;
+    state.mappedAvailable = results[4].status === "fulfilled";
     state.applicationDatesAvailable = results[6].status === "fulfilled";
     state.applicationDates = state.applicationDatesAvailable ? results[6].value : [];
     if (state.applicationDatesAvailable && !state.applicationDates.length) {
@@ -393,7 +395,7 @@
     }
 
     if (state.records.length && (el("#signal-list") || el("#lead-list") || el("#graphic-desk"))) await Promise.allSettled([loadNeighborhoods()]);
-    if (el("#graphic-desk")) await Promise.allSettled([loadZipBoundaries()]);
+    if (el("#graphic-desk") && !window.fsResearch) await Promise.allSettled([loadZipBoundaries()]);
     renderSignals();
     renderInfographics();
     renderStormRecords();
@@ -616,9 +618,18 @@
 
   async function loadNeighborhoods() {
     if (state.neighborhoods) return state.neighborhoods;
-    const response = await fetch(NEIGHBORHOODS_URL, { cache: "force-cache" });
-    if (!response.ok) throw new Error("Neighborhood layer unavailable");
-    state.neighborhoods = await response.json();
+    // The reviewed geography keeps map outlines aligned with the area comparisons.
+    for (const source of ["/assets/site-20261129/ftl-neighborhoods.geojson", NEIGHBORHOODS_URL]) {
+      try {
+        const response = await fetch(source, { cache: "force-cache" });
+        const layer = response.ok && await response.json();
+        if (Array.isArray(layer?.features) && layer.features.length) {
+          state.neighborhoods = layer;
+          break;
+        }
+      } catch { /* Try the City if the bundled geography is unavailable. */ }
+    }
+    if (!state.neighborhoods) throw new Error("Neighborhood layer unavailable");
     return state.neighborhoods;
   }
 
@@ -879,6 +890,8 @@
         else layer.remove();
       }
       button.classList.toggle("is-active", turnOn);
+      button.setAttribute("aria-pressed", String(turnOn));
+      if (kind === "neighborhoods") els("[data-lines]").forEach(input => {input.checked=turnOn;});
       if (turnOn && kind === "corridor" && layer && layer.getBounds) state.map.fitBounds(layer.getBounds(), { padding: [22, 22] });
       if (status) status.textContent = turnOn ? CENSUS_LAYERS[kind] ? CENSUS_LAYERS[kind].label + " layer on · official Census geography" : kind === "heat" ? "Heat layer: application density in the current mapped sample" : "Layer on" : "Layer off";
     } catch (error) {
@@ -1229,6 +1242,22 @@
       if (targetArea) map.fitBounds(L.geoJSON(targetArea).getBounds(), { padding: [25, 25], maxZoom: 15 });
     }
     state.map = map;
+    const lines=el("[data-lines]");
+    if (lines) {
+      state.polygonLayer.setStyle({color:"#8ff8ef",weight:1.6,opacity:.94,fillOpacity:.025});
+      const control=el('[data-map-overlay="neighborhoods"]');
+      const apply=()=>{
+        if(lines.checked)state.polygonLayer.addTo(map);
+        else state.polygonLayer.remove();
+        state.overlayVisibility.neighborhoods=lines.checked;
+        if(control){
+          control.classList.toggle('is-active',lines.checked);
+          control.setAttribute('aria-pressed',String(lines.checked));
+        }
+      };
+      lines.addEventListener("change",apply);
+      apply();
+    }
     return map;
   }
 
@@ -2165,9 +2194,9 @@
 
   function renderGraphicDesk() {
     const root = el("#graphic-desk");
-    if (!root) return;
+    if (!root || (window.fsResearch && !state.researchLoaded)) return;
     const payload = state.dashboard && state.dashboard.payload ? state.dashboard.payload : null;
-    if (!payload && !state.records.length) return;
+    if (!payload && !state.records.length && !window.fsResearch) return;
     const stats = payload && payload.stats ? payload.stats : {};
     const ptypes = payload && Array.isArray(payload.ptypes) ? payload.ptypes.slice(0, 6) : [];
     const values = payload && Array.isArray(payload.valdist) ? payload.valdist : [];
@@ -2178,7 +2207,7 @@
     for (let dayIndex = 0; dayIndex < 14; dayIndex += 1) {
       const day = new Date(applicationWindowDate.getFullYear(), applicationWindowDate.getMonth(), applicationWindowDate.getDate() + dayIndex);
       const key = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
-      applicationDays.push({ label: key.slice(5), value: applicationCounts[key] || 0 });
+      applicationDays.push({ date: key, label: key.slice(5), value: applicationCounts[key] || 0 });
     }
     const applicationTotal = applicationDays.reduce(function (sum, day) { return sum + day.value; }, 0);
     const applicationMax = Math.max.apply(null, applicationDays.map(function (day) { return day.value; }).concat([1]));
@@ -2219,7 +2248,7 @@
     const mappedDates = state.records.map(function (record) { return record.applied_date; }).filter(Boolean).sort();
     const featuredDates = state.featured.map(function (record) { return record.applied_date; }).filter(Boolean).sort();
     const meetingDates = state.meetings.map(function (meeting) { return meeting.date; }).filter(Boolean).sort();
-    const applicationWindowStamp = "Window " + spanDate(APPLICATION_WINDOW_START, now.toISOString().slice(0, 10));
+    const applicationWindowStamp = "Window " + spanDate(APPLICATION_WINDOW_START, applicationDays.at(-1).date);
     const mappedStamp = "Newest " + formatNumber(state.records.length) + " mapped · " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]);
     const featuredStamp = formatNumber(state.featured.length) + "-record queue · " + spanDate(featuredDates[0], featuredDates.slice(-1)[0]);
     const cacheStamp = "Snapshot updated " + stampDate(state.dashboard && state.dashboard.updated_at);
@@ -2228,6 +2257,13 @@
     const verifiedCalendarEmpty = state.calendarStatus === "verified-empty";
     const meetingStamp = verifiedCalendarEmpty ? "Official calendar checked" :
       (state.calendarStatus === "partial" ? "Partial calendar · " : "Meetings ") + spanDate(meetingDates[0], meetingDates.slice(-1)[0]);
+
+    if (window.fsResearch) {
+      window.fsResearch({stats,ptypes,values,contractors,applicationDays,applicationWindowStamp,
+        available:state.applicationDatesAvailable,applicationTotal,updated:state.dashboard?.updated_at,
+        mappedStamp:state.mappedAvailable?mappedStamp:"Map source unavailable",nextMeeting,meetingStamp,verifiedCalendarEmpty,emptyMessage:NO_WATCHED_MEETINGS});
+      return;
+    }
 
     function bars(items, colorClass) {
       const maximum = Math.max.apply(null, items.map(function (item) { return Number(item.value || item.n || 0); }).concat([1]));
@@ -2895,7 +2931,7 @@
 
   function initCrossPagePromo() {
     const page = document.body.getAttribute("data-page") || "home";
-    if (page === "home" || el(".cross-page-promo")) return;
+    if (page === "home" || document.body.hasAttribute("data-inside") || el(".cross-page-promo")) return;
     const promos = {
       neighborhoods: { image: "/social/graphic-desk/place-lens.png", alt: "Florida Signal neighborhood and ZIP intelligence diagram", kicker: "From the field to the pattern", title: "See what the mapped filings add up to.", copy: "Live diagrams turn block-level records into neighborhood momentum.", label: "Open the Data Room", url: PUBLIC_ROUTES.graphics + "#place-lens", target: ".live-map-stage" },
       meetings: { image: "/assets/photos/fort-lauderdale-barrier-island-skyline-adobe-257427799.jpg", alt: "Fort Lauderdale skyline and waterways", kicker: "From agenda to address", title: "Take the meeting into the field.", copy: "Open cited properties, nearby filings and neighborhood context on the live map.", label: "Open the live map", url: PUBLIC_ROUTES.neighborhoods + "#full-map", target: ".meeting-board" },
@@ -3456,6 +3492,7 @@
     initHeroSequence();
     initDataFlipper();
     (function applyDiagramOfDay() {
+      if (document.body.hasAttribute("data-inside")) return;
       var picks = [
         { slug: "place-lens", title: "Neighborhood + ZIP Place Lens", img: "place-lens" },
         { slug: "application-pulse", title: "Application Pulse \u00b7 14-day window", img: "application-pulse" },

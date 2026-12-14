@@ -1,0 +1,131 @@
+<div class="ra">
+<header class="ra-top">
+  <h1>Research</h1>
+  <nav aria-label="Explore research"><a href="#neighborhoods">Neighborhoods</a><a href="#parcel">Property lookup</a><a href="#today">Filing trends</a><a href="#data-room-live-map">Permit heat</a></nav>
+</header>
+<div class="ra-views" hidden>
+  <label for="ra-view">View for</label>
+  <select id="ra-view">
+    <option value="all">Everyone</option>
+    <option value="agents">Residential agents</option>
+    <option value="developers">Developers</option>
+    <option value="brokers">Commercial brokers</option>
+    <option value="contractors">Contractors</option>
+    <option value="design">Architects &amp; engineers</option>
+    <option value="land-use">Land-use attorneys</option>
+  </select>
+  <div role="group" aria-label="Research by profession" id="ra-professions"></div>
+  <a id="ra-copy" href="/research/" aria-live="polite">Copy view link</a>
+</div>
+<section class="ra-atlas" id="neighborhoods" aria-labelledby="ra-question">
+  <div class="ra-start">
+    <p class="ra-tag">Fort Lauderdale &nbsp; / &nbsp; <span id="ra-dates">Sept. 14 – Dec. 8, 2026</span></p>
+    <h2 id="ra-question" aria-live="polite">Where are homes changing hands?</h2>
+    <div class="ra-controls">
+      <label><span class="ra-caption">Map layer</span><select id="ra-layer"></select></label>
+      <div role="group" aria-label="Compare neighborhoods" class="ra-toggle"><button type="button" id="ra-volume" aria-pressed="true">Count</button><button type="button" id="ra-share" aria-pressed="false">Share</button></div>
+    </div>
+    <p id="ra-unit">Single-family parcels with a verified deed of $100,000 or more.</p>
+  </div>
+  <figure class="ra-figure">
+    <div id="ra-map"><p class="ra-wait">Loading neighborhood boundaries…</p></div>
+    <figcaption><div id="ra-key"></div><label class="fs-lines"><input type="checkbox" checked id="ra-lines"> Neighborhood lines</label><a href="#methodology">Map sources ↓</a></figcaption>
+  </figure>
+  <div class="ra-rank">
+    <div id="ra-compare" hidden></div>
+    <div id="ra-top-five">
+    <div class="ra-caption"><span>Highest five</span><span id="ra-col">Parcels</span></div>
+    <div id="ra-ranking"></div></div>
+    <label class="ra-choice">Explore a neighborhood<select id="ra-hood"></select></label>
+    <p id="ra-reading" aria-live="polite"></p>
+  </div>
+</section>
+<details class="ra-details" id="ra-table"><summary>Compare all 86 neighborhood areas</summary><div id="ra-rows"></div></details>
+<section id="parcel" aria-labelledby="ra-property">
+  <div class="ra-title"><div><p class="ra-tag">Broward County &nbsp; / &nbsp; Property records</p><h2 id="ra-property">What’s around this address?</h2></div>
+  <form id="ra-search" role="search" aria-label="Look up a Broward parcel">
+   <input type="search" maxlength="72" required aria-label="Street address or 12-character folio" placeholder="Street address or folio">
+   <button>Find property</button>
+  </form></div>
+  <div id="ra-hits" aria-live="polite"></div>
+  <div class="ra-view">
+    <div class="ra-photo">
+      <div id="ra-aerial" aria-label="Broward County parcel map" role="region"></div>
+      <div id="ra-bases" class="ra-toggle" role="group" aria-label="Property view">
+         <button type="button" aria-pressed="true" data-base="air">2025 aerial</button><button type="button" data-base="roads" aria-pressed="false">Streets</button>
+      </div>
+    </div>
+    <div class="ra-info">
+      <div class="ra-fit"><label class="fs-lines"><input type="checkbox" checked id="ra-parcel-lines"> Neighborhood lines <small>Fort Lauderdale</small></label><button type="button" id="ra-fit">Zoom out</button></div>
+      <p id="ra-status" class="ra-tag" role="status">Looking up the example parcel…</p>
+      <h3 id="ra-place">1769 SW 29 Ave</h3>
+      <p id="ra-folio"></p>
+      <p id="ra-related"><a href="/news/fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3/">Read how one plan linked both lots →</a></p>
+      <div class="ra-visit"><a id="ra-street" target="_blank" rel="noopener noreferrer">Street View ↗</a><a id="ra-appraiser" target="_blank" rel="noopener noreferrer">County record ↗</a></div>
+      <label class="ra-choice">Nearby records<select id="ra-radius"><option value=".25">¼ mile</option><option value=".5" selected>½ mile</option><option value="1">1 mile</option></select></label>
+      <div id="ra-nearby" aria-live="polite"></div>
+      <p class="ra-fine">Distances from the map center of the selected parcel. Selected filings only, with different dates by source. <a href="/#broward-map">See coverage</a></p>
+    </div>
+  </div>
+  <p class="ra-credit"><a href="https://tiles.arcgis.com/tiles/JMAJrTsHNLrSsWf5/arcgis/rest/services/2025_Aerials/MapServer">2025 Broward County aerials</a> · <a href="https://services.arcgis.com/JMAJrTsHNLrSsWf5/arcgis/rest/services/PARCEL_POLY_BCPA_TAXROLL/FeatureServer/0">County parcel outlines</a> are approximate. Street View opens nearby imagery from Google when available.</p>
+</section>
+<section id="places">
+  <div class="ra-title"><div><p class="ra-tag">From the records &nbsp; / &nbsp; Dec. 12, 2026</p><h2>Three patterns to explore</h2></div></div>
+  <div class="ra-notes">
+    <article><p class="ra-tag">Flagler Village</p><h3>Which vacant parcels drew plans?</h3>
+      <div class="ra-blocks" aria-hidden="true"></div>
+      <p>Two of seven parcels linked to planning requests over 180 days were among the 77 classified as vacant commercial land in July.</p>
+      <button data-pick="plans" data-place="Flagler Village">Explore planning requests ↑</button>
+    </article>
+    <article><p class="ra-tag">Fort Lauderdale</p><h3>How often did filings mention impact?</h3>
+      <div class="ra-stack"><span>370 window &amp; door applications</span><span>308 with a description</span><span>224 mention impact</span></div>
+      <p>The 224 applications cover 190 addresses. The wording alone can’t establish what was installed.</p>
+      <button data-pick="impact" data-place="Poinsettia Heights">Map impact mentions ↑</button>
+    </article>
+    <article><p class="ra-tag">Victoria Park</p><h3>Just two addresses appear in both groups</h3>
+      <div class="ra-compare"><span>New construction <b>11</b></span><span>Demolition <b>9</b></span><span>Both filings <b>2</b></span></div>
+      <p>Of 11 addresses with a new construction application, two also had a demolition application in the same 90 days. The filings could cover different work.</p>
+      <button data-pick="paired" data-place="Victoria Park">Map both filings ↑</button>
+    </article>
+  </div>
+</section>
+<section id="ra-sequence" aria-labelledby="ra-which">
+  <div class="ra-title"><div><p class="ra-tag">Victoria Park &nbsp; / &nbsp; Sept. 14 – Dec. 12, 2026</p>
+  <h2 id="ra-which">Which application came first?</h2></div></div>
+  <div class="ra-story">
+    <div>
+      <p>Two Victoria Park addresses had both kinds of applications. At one, the demolition filing came two days before the new construction filing. At the other, the order reversed.</p>
+      <p class="ra-credit">Based on Fort Lauderdale filing dates in Florida Signal’s permit index. A shared address doesn’t establish that the work was related or approved.</p>
+    </div>
+    <div class="ra-sequences">
+      <div class="ra-track">
+        <h3>Demolition filed first <span>2 days apart</span></h3>
+        <div class="ra-axis" aria-hidden="true" style="--start:39.326%;--end:41.573%"></div>
+        <div class="ra-events">
+          <p>Oct. 19 · Demolition<code>BLD-GEN-26100390</code></p>
+          <p>Oct. 21 · New build<code>BLD-GEN-26100430</code></p>
+        </div>
+      </div>
+      <div class="ra-track">
+        <h3>New build filed first <span>55 days apart</span></h3>
+        <div class="ra-axis reverse" aria-hidden="true" style="--start:16.854%;--end:78.652%"></div>
+        <div class="ra-events">
+          <p>Sept. 29 · New build<code>BLD-GEN-26090527</code></p>
+          <p>Nov. 23 · Demolition<code>BLD-GEN-26110508</code></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="graphic-desk"><p role="status">Checking current records…</p></div>
+<div id="ra-live"></div>
+<section id="methodology">
+  <h2>What the map counts</h2>
+  <details class="ra-details"><summary>Locations, dates and coverage</summary>
+   <p>The neighborhood map is a Dec. 13, 2026 analysis. Neighborhood lines cover Fort Lauderdale only. Points fall within <a href="https://gis.fortlauderdale.gov/arcgis/rest/services/GeneralPurpose/gisdata/MapServer/61">Fort Lauderdale association boundaries</a>. Some areas overlap or leave gaps. A blank area has no comparison. Zero means no matches in the records reviewed. City totals may include addresses outside the mapped areas.</p>
+   <p>Single-family transfers count unique parcels with verified, directly linked Broward deeds of at least $100,000 recorded Sept. 14–Dec. 8. Parcel types come from the July 19 property snapshot. Vacant classifications say nothing about availability or development rights.</p>
+   <p>“Both filings” matches a demolition application and a new construction application at the same standardized address within the window. A match doesn’t establish sequence or approval. Construction layers count distinct standardized addresses with relevant applications filed Sept. 14–Dec. 12. Share compares each type with the addresses that had any of these filings in the same area. The types are new construction, demolition, alteration, additions, pools, marine work, windows and doors, re-roofing, shutters and generators. One application may cover several units. Impact mentions use descriptions in the detailed city record. Missing descriptions can undercount these filings. Planning counts unique parcels matched by folio to preliminary requests from June 16 through Dec. 12, with records through Dec. 11.</p>
+   <p>Filing dates indicate proposals. Check decisions and work status in the original file. <a href="/fort-lauderdale/method/">Sources &amp; method</a> · <a href="https://aca-prod.accela.com/FTL/Default.aspx">City records</a> · <a href="https://www.broward.org/RecordsTaxesTreasury/Records/Pages/PublicRecordsSearch.aspx">County records</a> · <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">Census TIGER/Line basemap</a>.</p>
+  </details>
+</section>
+</div>

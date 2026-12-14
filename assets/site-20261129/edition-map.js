@@ -11,6 +11,13 @@
   const towns = JSON.parse(atlas.querySelector('#fs-town').dataset.anchors);
   function labelTowns(map, doc) {
     const box = map.getContainer();
+    const source=doc.querySelector('[data-lines]');
+    const toggle=atlas.querySelector('[data-frame-lines]');
+    if(source && toggle){
+      toggle.disabled=false;
+      toggle.checked=source.checked;
+      toggle.onchange=()=>{if(toggle.checked!==source.checked)source.click()};
+    }
     const chooser = atlas.querySelector('#fs-town');
     // Keep controls off the data. Preserve the native controls until the toolbar is ready.
     const bar=atlas.querySelector('.ed-map-tools');

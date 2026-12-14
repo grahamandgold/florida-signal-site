@@ -5,7 +5,7 @@ test.beforeEach(async({page})=>{
 test('promotes actual source totals and dated graphics on the Research page',async({page})=>{
   await page.route('**/rest/v1/dashboard_cache?**',r=>r.fulfill({json:[{updated_at:'2026-11-30T03:00:00Z',payload:{stats:{permits_total:158205,broward_docs:387309,p_parcel:123815,broward_fresh:'2026-11-20'},ptypes:[{t:'Structural Permit',n:11405}],valdist:[{b:'$500k–1M',n:25779}]}}]}));
   const healthRequests=[];page.on('request',r=>{if(r.url().includes('/api/data-health'))healthRequests.push(r.url());});
-  await page.route('**/rest/v1/permits?**',r=>{const q=new URL(r.request().url()).searchParams;const date=(q.get('and')||'').match(/gte\.(\d{4}-\d{2}-\d{2})/);return r.fulfill({json:date?[{applied_date:date[1]},{applied_date:date[1]}]:[]});});
+  await page.route('**/rest/v1/permits?**',r=>{const q=new URL(r.request().url()).searchParams;const date=(q.get('and')||q.get('applied_date')||'').match(/gte\.(\d{4}-\d{2}-\d{2})/);return r.fulfill({json:date?[{applied_date:date[1]},{applied_date:date[1]}]:[]});});
   await page.goto('/research/');
   await expect(page.locator('[data-record-total]')).toHaveText('545,514');
   await expect(page.locator('[data-feed-count],[data-source-feeds],.source-health')).toHaveCount(0);
