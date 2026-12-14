@@ -469,3 +469,41 @@ test.describe('record controls on a phone', () => {
     await expect(marker).toBeFocused();
   });
 });
+
+for (const timing of ['before', 'after']) {
+test(`Escape returns to the same record when its initial marker is replaced ${timing} Escape`, async ({page}) => {
+  await mockMapSources(page);
+  await page.setViewportSize({width:390,height:844});
+  let release,pending=false;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('**/rest/v1/permits?**',async route=>{
+    if(new URL(route.request().url()).searchParams.get('limit')!=='600')return route.fallback();
+    pending=true;
+    await gate;
+    return route.fallback();
+  });
+  const frame=page.frameLocator('#fs-record-map'),map=frame.locator('#full-map');
+  const marker=map.locator('.fs-record-marker'),card=map.locator('.leaflet-popup-content');
+  try {
+    await page.goto('/');
+    await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
+    await expect.poll(()=>pending).toBe(true);
+    await expect(marker).toHaveCount(1);
+    await marker.evaluate(el=>el.dataset.initialMarker='yes');
+    await marker.press('Enter');
+    await expect(card).toBeFocused();
+    if (timing === 'after') {
+      await page.keyboard.press('Escape');
+      await expect(marker).toBeFocused();
+    }
+  } finally { release(); }
+  await expect(map.locator('[data-initial-marker]')).toHaveCount(0);
+  await expect(marker).toBeVisible();
+  if (timing === 'before') {
+    await expect(card).toBeFocused();
+    await page.keyboard.press('Escape');
+  }
+  await expect(card).toBeHidden();
+  await expect(marker).toBeFocused();
+});
+}

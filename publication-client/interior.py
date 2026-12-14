@@ -39,6 +39,7 @@ PAGES = {
     "newsletters/condo-watch/": "condo",
     "newsletters/development-watch/": "development",
     "search/": "search",
+    "nearby/": "nearby",
     "research/": "research",
     "meetings/": "calendar",
     "404.html": "missing",
@@ -202,10 +203,12 @@ def magazine(doc, page):
             item.insert(0, node(f'<div class="in-date" aria-hidden="true">{day:%b}<b>{day.day}</b></div>'))
     if page == "search":
         doc.select_one("h1").string = "Search the records"
+        doc.select_one(".page-intro").append(node('<a class="text-link" href="/nearby/">Explore nearby deeds, plans and more →</a>'))
         doc.select_one(".page-intro .eyebrow").string = "Fort Lauderdale"
     if page == "map":
         dlink = doc.select_one(".map-frame ~ a.text-link")
         dlink.string = "Open the full field map ↗"
+        dlink.insert_after(node('<a class="text-link in-nearby" href="/nearby/">What’s nearby? →</a>'))
         doc.select_one("#live-map")["src"] = doc.select_one("#live-map")["src"].partition("#")[0]
         doc.select_one("h1").string = "Records map"
     if page == "news":
@@ -315,6 +318,23 @@ def prepare(out, feed, archive, shell, coverage):
                 hero.append(photo(WATER if page == "property" else SKY, priority=True))
         else:
             page = PAGES[rel]
+        if page == "nearby":
+            d.select_one(".ed-sub").replace_with(node('<a class="ed-sub" href="/newsletters/">Get the Lede</a>'))
+            # Regenerate from signed public rows. A withdrawal or revision removes
+            # the previous link. No inference from a street, name or distance.
+            links = d.select_one("#nb-reporting")
+            for article in feed["articles"]:
+                for entity in article.get("entities") or []:
+                    if entity.get("type") != "record":
+                        continue
+                    kind = entity.get("record_kind")
+                    if kind not in ("planning_request", "recorded_document", "permit", "permit_application"):
+                        continue
+                    ref = d.new_tag("a", href=article["canonical_path"])
+                    ref["data-kind"] = kind
+                    ref["data-record"] = entity["label"]
+                    ref.string = article.get("display_headline") or article["headline"]
+                    links.append(ref)
         if page == "news":
             news(d, pics)
         if page == "desk":
@@ -330,6 +350,7 @@ def prepare(out, feed, archive, shell, coverage):
             if mobile:
                 d.select_one(".hero").insert_after(mobile.extract())
         if page == "field":
+            d.select_one(".live-map-stage__head").append(node('<a class="text-link in-nearby" href="/nearby/">What’s nearby? →</a>'))
             d.select_one(
                 ".live-map-stage__head p:not(.eyebrow)"
             ).string = "Explore records by neighborhood, ZIP code or district."

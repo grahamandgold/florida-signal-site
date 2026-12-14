@@ -35,6 +35,8 @@ PAGES = [
      "Follow Broward condominium repairs, restoration work and reserve studies with the public records behind each building."),
     ("newsletters/development-watch", "Newsletters", "Development Watch", "cranes",
      "Follow proposed developments, land purchases and planning filings in Broward County. See what the records show and what to check next."),
+    ("nearby", "Broward County", "What’s nearby?", "atlas",
+     "Explore nearby Broward deeds, easements and FAA cases, plus Fort Lauderdale plans and permit filings. Distances are calculated on your device."),
     ("search", "Fort Lauderdale", "Find an address", "water",
      "Look up Fort Lauderdale permit applications by address and check the underlying city records."),
     ("fort-lauderdale", "City research", "Fort Lauderdale development", "skyline", None),

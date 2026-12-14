@@ -61,3 +61,8 @@ test('meetings and research retain useful page names without query strings',()=>
     assert.equal(info.page_location,'https://thefloridasignal.com'+path);
   }
 });
+
+test('Nearby opts out before storage, consent or network access',()=>{
+  assert.equal(A.install({location:{pathname:'/nearby/'}}),null);
+  assert.equal(A.install({document:{currentScript:{hasAttribute:k=>k==='data-local-only'}}}),null);
+});

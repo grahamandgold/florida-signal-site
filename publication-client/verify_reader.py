@@ -19,6 +19,18 @@ def verify(root):
    **{k:article.get('data-'+k.replace('_','-')) for k in ('article_id','revision_id','content_hash','public_context_hash')},
    'headline':article.h1.get_text(),'real_article_body':bool(article.select('p:not(.meta):not(.eyebrow):not(.dek)'))}
   if not validate_live_article(a,observation):raise ValueError('Rendered article binding failed')
+ # The shortcuts are generated after the static Pages build. Verify the final
+ # artifact too, including the local-only path and signed article destinations.
+ nearby=BeautifulSoup((root/'nearby/index.html').read_text(),'html.parser')
+ if not nearby.select_one('script[data-local-only]') or not nearby.select_one('meta[name=referrer][content=no-referrer]'):
+  raise ValueError('Nearby privacy controls missing')
+ approved={a['canonical_path'] for a in data['articles']}
+ if any(a.get('href') not in approved for a in nearby.select('#nb-reporting a')):
+  raise ValueError('Unexpected article in Nearby')
+ for page,selector in [('','.ed-tasks'),('research','.ra-top'),('search','main'),('map','main'),('fort-lauderdale/neighborhoods','main')]:
+  doc=BeautifulSoup((root/page/'index.html').read_text(),'html.parser')
+  if not all(doc.select_one(part+' a[href="/nearby/"]') for part in [selector,'.ed-pages','#ed-menu']):
+   raise ValueError('Missing Nearby navigation on /'+page)
  for folder in ['members','member-ops','member-tests','publication-client','supabase','cms','ops','tests']:
   if (root/folder).exists():raise ValueError('Private/source material in reader artifact')
  print('Verified',len(ids),'approved reader articles, canonical identities and source exclusions')

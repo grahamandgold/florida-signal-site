@@ -38,6 +38,8 @@
     return {name:safe.event,properties};
   }
   function install(w){
+    // The optional location tool does not initialize tracking, even after consent elsewhere.
+    if(w.document?.currentScript?.hasAttribute?.('data-local-only') || /^\/nearby(?:\/|$)/.test(w.location?.pathname||''))return null;
     const d=w.document;
     if(w.self!==w.top)return Object.freeze({isAllowed:()=>false});
     let choice=null,started=false,openedFromSettings=false;
