@@ -1559,9 +1559,10 @@
     if (!state.map || !window.FloridaSignalV1) return;
     const V = window.FloridaSignalV1;
     let focusedPin;
-    if (document.activeElement?.classList.contains("fs-record-marker")) {
+    const activeElement = window.document?.activeElement;
+    if (activeElement?.classList.contains("fs-record-marker")) {
       state.map.eachLayer(marker => {
-        if (marker.signalId && marker.getElement() === document.activeElement) focusedPin = marker;
+        if (marker.signalId && marker.getElement() === activeElement) focusedPin = marker;
       });
     }
     if (signalState.layer) { state.map.removeLayer(signalState.layer); signalState.layer = null; }
