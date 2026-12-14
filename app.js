@@ -3374,7 +3374,8 @@
     drawer.hidden = true;
     drawer.setAttribute("aria-label", "Florida Signal Field Brief builder");
     drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close Field Brief"></button><div class="field-brief-drawer__panel"><header><div><p>Florida Signal · field intelligence</p><h2>Build your report.</h2><span>Collect permits, meetings, maps and diagrams. Every item keeps its source link and place tags.</span></div><button type="button" data-field-brief-close aria-label="Close Field Brief">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p data-field-brief-status aria-live="polite"></p></footer></div>';
-    document.body.appendChild(launcher);
+    // On Research the brief lives in the header, clear of chart labels and controls.
+    (el('body[data-inside=research] .ra-top') || document.body).appendChild(launcher);
     document.body.appendChild(drawer);
 
     const list = el("[data-field-brief-list]", drawer);

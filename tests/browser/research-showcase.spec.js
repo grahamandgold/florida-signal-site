@@ -28,3 +28,40 @@ test('unavailable sources remain unavailable rather than fabricated zero activit
   await expect(page.locator('[data-application-chart]')).toContainText('check the source');
   await expect(page.locator('[data-application-chart]')).toHaveAttribute('aria-label','Application data unavailable');
 });
+
+test('value ranges, filing types and contractor totals have distinct accessible layouts',async({page})=>{
+  test.skip(!process.env.SITE_BASE_URL, "Requires the signed reader build.");
+  await page.route('**/rest/v1/dashboard_cache?**',r=>r.fulfill({json:[{
+    updated_at:'2026-12-13T12:00:00Z',payload:{
+      valdist:[{b:'<$250k',n:10},{b:'$250–500k',n:30}],
+      ptypes:[{t:'Long filing type with a second line (document submittal)',n:240},{t:'Revision',n:75}],
+      contractors:[{c:'Contractor A',n:20},{c:'Contractor B',n:7}]
+    }
+  }]}));
+  await page.route('**/rest/v1/permits?**',r=>r.fulfill({json:[]}));
+  await page.goto('/research/?view=developers#today');
+  const ranges=page.getByRole('group',{name:'Property value ranges'});
+  await expect(ranges.locator('[aria-pressed="true"]')).toContainText('$250–$500K');
+  await expect(page.locator('.ra-wheel b')).toHaveText('75.0%');
+  const lower=ranges.getByRole('button',{name:/250K, 10 records/});
+  await lower.focus();
+  await page.keyboard.press('Enter');
+  await expect(lower).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.ra-wheel b')).toHaveText('25.0%');
+  await expect(page.locator('.ra-selected-count')).toHaveText('10');
+  await expect(page.locator('.ra-types li')).toHaveCount(2);
+  await expect(page.locator('#operator-board').getByRole('cell',{name:'20'})).toBeVisible();
+  await expect(page.locator('.ra-top [data-field-brief-open]')).toBeVisible();
+  for (const width of [320,390,909,1440]){
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(async()=>{
+      await document.fonts.ready;
+      const lines=[...document.querySelectorAll('.ra-types li i')].map(el=>el.getBoundingClientRect());
+      return document.documentElement.scrollWidth<=innerWidth &&
+        getComputedStyle(document.querySelector('.field-brief-launcher')).position!=='fixed' &&
+        lines.every(line=>line.x===lines[0].x && line.width===lines[0].width);
+    })).toBe(true);
+  }
+  await page.locator('.ra-top [data-field-brief-open]').click();
+  await expect(page.locator('.field-brief-drawer')).toBeVisible();
+});

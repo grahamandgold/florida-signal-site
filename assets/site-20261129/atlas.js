@@ -256,17 +256,88 @@
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const date=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'date unavailable';
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-  const bars=(items,key)=>{
-    const rows=items.filter(r=>r&&r[key]&&Number.isFinite(r.n)&&r.n>=0).slice(0,6);
-    const max=Math.max(1,...rows.map(r=>r.n));
-    return rows.map(r=>`<div class="ra-bar"><span>${esc(r[key])}</span><b>${fmt(r.n)}</b><i style="width:${r.n*100/max}%"></i></div>`).join('')||'<p>Breakdown unavailable.</p>';
-  };
+  const missing='<p class="ra-unavailable">Breakdown unavailable.</p>';
+  const counts=(items,key)=>items.filter(r=>r&&typeof r[key]==='string'&&r[key].trim()&&Number.isSafeInteger(r.n)&&r.n>=0);
+  const ranked=(items,key)=>counts(items,key).sort((a,b)=>b.n-a.n).slice(0,6);
+  function filingTypes(items){
+    const rows=ranked(items,'t');
+    if(!rows.length)return missing;
+    const max=Math.max(1,rows[0].n);
+    return `<ol class="ra-types" role="list">${rows.map(r=>`<li>
+      <span>${esc(r.t)}</span><b>${fmt(r.n)}</b>
+      <i aria-hidden="true" style="--amount:${100*r.n/max}%"></i>
+    </li>`).join('')}</ol>`;
+  }
+  function companies(items){
+    const rows=ranked(items,'c');
+    if(!rows.length)return missing;
+    return `<table class="ra-companies"><thead><tr><th scope="col">Contractor</th><th scope="col">Filings</th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr><th scope="row"><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${esc(r.c)}</th><td>${fmt(r.n)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const displayBand=b=>b.replace(/k/g,'K').replace(/–(?=\d)/,'–$');
+  let chosenBand;
+  function valueChart(items){
+    // The denominator is the displayed distribution. A bad row invalidates its shares.
+    const rows=counts(items,'b');
+    const total=rows.reduce((acc,r)=>acc+r.n,0);
+    if(!total||!Number.isSafeInteger(total)||rows.length!==items.length||new Set(rows.map(r=>r.b)).size!==rows.length){
+      return '<h3>Property values</h3>'+missing;
+    }
+    const colors=['#2a536e','#3a85b6','#087b72','#b96433','#87547c','#5364ab'];
+    const previous=rows.findIndex(r=>r.b===chosenBand);
+    const largest=rows.reduce((best,r,i)=>r.n>rows[best].n?i:best,0);
+    const selected=previous<0?largest:previous;
+    let start=0;
+    const segments=rows.map((r,i)=>{
+      const size=r.n*100/total;
+      const segment=`<circle data-slice="${i}" cx="110" cy="110" r="87" pathLength="100" fill="none"
+        stroke="${colors[i%colors.length]}" stroke-dasharray="${size-(rows.length===1?0:Math.min(size/10,0.48))} 100" stroke-dashoffset="-${start}"
+        stroke-width="${i===selected?36:23}"/>`;
+      start+=size;
+      return r.n?segment:'';
+    }).join('');
+    const pct=r=>(r.n*100/total).toFixed(1)+'%';
+    return `<div class="ra-values">
+      <div class="ra-value-intro"><p class="ra-tag">Fort Lauderdale · Full index</p>
+        <h3>Property values behind the filings</h3>
+        <p><strong class="ra-selected-count">${fmt(rows[selected].n)}</strong> of ${fmt(total)} records fall in this range. A property can appear more than once.</p>
+        <p class="ra-hint">Select a range to see its share.</p>
+      </div>
+      <div class="ra-wheel" aria-hidden="true">
+        <svg viewBox="0 0 220 220" focusable="false"><g transform="rotate(-90 110 110)">${segments}</g></svg>
+        <div><b>${pct(rows[selected])}</b><span>${esc(displayBand(rows[selected].b))}</span></div>
+      </div>
+      <div class="ra-bands" role="group" aria-label="Property value ranges">
+        <div aria-hidden="true"><span>Property value</span><span>Records</span></div>
+        ${rows.map((r,i)=>`<button type="button" aria-pressed="${selected===i}" data-band="${i}" data-share="${pct(r)}" aria-label="${esc(displayBand(r.b))}, ${fmt(r.n)} records, ${pct(r)}">
+          <i aria-hidden="true" style="background:${colors[i%colors.length]}"></i>
+          <span>${esc(displayBand(r.b))}</span><b>${fmt(r.n)}</b>
+        </button>`).join('')}
+      </div></div>`;
+  }
+  function wireValues(root,values){
+    const buttons=root.querySelectorAll('[data-band]');
+    const wheel=root.querySelector('.ra-wheel');
+    if(!wheel)return;
+    wheel.onclick=event=>{
+      const slice=event.target.closest('[data-slice]');
+      if(slice)buttons[Number(slice.dataset.slice)].click();
+    };
+    buttons.forEach((button,i)=>button.onclick=()=>{
+      chosenBand=values[i].b;
+      root.querySelector('.ra-selected-count').textContent=fmt(values[i].n);
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(button===b)));
+      root.querySelectorAll('[data-slice]').forEach(el=>el.setAttribute('stroke-width',Number(el.dataset.slice)===i?36:23));
+      wheel.querySelector('b').textContent=button.dataset.share;
+      wheel.querySelector('span').textContent=displayBand(chosenBand);
+    });
+  }
   let initial=true;
   window.fsResearch=({stats:s,ptypes,values,contractors,applicationDays:days,applicationWindowStamp,available,applicationTotal,updated,mappedStamp,nextMeeting,meetingStamp,verifiedCalendarEmpty,emptyMessage})=>{
     const root=document.querySelector('#graphic-desk');
     const peak=Math.max(1,...days.map(x=>x.value));
     const active=days.filter(x=>x.value>0).sort((a,b)=>b.value-a.value)[0];
-    const chart=available?days.map(x=>`<div class="research-day" style="--n:${x.value*100/peak}%" title="${esc(x.label)} · ${fmt(x.value)} applications"><b>${fmt(x.value)}</b><i style="height:${x.value*100/peak}%"></i><span>${esc(x.label.replace('-','/'))}</span></div>`).join(''):'We couldn’t check the source. Please try again later.';
+    const chart=available?days.map(x=>`<div class="research-day${x===active?' ra-peak':''}" style="--n:${x.value*100/peak}%" title="${esc(x.label)} · ${fmt(x.value)} applications"><b>${fmt(x.value)}</b><i style="height:${x.value*100/peak}%"></i><span>${esc(x.label.replace('-','/'))}</span></div>`).join(''):'We couldn’t check the source. Please try again later.';
     const count=available?fmt(applicationTotal):'Unavailable';
     const coverage=s.permits_total>0&&Number.isSafeInteger(s.p_parcel)&&s.p_parcel>=0&&s.p_parcel<=s.permits_total?Math.round(100*s.p_parcel/s.permits_total)+'%':'—';
     const sum=Number.isSafeInteger(s.permits_total)&&Number.isSafeInteger(s.broward_docs)?s.permits_total+s.broward_docs:null;
@@ -275,15 +346,20 @@
       <h3>${available?`<span id="data-room-application-count" data-application-total>${count}</span> <span data-application-unit>permit applications</span>`:'Application count unavailable'}</h3>
       ${available?active?`<p>${fmt(active.value)} applications on ${esc(active.label.replace('-','/'))}, the busiest date in this window.</p>`:'<p>No applications returned in this window. Check coverage before drawing conclusions.</p>':'<p><span data-application-unit>Source check needed</span> · <span id="data-room-application-count">Unavailable</span></p>'}
       <div class="graphic-pulse ra-pulse" data-application-chart role="group" aria-label="${available?'Applications by filing date, month and day':'Application data unavailable'}">${chart}</div></article>
-    <div id="property" class="ra-charts">
-      <article id="trades-pulse"><h3>Most frequent filings</h3>${bars(ptypes,'t')}</article>
-      <article id="value-universe"><h3>Property value bands</h3>${bars(values,'b')}</article>
-      <article id="operator-board"><h3>Contractor filings</h3>${bars(contractors,'c')}</article>
-    </div>
+    <section id="property" aria-label="Full permit index">
+      <article id="value-universe">${valueChart(values)}</article>
+      <div class="ra-charts">
+        <article id="trades-pulse"><h3>Most frequent filings</h3>
+          <p>One project can generate several filings, including plan revisions.</p>${filingTypes(ptypes)}</article>
+        <article id="operator-board"><h3>Contractors on file</h3>
+          <p>These names appear most often in the permit index.</p>${companies(contractors)}</article>
+      </div>
+    </section>
     <p class="ra-credit" data-snapshot-date>${updated?'Full index · snapshot updated '+date(updated):'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> records across city permits and county instruments. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels. <span data-recording-date>County recordings through ${date(s.broward_fresh)}</span>.</p>
     <div id="watch"><article id="meetings-watch"><div class="graphic-card__brand"><time>${esc(meetingStamp)}</time></div>
       <h3 class="graphic-card__dek">${esc(nextMeeting?nextMeeting.title:verifiedCalendarEmpty?emptyMessage:'Official calendar data is unavailable.')}</h3>
       <a href="/fort-lauderdale/meetings/">Check agendas &amp; hearings →</a></article></div>`;
+    wireValues(root,values);
     const stamp=document.querySelector('#data-room-map-window');
     if(stamp)stamp.textContent=mappedStamp;
     if(initial){
