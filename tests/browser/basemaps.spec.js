@@ -415,6 +415,15 @@ for (const stage of ['initial load','zoom refresh']) {
       await card.evaluate(el => el.dataset.opened = 'original');
     } finally { release(); }
     await expect(map.locator('.fs-record-marker')).toHaveCount(0);
+    const lines=page.locator('[data-frame-lines]');
+    if (await lines.count()) {
+      const name=card.locator('.fs-area-name');
+      await expect(name).toHaveText('Flagler Village · Fort Lauderdale');
+      await lines.uncheck();
+      await expect(name).toHaveCount(0);
+      await lines.check();
+      await expect(name).toBeVisible();
+    }
     await expect(card).toHaveAttribute('data-opened','original');
     await expect(card).toBeVisible();
     await expect(selected).toHaveCount(1);

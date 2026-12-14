@@ -1,0 +1,41 @@
+/* Distinguish the City's association areas from white-on-navy town names. */
+.leaflet-container .fs-area-labels {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:450;
+  overflow:hidden;
+}
+.leaflet-container .fs-area-labels span {
+  position:absolute;
+  background:#ffe6a8;
+  color:#091c2c;
+  padding:3px 6px;
+  white-space:nowrap;
+  font:650 13px/1.22 Archivo, sans-serif;
+  letter-spacing:normal;
+  border-radius:3px;
+  box-shadow:0 0 0 1px #102337, 0 2px 3px #05142544;
+}
+.leaflet-container .fs-area-labels span::before {
+  content:"";
+  position:absolute;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  left:calc(var(--pin-x) - 3px);
+  top:calc(var(--pin-y) - 3px);
+  background:#ffe6a8;
+  box-shadow:0 0 0 1.5px #071b30;
+}
+.leaflet-container .fs-pin-card .fs-area-name {
+  font:650 14px/1.35 Archivo, sans-serif;
+  margin-bottom:6px;
+  padding-bottom:4px;
+  border-bottom:1px solid currentColor;
+}
+.leaflet-container .fs-area-labels span.compact {
+  width:min-content;
+  white-space:normal;
+  text-align:center;
+}

@@ -115,10 +115,20 @@ test('property and heat maps can hide city lines without hiding lot outlines', a
   await lot.scrollIntoViewIfNeeded();
   await expect(page.locator('#ra-place')).toContainText('1769 & 1841');
   await expect(lot.locator('path.ra-outline')).toHaveCount(86);
+  const names=lot.locator('.fs-area-labels span');
+  await expect(names).toHaveText(['Chula Vista Isles']);
+  await expect(page.locator('#ra-status')).toContainText('Chula Vista Isles');
+  expect(await names.first().evaluate(tag => {
+    const name=tag.getBoundingClientRect();
+    const controls=document.querySelector('#ra-bases').getBoundingClientRect();
+    return name.top>=controls.bottom || name.left>=controls.right;
+  })).toBe(true);
   await page.locator('#ra-parcel-lines').uncheck();
+  await expect(names).toHaveCount(0);
   await expect(lot.locator('path.ra-outline')).toHaveCount(0);
   await expect(lot.locator('.leaflet-overlay-pane path')).toHaveCount(3);
   await page.locator('#ra-parcel-lines').check();
+  await expect(names).toHaveText(['Chula Vista Isles']);
   await page.locator('#ra-fit').click();
   await expect(lot.locator('path.ra-outline')).toHaveCount(86);
   await expect(page.locator('#ra-street')).toHaveAttribute('href',/map_action=pano/);
@@ -133,9 +143,13 @@ test('property and heat maps can hide city lines without hiding lot outlines', a
     return count;
   });
   await expect.poll(linePixels,{timeout:15000}).toBeGreaterThan(150);
+  const labels=page.locator('#data-room-map .fs-area-labels span');
+  await expect(labels.first()).toBeVisible();
   await page.locator('[data-lines]').uncheck();
+  await expect(labels).toHaveCount(0);
   await expect.poll(linePixels).toBeLessThan(100);
   await page.locator('[data-lines]').check();
+  await expect(labels.first()).toBeVisible();
   await expect.poll(linePixels).toBeGreaterThan(150);
 });
 

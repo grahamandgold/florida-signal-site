@@ -66,6 +66,7 @@
         layer.bindTooltip(name,{sticky:true});
       }
     });
+    window.fsLabelNeighborhoods(map,boundaries);
     $('parcel-lines').onchange();
   }).catch(()=>{const control=$('parcel-lines');control.parentElement.textContent='Neighborhood lines unavailable'});
 
@@ -118,7 +119,7 @@
       point=bounds.getCenter();
       const p=match[0].properties;
       $('place').textContent=addr(p)||'Selected parcel';
-      $('status').textContent=isExample?'Riverland · example parcel':'Broward County · matched folio';
+      $('status').textContent='Broward County · matched folio';
       $('folio').textContent='Folio '+id+(p.SITUS_ZIP_CODE?' · ZIP '+p.SITUS_ZIP_CODE:'');
       $('street').hidden=false;
       $('street').href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${point.lat},${point.lng}`;
@@ -130,7 +131,7 @@
         const south=L.geoJSON(other,{style:{color:'#6affed',fillColor:'#34e7d8',weight:3,fillOpacity:.16},interactive:false});
         south.addTo(polygons);
         bounds.extend(south.getBounds());
-        $('status').textContent='Riverland · a two-lot proposal';
+        $('status').textContent='Chula Vista Isles · a two-lot proposal';
         $('place').textContent='1769 & 1841 SW 29 Ave';
         $('folio').textContent='Gold · 1769 (selected)   /   Teal · 1841';
         $('appraiser').textContent='1769 property card ↗';

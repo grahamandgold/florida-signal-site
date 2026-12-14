@@ -664,9 +664,140 @@
     });
   }
 
-  function neighborhoodName(feature) {
+  // The city's association outlines can be concave, have holes or extend far
+  // outside the viewport. Anchor each name inside the visible polygon.
+  function showNeighborhoodNames(map, group) {
+    const root = map.getContainer();
+    const labels = document.createElement("div");
+    labels.className = "fs-area-labels";
+    root.append(labels);
+    let timer, selected, moving = false, disposed = false;
+    const fractions = [.5, .26, .74, .12, .88];
+    const areas = group.getLayers().map(layer => {
+      const name = neighborhoodName(layer.feature).replace(" Homeowners Association (", " (");
+      return { layer, name, bounds: layer.getBounds() };
+    });
+
+    function draw() {
+      labels.replaceChildren();
+      if (moving || disposed || !map.hasLayer(group)) return;
+      const { x: w, y: h } = map.getSize();
+      if (!w || !h) return;
+      const frame = root.getBoundingClientRect();
+      const occupied = [];
+      const obstacles = [...root.querySelectorAll(".leaflet-marker-icon,.leaflet-control,.leaflet-popup,.map-key,.map-reset-control,.in-towns span,.fs-towns span,.map-publish-tools,.map-signal-control,.surface-publish")];
+      // Some views put the share rail or aerial switch beside the Leaflet root.
+      obstacles.push(...root.parentElement.querySelectorAll(":scope > .map-publish-tools--map,:scope > #ra-bases"));
+      for (const el of obstacles) {
+        if (el.style.opacity === "0") continue;
+        const r = (el.querySelector(".fs-record-marker span,.marker-cluster div") || el).getBoundingClientRect();
+        if (el.matches(".map-publish-tools--map") && r.width && r.height) {
+          occupied.push([r.left-frame.left-8,0,w,r.bottom-frame.top+12]);
+          continue;
+        }
+        if (r.width && r.height) occupied.push([r.left-frame.left, r.top-frame.top, r.right-frame.left, r.bottom-frame.top]);
+      }
+      const available = (l,t,r,b) => l >= 5 && t >= 5 && r <= w-5 && b <= h-10 &&
+        !occupied.some(([x,y,x2,y2]) => l < x2+3 && r > x-3 && t < y2+3 && b > y-3);
+      const visible = [];
+      for (const area of areas) {
+        const nw = map.latLngToContainerPoint(area.bounds.getNorthWest());
+        const se = map.latLngToContainerPoint(area.bounds.getSouthEast());
+        const l = Math.max(0,nw.x), t = Math.max(0,nw.y);
+        const width = Math.min(se.x,w)-l, height = Math.min(se.y,h)-t;
+        if (width < 5 || height < 5) continue;
+        const weight = width*height/(1 + Math.hypot(l+width/2-w/2,t+height/2-h/2)/200);
+        visible.push({...area,l,t,width,height,weight: area.layer === selected ? Infinity : weight});
+      }
+      visible.sort((a,b) => b.weight-a.weight);
+      const detail = Math.max(0,map.getZoom()-12);
+      const limit = w < 550 ? Math.min(5,3+detail) : Math.min(10,6+detail*2);
+      let count = 0;
+      // Try narrow multi-line labels only if no single-line name fits among the pins.
+      const narrow = visible.filter(area => area.name.includes(" ")).map(area => ({...area, compact:true}));
+      for (const {layer,name,l,t,width,height,compact} of visible.concat(narrow)) {
+        const tag = document.createElement("span");
+        tag.textContent = name;
+        if (compact) {
+          if (count) break;
+          tag.className = "compact";
+        }
+        labels.append(tag);
+        const tw = tag.offsetWidth, th = tag.offsetHeight;
+        let placed = false;
+        // Prefer a short callout. At parcel zoom, keep the lot in the center clear.
+        const rows = height > h*.7 ? [.12,.88,.26,.74,.5] : fractions;
+        for (const fy of rows) {
+          for (const fx of fractions) {
+            const x = Math.round(l+width*fx), y = Math.round(t+height*fy);
+            if (!available(x-2,y-2,x+2,y+2)) continue;
+            const pt = map.containerPointToLatLng([x,y]);
+            if (!pointInFeature([pt.lng,pt.lat],layer.feature)) continue;
+            const offsets = [[-tw/2,-th-7],[-tw/2,7],[7,-th/2],[-tw-7,-th/2],
+              [-9,-th-7],[9-tw,-th-7],[-9,7],[9-tw,7]];
+            for (const [dx,dy] of offsets) {
+              const left = Math.round(x+dx), top = Math.round(y+dy);
+              if (!available(left,top,left+tw,top+th)) continue;
+              tag.style.left = left+"px";
+              tag.style.top = top+"px";
+              tag.style.setProperty("--pin-x", (x-left)+"px");
+              tag.style.setProperty("--pin-y", (y-top)+"px");
+              occupied.push([Math.min(x,left)-5, Math.min(y,top)-6, Math.max(x,left+tw)+5, Math.max(y,top+th)+6]);
+              placed = true;
+              break;
+            }
+            if (placed) break;
+          }
+          if (placed) break;
+        }
+        if (!placed) tag.remove();
+        else if (++count >= limit) break;
+      }
+    }
+    function refresh() {
+      clearTimeout(timer);
+      if (!disposed && !moving) timer = setTimeout(draw, 75);
+    }
+    map.on("movestart zoomstart", () => { moving = true; labels.replaceChildren(); });
+    map.on("moveend", () => { moving = false; refresh(); });
+    map.on("resize layeradd layerremove popupopen popupclose", refresh);
+    group.on("click", event => { selected = event.layer; refresh(); });
+    group.on("remove", () => { selected = null; labels.replaceChildren(); });
+
+    // A record can outlive its marker layer. Match the retained pin, never
+    // the nearest label, and leave gaps in the city coverage unnamed.
+    let current;
+    function namePin() {
+      const content = current?.getElement()?.querySelector(".fs-pin-card .leaflet-popup-content");
+      if (!content) return;
+      content.querySelector(".fs-area-name")?.remove();
+      if (!map.hasLayer(group)) return;
+      const pt = current.getLatLng();
+      const matches = areas.filter(({bounds,layer}) => bounds.contains(pt) &&
+        pointInFeature([pt.lng,pt.lat],layer.feature));
+      if (!matches.length) return;
+      const line = document.createElement("div");
+      line.className = "fs-area-name";
+      line.textContent = matches.map(a => a.name).join(" / ") + " · Fort Lauderdale";
+      content.prepend(line);
+    }
+    map.on("popupopen", e => { current = e.popup; namePin(); });
+    map.on("popupclose", () => { current = null; });
+    group.on("add remove", () => {
+      // Leaflet emits remove before hasLayer changes on some renderers.
+      queueMicrotask(namePin);
+    });
+    map.on("unload", () => { disposed = true; clearTimeout(timer); labels.remove(); });
+    document.fonts.ready.then(refresh);
+    refresh();
+  }
+  window.fsLabelNeighborhoods = showNeighborhoodNames;
+
+  function neighborhoodName(feature, legacy = false) {
     const raw = feature && feature.properties ? feature.properties.OFFICIALNAME || feature.properties.NAME || "Neighborhood" : "Neighborhood";
-    return String(raw).replace(/\s+(Homeowners|Neighborhood|Civic|Improvement) Association.*$/i, "").replace(/,?\s+Inc\.?$/i, "").trim();
+    // Keep incoming area links working while matching the Research atlas names.
+    if (legacy) return String(raw).replace(/\s+(Homeowners|Neighborhood|Civic|Improvement) Association.*$/i, "").replace(/,?\s+Inc\.?$/i, "").trim();
+    return String(raw).trim().replace(/ (?:Residential Association|(?:Civic |Homeowners |Home Owners |Improvement |Neighborhood |Residents |Community |Townhouse |Master )?Association|HOA|Neighborhood)(?:,? Inc\.?)?$/, "").trim();
   }
 
   function neighborhoodCounts(features, records) {
@@ -1222,7 +1353,7 @@
     state.polygonLayer = L.geoJSON(geojson, {
       style: { color: "#00796f", weight: 1.1, opacity: .58, fillColor: "#76d4c0", fillOpacity: .055 },
       onEachFeature: function (feature, layer) {
-        layer.bindTooltip(neighborhoodName(feature), { sticky: true, direction: "top", opacity: .95 });
+        layer.bindTooltip(escapeHtml(neighborhoodName(feature)), { sticky: true, direction: "top", opacity: .95 });
         layer.on("click", function () { map.fitBounds(layer.getBounds(), { padding: [22, 22], maxZoom: 15 }); });
       }
     }).addTo(map);
@@ -1241,12 +1372,13 @@
     }
     const areaParam = new URLSearchParams(window.location.search).get("area");
     if (areaParam) {
-      const targetArea = (geojson.features || []).find(function (feature) { return neighborhoodName(feature).toLowerCase() === areaParam.toLowerCase(); });
+      const targetArea = (geojson.features || []).find(function (feature) { return neighborhoodName(feature).toLowerCase() === areaParam.toLowerCase() || neighborhoodName(feature, true).toLowerCase() === areaParam.toLowerCase(); });
       if (targetArea) map.fitBounds(L.geoJSON(targetArea).getBounds(), { padding: [25, 25], maxZoom: 15 });
     }
     state.map = map;
     const lines=el("[data-lines]");
     if (lines) {
+      showNeighborhoodNames(map, state.polygonLayer);
       state.polygonLayer.setStyle({color:"#8ff8ef",weight:1.6,opacity:.94,fillOpacity:.025});
       const control=el('[data-map-overlay="neighborhoods"]');
       const apply=()=>{
