@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Archivo;src:url(/assets/site-20261129/fonts/archivo-latin-standard-normal.woff2);font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Newsreader;src:url(/assets/site-20261129/fonts/newsreader-latin-wght-italic.woff2);font-weight:200 800;font-style:italic}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;color:#f8fcff;background:#071a2b;font-family:Archivo;--aqua:#72e4d6;--sand:#ffdb91;overflow:hidden}
+main{height:100%;width:685px;padding:49px 39px 50px 54px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;width:max-content;line-height:1}
+header img{width:70px;height:76px;object-fit:contain}
+header strong{display:block;font-size:44px;letter-spacing:.012em;font-weight:825;font-stretch:106%}
+header b{color:var(--aqua)}
+header small{display:block;color:#e3edf6;letter-spacing:.146em;font-size:22px;font-weight:640;margin-top:7px;border-top:2px solid #5c8197;padding-top:7px;text-align:center}
+section{flex:1;display:flex;justify-content:center;flex-direction:column;min-height:0;padding:26px 0}
+h1{font-size:88px;line-height:1.02;letter-spacing:-.024em;font-weight:780;font-stretch:72%;text-wrap:balance;overflow-wrap:anywhere}
+h1 em{color:var(--aqua);font:italic 630 .94em/.97 Newsreader;display:block;margin-top:.12em;letter-spacing:-.035em}
+h2{font-size:32px;font-weight:650;color:var(--aqua);margin-bottom:15px;line-height:1.04}
+footer{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:565;color:#c8dce9}
+footer:before{content:"";width:46px;height:5px;background:var(--sand)}
+footer span{margin-left:auto;white-space:nowrap}
+aside{position:absolute;top:0;left:685px;width:515px;height:630px;background:#0e324b;overflow:hidden}
+aside>img{width:100%;height:100%;object-fit:cover}
+aside:after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:5px solid #78e4d6}
+aside.skyline img{object-position:49% 64%}
+aside.photo img{object-position:50% 65%}
+.art{height:100%;display:flex;flex-direction:column;justify-content:center;position:relative;text-align:center}
+.art .number{font-size:172px;line-height:1;letter-spacing:-.046em;font-weight:800;font-stretch:70%;color:#0b263e}
+.art p{font-size:33px;font-weight:620;margin:11px auto;width:92%;line-height:1.12;letter-spacing:-.02em}
+.art .number+p{color:#12445b}
+.paper{--fill:#80e0d5;background:var(--fill);color:#0c2d42}
+.gold .paper{--fill:#ffdc96}
+.blue .paper{--fill:#acd6ff}
+.paper:before,.paper:after{position:absolute;content:"";width:780px;height:780px;transform:rotate(-23deg);border:3px solid #278b89;border-radius:33%;box-shadow:0 0 0 22px var(--fill),0 0 0 24px #348f914d,0 0 0 46px var(--fill),0 0 0 48px #348f914d}
+.paper:before{top:-670px;left:-400px}.paper:after{bottom:-685px;right:-380px}
+.lots img{width:100%}
+.lots b{position:absolute;font-size:40px;color:#062636;left:34%;transform:translate(-50%,-50%);top:40%}
+.lots b+b{color:#fff;top:61%}
+.lots p{font-size:31px;color:var(--aqua);position:absolute;bottom:37px;left:20px}
+.dots{display:grid;grid-template-columns:repeat(5,62px);gap:14px;margin:0 auto 24px}
+.dots i{display:block;border-radius:50%;width:62px;height:62px;background:#70e4d3}
+.dots .voided{background:transparent;border:4px solid var(--sand);position:relative}
+.voided:after{content:"";height:4px;width:55px;position:absolute;top:25px;left:0;transform:rotate(-45deg);background:var(--sand)}
+.filings p{color:var(--sand)}
+.housing{text-align:left;padding:0 51px}
+.housing p{width:100%;font-size:30px;margin:18px 0 10px}
+.housing p b{color:var(--sand)}
+.housing i{display:block;height:30px;background:var(--aqua);margin-bottom:22px}
+.housing i:not(:nth-child(2)){background:#9fbfda}
+figure{position:relative;height:100%}
+figure svg{display:block;width:100%;height:100%;background:#1e5778}
+figure b{position:absolute;display:block;font-size:26px;white-space:nowrap;color:#0a2539;background:#ffdf9e;padding:5px 10px;border-radius:5px;transform:translate(-50%,-50%);box-shadow:0 1px 5px #081420}
+aside>small,figure small{position:absolute;bottom:0;left:0;width:100%;padding:8px 13px;text-align:right;font-size:17px;color:#d4e6ef;background:#051e32db}
+body.wide main{width:100%;position:relative;z-index:1;padding-right:60px}
+body.wide aside{display:none}
+body.wide h1{max-width:1050px}
+body.wide footer span{color:var(--aqua)}
+body.wide section{border-left:7px solid #56dacf;padding:0 36px;margin:42px 0}
+</style>
+<body>
+<main>
+<header><img alt=""><div><strong>FLORIDA <b>SIGNAL</b></strong><small>DEVELOPMENT INTELLIGENCE</small></div></header>
+<section><h2></h2><h1></h1></section>
+<footer></footer>
+</main>
+<aside></aside>
+<script>
+const $=s=>document.querySelector(s);
+function make(parent,tag,text){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  parent.append(node);return node;
+}
+function map(box,beach){
+  const [x,y,w]=beach?[3615,2150,600]:[3430,2190,600];
+  const h=w*630/515;
+  const figure=make(box,'figure');
+  const labels=beach?['Central Beach Alliance']:['Coral Ridge','Victoria Park','Rio Vista'];
+  const paths=window.atlas.map(a=>{
+    if(!/^[MLZ0-9,. -]+$/i.test(a.path))throw Error('Invalid geometry');
+    const selected=labels.includes(a.name);
+    return '<path d="'+a.path+'" fill="'+(selected?'#3ea89e':'#11384e')+'" stroke="'+(selected?'#b3ffff':'#5ca3b5')+'" stroke-width="2.4" fill-opacity="'+(selected ? .83 : .59)+'" fill-rule="evenodd"/>';
+  });
+  figure.innerHTML='<svg viewBox="'+[x,y,w,h].join(' ')+'"><image href="/assets/site-20261129/broward.svg" width="5200" height="4901"/>'+paths.join('')+'</svg>';
+  for(const name of labels){
+    const region=window.atlas.find(a=>a.name===name);
+    const b=make(figure,'b',name);
+    b.style.top=(region.y-y)/h*100+'%';
+    b.style.left=Math.min(503-b.offsetWidth/2,Math.max(b.offsetWidth/2+15,(region.x-x)*515/w))+'px';
+  }
+  make(figure,'small','City of Fort Lauderdale · U.S. Census Bureau');
+}
+function draw(job){
+  const {art,picture}=job,aside=$('aside');
+  aside.replaceChildren();aside.className=art.includes('|')?'':art;
+  if(picture){
+    make(aside,'img').src=picture;
+    if(art==='ocean'||art==='federal')make(aside,'small','© OpenStreetMap contributors');
+    return;
+  }
+  if(['beach','atlas'].includes(art)){map(aside,art==='beach');return}
+  const a=make(aside,'div');a.className='art';
+  if(art==='lots'){
+    make(a,'img').src='/assets/site-20261129/two-lots.svg';
+    make(a,'b','1769');make(a,'b','1841');make(a,'p','SW 29th Avenue');
+  }else if(art==='housing'){
+    for(const [v,label] of [[17,'Rentals'],[5,'Down payments'],[5,'Village of the Arts']]){
+      const p=make(a,'p');make(p,'b','$'+v+'M ');p.append(label);
+      make(a,'i').style.width=(v/17*100)+'%';
+    }
+  }else if(art==='filings'){
+    const dots=make(a,'div');dots.className='dots';
+    for(let i=0;i<19;i++)make(dots,'i').className=i>=11?'voided':'';
+    make(a,'p','8 voided on Nov. 30');
+  }else if(art.includes('|')){
+    const [n,unit]=art.split('|');a.classList.add('paper');
+    if(n==='6'||n==='$10K')aside.className='gold';
+    if(n==='T3'||n==='300+')aside.className='blue';
+    const strong=make(a,'strong',n);strong.className='number';
+    strong.style.fontSize=(n.length<=3?218:n.length===4?171:145)+'px';
+    make(a,'p',unit);
+  }
+}
+window.renderCard=async job=>{
+  document.body.className=job.art==='type'?'wide':'';
+  const title=$('h1'),kicker=$('h2'),footer=$('footer');
+  kicker.textContent=job.label;
+  title.textContent=job.title.replace(/(\$[0-9.]+) (million|billion)/g,'$1\u00a0$2').replace('Fort Lauderdale','Fort\u00a0Lauderdale');
+  if(job.art==='skyline'&&job.title.endsWith('before they’re news.')){
+    title.replaceChildren();const first=make(title,'span','See Fort Lauderdale’s');first.style.cssText='display:block;white-space:nowrap';title.append('next projects');make(title,'em','before they’re news.');
+  }
+  footer.textContent=job.topic||'thefloridasignal.com';
+  if(job.date)make(footer,'span',job.date);
+  draw(job);
+  if(job.art==='atlas'||job.art==='beach'){
+    const image=new Image(); image.src='/assets/site-20261129/broward.svg';await image.decode();
+    const boxes=[...document.querySelectorAll('figure b')].map(b=>b.getBoundingClientRect());
+    if(boxes.some((r,i)=>boxes.slice(i+1).some(b=>b.top<r.bottom && b.bottom>r.top && b.left<r.right && b.right>r.left)))throw Error('Overlapping place labels');
+  }
+  await Promise.all([...document.images].map(i=>i.decode()));
+  await document.fonts.ready;
+  for(const [el,size,min,width] of [[kicker,32,23,true],[title,job.date?85:job.title.endsWith('before they’re news.')?71:95,41,false],[footer,25,19,true]]){
+    let n=size;el.style.fontSize=n+'px';
+    const fits=()=>width?el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<1.7*n:
+      title.scrollWidth<=title.clientWidth+1 && title.offsetHeight+kicker.offsetHeight+18<=$('section').clientHeight-38;
+    while(!fits()&&n>min)el.style.fontSize=(--n)+'px';
+    if(!fits()){
+      if(job.art!=='type')return window.renderCard({...job,art:'type',picture:''});
+      // A long future headline or beat label must not block a signed release.
+      // Prefer the full-width headline, then a simple dated reporting card.
+      if(!job.shortFallback)return window.renderCard({...job,shortFallback:true,
+        title:'Florida Signal reporting',label:'Public records',topic:'Reporting'});
+      throw Error('Card overflow');
+    }
+  }
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+};
+</script>
+</body>
+</html>
