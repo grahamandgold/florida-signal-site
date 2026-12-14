@@ -6,13 +6,13 @@ test('keeps Google and first-party analytics off before a choice and after Only 
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
   await page.getByRole('button',{name:'Analytics choices',exact:true}).click();
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeVisible();
-  await expect(page.locator('#fs-google-analytics')).toHaveCount(0);
+  await expect(page.locator('#fs-analytics-scope, #fs-google-analytics')).toHaveCount(0);
   expect(events).toHaveLength(0);
   await page.getByRole('button',{name:'Only essential',exact:true}).click();
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
   await page.goto('/research/');
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
-  await expect(page.locator('#fs-google-analytics')).toHaveCount(0);
+  await expect(page.locator('#fs-analytics-scope, #fs-google-analytics')).toHaveCount(0);
   expect(events).toHaveLength(0);
 });
 
@@ -21,15 +21,15 @@ test('allows a reader to change and withdraw analytics consent across pages',asy
   await page.getByRole('button',{name:'Analytics choices',exact:true}).click();
   await page.getByRole('button',{name:'Allow analytics',exact:true}).click();
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
-  if(new URL(page.url()).hostname==='thefloridasignal.com')await expect(page.locator('#fs-google-analytics')).toHaveAttribute('src','https://www.googletagmanager.com/gtag/js?id=G-RZD8DE7F8R');
-  else await expect(page.locator('#fs-google-analytics')).toHaveCount(0);
+  if(new URL(page.url()).hostname==='thefloridasignal.com')await expect(page.frameLocator('#fs-analytics-scope').locator('#fs-google-analytics')).toHaveAttribute('src','https://www.googletagmanager.com/gtag/js?id=G-RZD8DE7F8R');
+  else await expect(page.locator('#fs-analytics-scope, #fs-google-analytics')).toHaveCount(0);
   await page.goto('/about/');
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
   await page.getByRole('button',{name:'Analytics choices',exact:true}).click();
   await expect(page.getByRole('button',{name:'Allow analytics',exact:true})).toBeFocused();
   await page.getByRole('button',{name:'Only essential',exact:true}).click();
   await expect(page.getByRole('region',{name:'Website analytics',exact:true})).toBeHidden();
-  await expect(page.locator('#fs-google-analytics')).toHaveCount(0);
+  await expect(page.locator('#fs-analytics-scope, #fs-google-analytics')).toHaveCount(0);
 });
 
 test('keeps the consent choice usable at 320px and discloses Google Analytics',async({page})=>{
@@ -64,7 +64,7 @@ test.describe('GA4 signup checks without any live traffic', () => {
         const url = new URL(request.url());
         if (url.hostname === 'www.googletagmanager.com') {
           tags.push(url.searchParams.get('id'));
-          return route.fulfill({ contentType: 'application/javascript', body: '/* intercepted */' });
+          return route.fulfill({ contentType: 'application/javascript', body: 'document.body.textContent=JSON.stringify([location.search, location.hash, document.referrer, document.links.length, document.forms.length, window.dataLayer.filter(x=>x[1]==="page_view").length])' });
         }
         if (url.pathname.startsWith('/api/')) {
           const headers = {'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type'};
@@ -94,6 +94,8 @@ test.describe('GA4 signup checks without any live traffic', () => {
       await button('Join The Broward Lede →').click();
       await page.waitForFunction(() => window.dataLayer?.some(event => event[1] === 'newsletter_signup_saved'));
       const commands = await page.evaluate(() => window.dataLayer.map(row => Array.from(row)));
+      await expect(page.frameLocator('#fs-analytics-scope').locator('body')).toHaveText('["","","",0,0,1]');
+      await expect(page.locator('#fs-google-analytics')).toHaveCount(0);
       expect(tags).toEqual([measurementId]);
       expect(signupRequests).toEqual(['POST']);
       expect(commands.find(([kind]) => kind === 'config')).toEqual(['config',measurementId,expect.objectContaining({send_page_view:false})]);
@@ -111,4 +113,35 @@ test.describe('GA4 signup checks without any live traffic', () => {
       expect(tags).toEqual([measurementId]);
     });
   }
+});
+
+test('tracks consented reader choices without links, addresses or payment claims',async({page})=>{
+  const origin='https://thefloridasignal.com';
+  const file=require('node:path').resolve(__dirname,'../../assets/site-20261129/analytics.js');
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/analytics.js')return route.fulfill({path:file});
+    return route.fulfill({contentType:'text/html',body:`<footer></footer>
+      <a id="trial" href="https://buy.stripe.com/test-private"><b>Start trial</b></a>
+      <a id="manage" href="https://billing.stripe.com/p/login/private">Manage</a>
+      <div id="broward-map"><button data-mode="all">Permit heat</button></div>
+      <select id="ra-view"><option>all</option><option>developers</option><option>secret</option></select>
+      <input id="ra-lines" type="checkbox"><script src="/analytics.js"></script>
+      <script>document.onclick=e=>{if(e.target.closest('a'))e.preventDefault()}</script>`});
+  });
+  await page.goto(origin+'/research/?address=secret');
+  const click=async()=>{
+    await page.click('#trial b'); await page.click('#manage');await page.click('[data-mode=all]');
+    await page.selectOption('#ra-view','developers');await page.selectOption('#ra-view','secret');await page.click('#ra-lines');
+  };
+  await click();
+  expect(await page.evaluate(()=>window.dataLayer)).toBeUndefined();
+  await page.click('.fs-analytics-settings');await page.click('.fs-consent-allow');
+  await click();
+  const events=await page.evaluate(()=>window.dataLayer.filter(row=>row[0]==='event').map(row=>Array.from(row)));
+  expect(events.map(row=>row[1])).toEqual(['page_view','trial_link_click','manage_subscription_click','permit_heat_click','research_view','neighborhood_lines']);
+  expect(events[4][2].view_name).toBe('developers');
+  expect(events[5][2].layer_state).toBe('off');
+  expect(JSON.stringify(events)).not.toMatch(/secret|private|stripe|purchase|payment/);
 });
