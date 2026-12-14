@@ -692,7 +692,7 @@
         if (el.style.opacity === "0") continue;
         const r = (el.querySelector(".fs-record-marker span,.marker-cluster div") || el).getBoundingClientRect();
         if (el.matches(".map-publish-tools--map") && r.width && r.height) {
-          occupied.push([r.left-frame.left-8,0,w,r.bottom-frame.top+12]);
+          occupied.push([r.left-frame.left-8,r.top-frame.top-8,r.right-frame.left+8,r.bottom-frame.top+12]);
           continue;
         }
         if (r.width && r.height) occupied.push([r.left-frame.left, r.top-frame.top, r.right-frame.left, r.bottom-frame.top]);

@@ -134,7 +134,14 @@ test("a long mobile record stays below the sticky header with its own scroll", a
   expect(await content.evaluate(node => getComputedStyle(node).overflowY)).toBe('auto');
   await page.getByRole('button',{name:'Close popup',exact:true}).click();
   await expect(popup).toBeHidden();
-  await expect(page.locator('.full-map-canvas .map-publish-tools--map')).toBeVisible();
+  const tools=page.locator('.full-map-canvas .map-publish-tools--map');
+  await expect(tools).toBeVisible();
+  if (await page.locator('body[data-inside="field"]').count()) {
+    const frame=await page.locator('#full-map').boundingBox();
+    const share=await tools.boundingBox();
+    expect(share.y).toBeGreaterThanOrEqual(frame.y+frame.height-1);
+    expect(Math.abs(2*frame.x+frame.width-390)).toBeLessThan(3);
+  }
 });
 
 test("homepage starts on Records and toggles the labelled permit sample without a valuation tab", async ({ page }) => {
