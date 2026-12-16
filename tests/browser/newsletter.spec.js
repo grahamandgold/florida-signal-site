@@ -1,4 +1,4 @@
-const {test,expect}=require('./fixtures');
+const {test,expect,readerHome}=require('./fixtures');
 const headline = 'Follow early development plans in Fort Lauderdale.';
 function heroSignup(page) {
   return page.locator('body[data-edition] #newsletters, body:not([data-edition]) .fs-lead').getByRole('button', {name:'Get The Broward Lede, free.', exact:true});
@@ -8,7 +8,7 @@ async function fillSignup(page){await openSignup(page);await page.getByLabel('Em
 const synced={ok:true,existing:false,delivery:'synced',mailchimp_synced:true};
 test.describe('Florida Signal public launch',()=>{
   test('keeps the compact logo readable and prevents overflow at 320px',async({page})=>{
-    await page.setViewportSize({width:320,height:844});await page.goto('/');
+    await page.setViewportSize({width:320,height:844});await page.goto(readerHome);
     if(await page.locator('.ed-head').count()) {
       await expect(page.locator('.ed-head .ed-symbol')).toBeVisible();
       await expect(page.locator('.ed-head .ed-sig')).toHaveText('Development Intelligence');
@@ -22,7 +22,7 @@ test.describe('Florida Signal public launch',()=>{
   });
   test('puts the offer on the first phone screen under the lead',async({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.goto('/');
+    await page.goto(readerHome);
     await page.evaluate(()=>document.fonts.ready);
     const signed = await page.locator('.ed-lead').count();
     const cta = signed ? page.locator('.ed-lead + .ed-offer .fs-primary') : heroSignup(page);
@@ -35,7 +35,7 @@ test.describe('Florida Signal public launch',()=>{
   });
   test('keeps the illustrated subscription options and research tools legible on a phone',async({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.goto('/');
+    await page.goto(readerHome);
     const section=page.locator('#newsletters');
     await expect(section.locator('h3')).toHaveText(['Pre-Application Watch','The Broward Lede','Condo Watch']);
     await expect(section.locator('.fs-rate')).toHaveText(['$499 a month','Free']);
@@ -68,7 +68,7 @@ test.describe('Florida Signal public launch',()=>{
   });
   test('keeps the lead story usable with an approved photo, a failed photo or no photo',async({page})=>{
     test.skip(Boolean(process.env.SITE_BASE_URL), 'Uses the local photo fixture and an intercepted image failure');
-    await page.goto('/');
+    await page.goto(readerHome);
     const section=page.locator('#latest-intelligence');
     const lead=section.locator('.home-news-feature');
     const photo=lead.locator('img');
@@ -109,7 +109,7 @@ test.describe('Florida Signal public launch',()=>{
     page.on('request',request=>{
       if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(request.url())) remote.push(request.url());
     });
-    await page.goto('/');
+    await page.goto(readerHome);
     for(const width of [390,1440]) {
       await page.setViewportSize({width,height:900});
       const result=await page.evaluate(async()=>{
@@ -139,7 +139,7 @@ test.describe('Florida Signal public launch',()=>{
     expect(remote).toEqual([]);
   });
   test('keeps reporting at the top at phone and desktop widths',async({page})=>{
-    await page.goto('/');
+    await page.goto(readerHome);
     if (await page.locator('.ed-lead').count()) {
       for(const width of [320,390,960,1440]){
         await page.setViewportSize({width,height:844});
@@ -168,7 +168,7 @@ test.describe('Florida Signal public launch',()=>{
   });
   test('places a dated multi-source preview after reporting and links to public research',async({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.goto('/');
+    await page.goto(readerHome);
     if(await page.locator('#ed-records').count()){
       await expect(page.locator('#ed-menu a[href="/research/"]')).toHaveText('Research');
       const samples=page.locator('#ed-records .fs-coverage #ed-scroll');
@@ -205,7 +205,7 @@ test.describe('Florida Signal public launch',()=>{
   });
   test('mobile shortcuts focus the same expanded map with keyboard and back navigation',async({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.goto('/');
+    await page.goto(readerHome);
     const map=page.locator('#broward-map'), expand=page.locator('#fs-expand-map');
     const bottom=page.locator('.bottom-nav a[href="/map/"]');
     const signed=await page.locator('.ed-open').count();
@@ -231,7 +231,7 @@ test.describe('Florida Signal public launch',()=>{
     }
   });
   test('shows the Holy Cross intervals, a mapped sample filing and the audience photo',async({page})=>{
-    await page.goto('/');
+    await page.goto(readerHome);
     await expect(page.locator('.fs-days li')).toHaveText(['83 days to the site plan','352 more days to the permit application']);
     await expect(page.locator('.fs-how ol li')).toHaveCount(3);
     await expect(page.locator('.fs-form b')).toHaveText('UDP-PDMR-26181');
@@ -254,7 +254,7 @@ test.describe('Florida Signal public launch',()=>{
     }
   });
   test('shows the selected dark homepage, dated review and city contract value',async({page})=>{
-    await page.goto('/');
+    await page.goto(readerHome);
     await expect(page.locator('body')).toHaveAttribute('data-design','dark');
     await expect(page.locator('.fs-title')).toHaveText(headline);
     const band=page.locator('.fs-band');
@@ -290,28 +290,31 @@ test.describe('Florida Signal public launch',()=>{
     await expect(free).toBeFocused();
   });
   test('submits only after email and ZIP with the existing city and topic contract',async({page})=>{
-    let posted=null;await page.route('**/api/subscribe',async r=>{posted=r.request().postDataJSON();await r.fulfill({json:synced});});await page.goto('/');await openSignup(page);await page.getByLabel('Email address',{exact:true}).fill('reader@example.com');await page.getByRole('button',{name:'Continue →',exact:true}).click();expect(posted).toBeNull();await page.getByLabel('ZIP code',{exact:true}).fill('33301');await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Your signup is saved.');expect(posted).toMatchObject({email:'reader@example.com',zip:'33301',source:'florida-lede-public-20261129',cities:['fort-lauderdale']});expect(posted.interests).toHaveLength(6);await expect(page.getByRole('button',{name:'Signup saved ✓'})).toBeDisabled();
+    let posted=null;await page.route('**/api/subscribe',async r=>{posted=r.request().postDataJSON();await r.fulfill({json:synced});});await page.goto(readerHome);await openSignup(page);await page.getByLabel('Email address',{exact:true}).fill('reader@example.com');await page.getByRole('button',{name:'Continue →',exact:true}).click();expect(posted).toBeNull();await page.getByLabel('ZIP code',{exact:true}).fill('33301');await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Your signup is saved.');expect(posted).toMatchObject({email:'reader@example.com',zip:'33301',source:'florida-lede-public-20261129',cities:['fort-lauderdale']});expect(posted.interests).toHaveLength(6);await expect(page.getByRole('button',{name:'Signup saved ✓'})).toBeDisabled();
   });
   test('preserves valid campaign attribution without putting contacts in analytics',async({page})=>{
-    let posted=null;await page.addInitScript(()=>{window.__events=[];document.addEventListener('fs-analytics',e=>window.__events.push(e.detail));});await page.route('**/api/subscribe',async r=>{posted=r.request().postDataJSON();await r.fulfill({json:synced});});await page.goto('/?utm_source=linkedin&utm_medium=profile&utm_campaign=founding');await page.getByRole('button',{name:'Analytics choices',exact:true}).click();await page.getByRole('button',{name:'Allow analytics',exact:true}).click();await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Your signup is saved.');expect(posted).toMatchObject({utm_source:'linkedin',utm_medium:'profile',utm_campaign:'founding'});const events=await page.evaluate(()=>window.__events);expect(events.map(x=>x.event)).toEqual(expect.arrayContaining(['page_view','newsletter_submit','newsletter_signup_saved']));expect(JSON.stringify(events)).not.toContain('reader@example.com');expect(JSON.stringify(events)).not.toContain('33301');
+    let posted=null;await page.addInitScript(()=>{window.__events=[];document.addEventListener('fs-analytics',e=>window.__events.push(e.detail));});await page.route('**/api/subscribe',async r=>{posted=r.request().postDataJSON();await r.fulfill({json:synced});});await page.goto(readerHome+'?utm_source=linkedin&utm_medium=profile&utm_campaign=founding');await page.getByRole('button',{name:'Analytics choices',exact:true}).click();await page.getByRole('button',{name:'Allow analytics',exact:true}).click();await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Your signup is saved.');expect(posted).toMatchObject({utm_source:'linkedin',utm_medium:'profile',utm_campaign:'founding'});const events=await page.evaluate(()=>window.__events);expect(events.map(x=>x.event)).toEqual(expect.arrayContaining(['page_view','newsletter_submit','newsletter_signup_saved']));expect(JSON.stringify(events)).not.toContain('reader@example.com');expect(JSON.stringify(events)).not.toContain('33301');
   });
   for(const delivery of ['pending','local_only'])test(`explains ${delivery} capture without claiming delivered email`,async({page})=>{
-    await page.route('**/api/subscribe',r=>r.fulfill({json:{ok:true,delivery,mailchimp_synced:false}}));await page.goto('/');await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Email delivery is still being confirmed.');
+    await page.route('**/api/subscribe',r=>r.fulfill({json:{ok:true,delivery,mailchimp_synced:false}}));await page.goto(readerHome);await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Email delivery is still being confirmed.');
   });
   test('retains the signup on service failure and allows a retry',async({page})=>{
-    await page.route('**/api/subscribe',r=>r.fulfill({status:503,json:{ok:false}}));await page.goto('/');await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('temporarily unavailable');await expect(page.getByLabel('ZIP code',{exact:true})).toHaveValue('33301');await expect(page.getByRole('button',{name:'Try again →',exact:true})).toBeEnabled();
+    await page.route('**/api/subscribe',r=>r.fulfill({status:503,json:{ok:false}}));await page.goto(readerHome);await fillSignup(page);await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('temporarily unavailable');await expect(page.getByLabel('ZIP code',{exact:true})).toHaveValue('33301');await expect(page.getByRole('button',{name:'Try again →',exact:true})).toBeEnabled();
   });
   test('requires a supported topic and keeps the honeypot out of keyboard flow',async({page})=>{
-    let submitted=false;await page.route('**/api/subscribe',r=>{submitted=true;return r.fulfill({json:synced});});await page.goto('/');await fillSignup(page);await page.getByText('Topics · choose at least one',{exact:true}).click();for(const b of await page.locator('input[name=topic]').all())await b.uncheck();await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Choose at least one topic');expect(submitted).toBe(false);await expect(page.locator('input[name=company_website]')).toHaveAttribute('tabindex','-1');
+    let submitted=false;await page.route('**/api/subscribe',r=>{submitted=true;return r.fulfill({json:synced});});await page.goto(readerHome);await fillSignup(page);await page.getByText('Topics · choose at least one',{exact:true}).click();for(const b of await page.locator('input[name=topic]').all())await b.uncheck();await page.getByRole('button',{name:'Join The Broward Lede →',exact:true}).click();await expect(page.locator('#signup-status')).toContainText('Choose at least one topic');expect(submitted).toBe(false);await expect(page.locator('input[name=company_website]')).toHaveAttribute('tabindex','-1');
   });
   test('supports keyboard entry, Escape and focus return',async({page})=>{
-    await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();await openSignup(page);await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();await expect(heroSignup(page)).toBeFocused();
+    await page.goto(readerHome);await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();await openSignup(page);await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();await expect(heroSignup(page)).toBeFocused();
   });
   test('keeps canonical metadata and subscription contacts usable',async({page})=>{
-    await page.goto('/');await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://thefloridasignal.com/');await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',/^https:\/\/thefloridasignal.com\/assets\/site-20261129\/share\//);await expect(page.locator('footer')).toContainText('desk@thefloridasignal.com');await expect(page.locator('footer')).not.toContainText('Audit');await expect(page.locator('footer')).not.toContainText('Social templates');await page.goto('/newsletters/condo-watch/');await expect(page.getByRole('link',{name:'Ask the desk a question →',exact:true})).toHaveAttribute('href',/^mailto:desk@thefloridasignal.com/);await expect(page.getByRole('link',{name:'Subscribe to Condo Watch →',exact:true})).toBeVisible();
+    await page.goto(readerHome);await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://thefloridasignal.com/');await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',/^https:\/\/thefloridasignal.com\/assets\/site-20261129\/share\//);await expect(page.locator('footer')).toContainText('desk@thefloridasignal.com');await expect(page.locator('footer')).not.toContainText('Audit');await expect(page.locator('footer')).not.toContainText('Social templates');await page.goto('/newsletters/condo-watch/');await expect(page.getByRole('link',{name:'Ask the desk a question →',exact:true})).toHaveAttribute('href',/^mailto:desk@thefloridasignal.com/);await expect(page.getByRole('link',{name:'Subscribe to Condo Watch →',exact:true})).toBeVisible();
   });
   test('keeps the former newsletter URL as an alias for the front door',async({page})=>{
-    await page.goto('/newsletter/');expect(new URL(page.url()).pathname).toBe('/');await expect(page.locator('.fs-title')).toHaveText(headline);
+    await page.goto('/newsletter/');
+    await expect(page).toHaveURL(new URL(readerHome==='/' ? '/' : '/newsletters/', page.url()).href);
+    if (readerHome==='/') await expect(page.locator('.fs-title')).toHaveText(headline);
+    else await expect(page.locator('.preapp-watch')).toBeVisible();
   });
   test('preserves subscriber privacy information with the readable brand',async({page})=>{
     await page.goto('/privacy/');await expect(page.getByRole('heading',{level:1})).toHaveText('Privacy, in plain English.');await expect(page.getByText('We do not sell your personal information.')).toBeVisible();await expect(page.getByRole('heading',{name:'Privacy-minimized analytics'})).toBeVisible();await expect(page.locator('.ed-head .ed-symbol,.brand img')).toHaveAttribute('src',/compact-transparent-2510.png$|fs-emblem-reverse-color-256.png$/);
@@ -319,7 +322,7 @@ test.describe('Florida Signal public launch',()=>{
 });
 
 test('Pre-Application Watch pages agree on scope, price, trial and delivery',async({page})=>{
-  for(const [path,offer] of [['/','.fs-paid'],['/newsletters/','.preapp-watch']]){
+  for(const [path,offer] of [[readerHome,'.fs-paid'],['/newsletters/','.preapp-watch']]){
     await page.goto(path);
     await expect(page.locator('body')).not.toContainText(/founding|rate locked|12.month lock/i);
     const panel=page.locator(offer);
@@ -327,7 +330,7 @@ test('Pre-Application Watch pages agree on scope, price, trial and delivery',asy
       await expect(panel).toContainText(term);
     }
     await expect(panel).not.toContainText('$150 a month');
-    if(path==='/' && await page.locator('.ed-offer').count()) {
+    if(path===readerHome && await page.locator('.ed-offer').count()) {
       await expect(page.locator('.ed-offer')).toContainText('$499/month after trial');
     }
     for(const width of [320,390,768,1440]){
@@ -360,7 +363,7 @@ test('Condo Watch has its own company checkout and retired offers point to curre
 
 test('the newsletter directory remains reachable from the desktop and mobile menus',async({page})=>{
   await page.setViewportSize({width:1440,height:865});
-  await page.goto('/');
+  await page.goto(readerHome);
   // The signed publication replaces the shell header and supplies a separate menu dialog.
   const published=Boolean(process.env.SITE_BASE_URL);
   const header=page.locator(published?'header.ed-head':'header.site-header');

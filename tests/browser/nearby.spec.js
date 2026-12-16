@@ -1,4 +1,4 @@
-const {test,expect}=require('./fixtures');
+const {test,expect,readerHome}=require('./fixtures');
 // Use fixed records on pull requests. The live page is verified separately after promotion.
 const signed=!!process.env.SITE_BASE_URL;
 test.skip(signed&&!/^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(process.env.SITE_BASE_URL),'No location scenarios against production');
@@ -126,7 +126,7 @@ test('signed edition connects the homepage, menu, map and research to Nearby',as
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(baseURL).origin?r.continue():r.abort());
   for(const width of [320,390,980,1131,1280,1440]){
     await page.setViewportSize({width,height:850});
-    await page.goto('/');
+    await page.goto(readerHome);
     await expect(page.locator('.ed-tasks a[href="/nearby/"]')).toBeVisible();
     await expect(page.locator('#fs-map-text a[href="/nearby/"]')).toHaveCount(1);
     await page.evaluate(()=>document.fonts.ready);

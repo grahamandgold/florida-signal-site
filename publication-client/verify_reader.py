@@ -3,7 +3,7 @@ import json,sys
 from pathlib import Path
 from bs4 import BeautifulSoup
 from client import key
-import markets, story_visuals
+import markets, story_visuals, homepage
 from signed_feed import verify_envelope
 from wire_adapter import validate_live_article
 
@@ -13,6 +13,7 @@ def verify(root):
  data=verify_envelope(envelope,key(Path(__file__).with_name('public-key.txt')),now=envelope['payload']['issued_at'])
  ids={a['article_id'] for a in data['articles']}
  if ids!={p.parent.name for p in (root/'news').glob('fsa_*/index.html')}:raise ValueError('Unexpected or missing public article')
+ homepage.verify(root)
  coverage=markets.load()
  images={}
  areas={}
@@ -47,11 +48,21 @@ def verify(root):
    'headline':article.h1.get_text(),'real_article_body':bool(article.select('p:not(.meta):not(.eyebrow):not(.dek)'))}
   if not validate_live_article(a,observation):raise ValueError('Rendered article binding failed')
  for folder,selector,link in [('news','.story-list article','h3 a'),('','.ed-lead,.ed-row','a')]:
-  listing=BeautifulSoup((root/folder/'index.html').read_text(),'html.parser')
+  listing=BeautifulSoup((root/(folder or homepage.READER)/'index.html').read_text(),'html.parser')
+  if listing.select_one('.ed-credit-row,.in-credit,.ip-panel img'):
+   raise ValueError('Unexpected listing credit or preview image on /'+folder)
+  if not folder and len(listing.select('.ed-lead'))!=int(bool(ids)):
+   raise ValueError('Expected exactly one homepage lead when reporting is available')
   for card in listing.select(selector):
-   src=card.select_one('img')
-   if not src or src.get('src')!=images[card.select_one(link)['href']]:
-    raise ValueError('Story image mismatch on /'+folder)
+   href=card.select_one(link)['href']
+   if href not in images:
+    raise ValueError('Unapproved story link on /'+folder)
+   if not folder and 'ed-lead' in card.get('class',[]):
+    photos=card.select('img')
+    if len(photos)!=1 or photos[0].get('src')!=images[href]:
+     raise ValueError('Homepage lead photo does not match the article')
+   elif card.select_one('img,picture,figure'):
+    raise ValueError('Secondary headlines must be text only on /'+folder)
  # The shortcuts are generated after the static Pages build. Verify the final
  # artifact too, including the local-only path and signed article destinations.
  nearby=BeautifulSoup((root/'nearby/index.html').read_text(),'html.parser')
@@ -64,7 +75,7 @@ def verify(root):
  if any(a.get('href') not in approved for a in nearby.select('#nb-reporting a')):
   raise ValueError('Unexpected article in Nearby')
  for page,selector in [('','.ed-tasks'),('research','.ra-top'),('search','main'),('map','main'),('fort-lauderdale/neighborhoods','main')]:
-  doc=BeautifulSoup((root/page/'index.html').read_text(),'html.parser')
+  doc=BeautifulSoup((root/(page or homepage.READER)/'index.html').read_text(),'html.parser')
   if not all(doc.select_one(part+' a[href="/nearby/"]') for part in [selector,'.ed-pages','#ed-menu']):
    raise ValueError('Missing Nearby navigation on /'+page)
  for folder in ['members','member-ops','member-tests','publication-client','supabase','cms','ops','tests']:

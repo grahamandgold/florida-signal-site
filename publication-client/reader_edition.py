@@ -3,7 +3,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup as Soup
 import hashlib, html, json, re
 from urllib.parse import urlsplit
-import markets
+import markets, homepage
 import story_visuals
 from intelligence import previews
 
@@ -37,16 +37,21 @@ def mobile_navigation(s):
  if existing:existing.replace_with(bar)
  else:s.footer.insert_after(bar)
 
+def brand():
+ def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
+ return f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
+
 def shell(s,coverage,home=False):
  member = s.select_one("header a.header-member")
  s.body['data-edition']='front' if home else 'reader'
- s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261215reader"/><script defer src="/{asset}/edition.js?v=20261215"></script>'))
+ s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261215cover"/><script defer src="/{asset}/edition.js?v=20261215cover"></script>'))
  for l in s.select('link[as=font]'):
   if 'archivo' in l['href']:l['href']=f'/{asset}/fonts/{font}'
  for l in s.select('link[rel=icon]'):l['href']=lock+'icons/favicon-32.png'
- def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
- logo=f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
- route='#broward-map' if home else '/#broward-map'
+ logo=brand()
+ route='#broward-map' if home else ('/map/' if homepage.MODE else '/#broward-map')
+ trial='#newsletters' if home else ('/newsletters/' if homepage.MODE else '/#newsletters')
+ if homepage.MODE:s.body['data-cover-active']=''
  links=[('/news/','News'),(route,'Records map'),('/nearby/','Nearby'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
  def render_links(items):
   return ''.join(f'<a href="{url}">{label}</a>' for url,label in items)
@@ -63,7 +68,7 @@ def shell(s,coverage,home=False):
  <form role="search" action="/search/" class="ed-search"><input aria-label="Search an address" placeholder="Search an address" type="search" name="q" required maxlength="80"/><button aria-label="Search addresses" type="submit">{icon("search")}</button></form>
  <nav aria-label="Browse Florida Signal">{drawer}</nav>
  <a class="ed-bill" href="{portal}">{icon("person")} Manage subscription <span>Stripe billing</span></a>
- <a class="ed-trial" href="/#newsletters">Explore subscriptions {icon('right')}</a></div></dialog>'''))
+ <a class="ed-trial" href="{trial}">Explore subscriptions {icon('right')}</a></div></dialog>'''))
  mobile_navigation(s)
  if member:
   member.extract()
@@ -179,7 +184,6 @@ def apply_edition(out, feed, featured=None):
         prepare(base,feed,shell,coverage)
         return  # The regular publication renderer already built the empty state.
     heading=section_label(public.values())
-    lower_title='More news'
     photos={k:pick_media(a,out) for k,a in public.items()}
     places={k:story_visuals.aerial(a,coverage,out) for k,a in public.items() if not photos[k]}
     def visual(k):
@@ -237,7 +241,6 @@ def apply_edition(out, feed, featured=None):
     price=html.escape(products.select_one('.fs-paid .fs-rate strong').get_text(strip=True))
     news=products.select_one('.fs-art-note')
     news.select('p')[-1].string='The A1A beach scene and the Condo Watch cover are AI-generated illustrations. The request and envelope graphics illustrate the reporting process. None depict proposed buildings.'
-    news.append(frag('<p>Story aerials use Broward County Property Appraiser imagery from 2025 and 2026. Regional views give context and do not locate a particular project.</p>'))
     meet=s.select_one('#meetings-strip').extract()
     # Avoid the older unresolved spelling in the rotating headline. Leave the signed story unmodified.
     for item in meet.select('[data-ribbon-lane=headlines] [data-ribbon-item]'):
@@ -261,12 +264,9 @@ def apply_edition(out, feed, featured=None):
      return f'<time datetime="{d["datetime"]}">{d.get_text(strip=True)}</time>'
     def row(key,topic,title):
      href=articles[key][0]
-     image=visual(key)
-     thumb=(f'<span class="ed-thumb"><img src="{image[0]}" width="98" height="98" alt="" loading="lazy"/></span>' if image else '')
-     return f'<article class="ed-row" data-revision-id="{public[key]["revision_id"]}"><a href="{href}">{thumb}<span class="ed-row-text"><span class="ed-tag">{topic}</span><span class="ed-h" role="heading" aria-level="3">{title}</span>{date(key)}</span></a></article>'
+     return f'<article class="ed-row" data-revision-id="{public[key]["revision_id"]}"><a href="{href}"><span class="ed-row-info"><span class="ed-tag">{topic}</span>{date(key)}</span><span class="ed-h" role="heading" aria-level="3">{title}</span></a></article>'
     def card(k):return row(k,*layout(k)[:2])
-    rows=''.join(card(k) for k in order[1:4])
-    lower=''.join(card(k) for k in order[4:7])
+    rows=''.join(card(k) for k in order[1:])
     front=frag(f'''<section id="latest-intelligence" class="ed-cover fs-frame" aria-label="Latest stories" tabindex="-1">
     <div class="ed-top"><article class="ed-lead" data-image="{lead_size}" data-revision-id="{public[lead]['revision_id']}"><a href="{articles[lead][0]}">{leadart}
     <div class="ed-title"><div class="ed-line"><span class="ed-tag">{topic}</span>{date(lead)}</div>
@@ -277,9 +277,7 @@ def apply_edition(out, feed, featured=None):
       <div>{promise}<p class="ed-benefit">Each Monday, get filings, owners and permit history.</p></div>
       <div>{trial}<small><span>Pre-Application Watch</span> <span>{price}/month after trial</span></small></div>
     </aside></div>
-    <div class="ed-side"><div class="ed-label"><h2>{heading}</h2><a href="/news/">All news {icon("right")}</a></div>{rows}
-    <p class="ed-credit-row">Aerials · Broward County Property Appraiser. Dates and credits with each story.</p></div></section>''')
-    more=frag(f'<section class="fs-frame ed-more" aria-label="More reporting"><div class="ed-label"><h2>{lower_title}</h2><a href="/news/">All news {icon("right")}</a></div><div>{lower}</div></section>')
+    <div class="ed-side"><div class="ed-label"><h2>{heading}</h2><a href="/news/">All news {icon("right")}</a></div>{rows}</div></section>''')
     extras=frag('<div class="fs-reader ed-agenda"><div class="fs-frame"><h2>Meeting calendar</h2></div></div>').div
     extras.append(meet)
     moretools=frag('<div class="fs-frame fs-tools"></div>').div
@@ -294,10 +292,10 @@ def apply_edition(out, feed, featured=None):
     promo=previews(public,coverage,places)
     if promo:
      s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/intelligence.css"/><script defer src="/{asset}/intelligence.js"></script>'))
-    if not promo and member_page.is_file():
+    if (homepage.MODE or not promo) and member_page.is_file():
      account.select_one('.account-help a[href="/#intelligence"]')['href']='/newsletters/'
      save(member_page,account)
-    for component in [frag(promo) if promo else None,front,tasks,tools,products,more if lower else None,extras,hero]:
+    for component in [frag(promo) if promo else None,front,tasks,tools,products,extras,hero]:
      if component:target.insert_before(component)
     for card,k in zip(s.select('.ed-lead,.ed-row'),order):
         markets.tag(card,scopes[k])

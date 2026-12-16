@@ -1,4 +1,16 @@
 (() => {
+  // An unlisted reader, not an authorization check. Only Home links change
+  // in tabs that have visited the preview. Opening / always shows the cover.
+  if (document.body.hasAttribute('data-cover-active')) {
+    let inPreview = document.body.hasAttribute('data-reader-preview');
+    try {
+      if (inPreview) sessionStorage.setItem('fs-reader-preview','yes');
+      else inPreview = sessionStorage.getItem('fs-reader-preview') === 'yes';
+    } catch { /* Storage can be disabled. The direct address still works. */ }
+    if (inPreview) {
+      for (const link of document.querySelectorAll('a[href="/"]')) link.href='/preview/';
+    }
+  }
   const menu = document.querySelector('#ed-menu');
   const toggle = document.querySelector('.ed-open');
   toggle.addEventListener('click', () => {
@@ -10,7 +22,7 @@
   menu.addEventListener('click', e => {
     if (e.target.closest('a, .ed-close')) menu.close();
   }, true);
-  for (const el of document.querySelectorAll('.ed-visual img,.ed-thumb img')) {
+  for (const el of document.querySelectorAll('.ed-visual img')) {
     const failed = () => {
       const lead=el.closest('.ed-lead');
       if (lead) lead.dataset.image='text';

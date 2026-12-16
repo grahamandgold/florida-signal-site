@@ -1,6 +1,6 @@
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
-const { test, expect } = require('./fixtures');
+const { test, expect, readerHome } = require('./fixtures');
 
 test.skip(!process.env.SITE_BASE_URL, 'Requires a published reader or its built Pages artifact.');
 
@@ -40,6 +40,8 @@ test('published news and article details match the approved publication', async 
   await page.goto('/news/');
   const list = page.locator('main .story-list');
   await expect(list).toBeVisible();
+  await expect(page.locator('main .story-list :is(img,picture,figure), main .in-credit')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Aerials · Broward County Property Appraiser');
   const cards = list.locator('article');
   await expect(cards).toHaveCount(articles.length);
   await expect(page.locator('body')).not.toContainText(/Unsolicited (?:approved test story|private test draft)/);
@@ -83,11 +85,25 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
   const articles = await approvedArticles(request);
   await rejectUnsolicitedNews(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto(readerHome);
   const news = page.getByRole('region', { name: 'Latest stories', exact: true });
   await expect(news).toBeVisible();
   if (articles.length) {
     const cards = page.locator('.ed-lead,.ed-row');
+    await expect(page.locator('.ed-row :is(img,picture,figure), .ip-panel img, .ed-credit-row')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('Dates and credits with each story.');
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const textOnly = await page.locator('.ed-row').evaluateAll(async rows => {
+        await document.fonts.ready;
+        return rows.every(row => {
+          const title = row.querySelector('.ed-h');
+          return title.clientWidth >= row.clientWidth - 2 && row.scrollWidth <= row.clientWidth + 1;
+        });
+      });
+      expect(textOnly, 'Headlines fill the column at ' + width).toBe(true);
+    }
+    await page.setViewportSize({width:390,height:844});
     const selected = await cards.evaluateAll(nodes => nodes.map(el => ({
       url: el.querySelector('a').getAttribute('href'),
       revision: el.dataset.revisionId,
@@ -185,7 +201,7 @@ test('filters reporting by signed place without switching permit service',async(
 });
 
 test('keeps the reader navigation on one line and secondary sections in the menu',async({page})=>{
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.evaluate(()=>document.fonts.ready);
   const head=page.locator('header.ed-head');
   for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
@@ -216,7 +232,7 @@ test('keeps the reader navigation on one line and secondary sections in the menu
 
 test('Broward previews open by topic and stay connected to signed reporting and subscriptions',async ({page,request})=>{
   const approved = await approvedArticles(request);
-  await page.goto('/');
+  await page.goto(readerHome);
   const promo=page.locator('#intelligence');
   // Samples disappear when their reviewed story is withdrawn or corrected.
   const views = Object.values(require('../../publication-client/story_places.json'));
@@ -238,7 +254,9 @@ test('Broward previews open by topic and stay connected to signed reporting and 
     const response=await request.get(link);
     expect(response.ok()).toBeTruthy();
     if(link.includes('#'))expect(await response.text()).toContain('id="'+link.split('#')[1]+'"');
-    await expect.poll(()=>panel.locator('img').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
+    await expect(panel.locator('img')).toHaveCount(0);
+    await expect(panel.locator('.ip-report b')).toHaveText(/\S/);
+    await expect(panel.locator('.ip-mask')).toContainText('Full report for subscribers');
   }
   await page.keyboard.press('Escape');
   await expect(promo.locator('#ip-content')).toBeHidden();
@@ -293,7 +311,7 @@ test('one mobile navigation reaches Nearby from reporting and keeps the account 
   test.skip(!approved.length,'The empty edition uses the default shell.');
   const member=process.env.READER_MEMBERS_ACTIVE==='true';
   await page.setViewportSize({width:390,height:844});
-  const paths=['/','/news/',approved[0].canonical_path,'/nearby/'];
+  const paths=[readerHome,'/news/',approved[0].canonical_path,'/nearby/'];
   if(member)paths.push('/my-signal/');
   for(const path of paths){
     await page.goto(path);
@@ -303,12 +321,12 @@ test('one mobile navigation reaches Nearby from reporting and keeps the account 
     await expect(page.locator('.ed-account')).toHaveCount(member?1:0);
     if(member)await expect(page.locator('.ed-account span')).toBeVisible();
     if(path==='/nearby/')await expect(page.locator('.bottom-nav [aria-current]')).toHaveText('Nearby');
-    if(path==='/')await expect(page.locator('#latest-intelligence [data-sponsor]')).toHaveCount(0);
+    if(path===readerHome)await expect(page.locator('#latest-intelligence [data-sponsor]')).toHaveCount(0);
   }
 });
 
 test('a failed lead image gives the space back to the headline and reporting',async({page})=>{
-  await page.goto('/');
+  await page.goto(readerHome);
   const lead=page.locator('.ed-lead');
   if (!await lead.locator('img').count()) return;
   const href=await lead.locator('a').getAttribute('href');
@@ -331,7 +349,7 @@ test('a failed lead image gives the space back to the headline and reporting',as
 });
 
 test('a compact phone lead keeps the full headline above the photo and summary',async({page})=>{
-  await page.goto('/');
+  await page.goto(readerHome);
   const lead=page.locator('.ed-lead');
   if (!await lead.locator('img').count()) return;
   // Exercise the small-photo template independently of today’s featured story.
@@ -351,4 +369,38 @@ test('a compact phone lead keeps the full headline above the photo and summary',
     expect(art.x+art.width).toBeLessThan(copy.x);
     expect(copy.x+copy.width).toBeLessThanOrEqual(width);
   }
+});
+
+test('the public entrance and the unlisted working homepage stay separate', async ({page,request})=>{
+  test.skip(readerHome==='/', 'The launch cover is switched off.');
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:width===320?568:900});
+    await page.goto('/');
+    await expect(page.getByRole('heading',{level:1})).toHaveText('Coming soon.');
+    await expect(page.locator('a[href^="/preview/"],article,form,nav')).toHaveCount(0);
+    await expect(page.locator('a[href^="mailto:"]')).toHaveAttribute('href','mailto:desk@thefloridasignal.com');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content',/Coming soon/);
+    expect(await page.evaluate(async()=>{
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images,el=>el.decode()));
+      return document.documentElement.scrollWidth<=innerWidth && Array.from(document.fonts).some(f=>f.family==='Archivo'&&f.status==='loaded');
+    })).toBe(true);
+  }
+  for(const path of ['/sitemap.xml','/article-sitemap.xml','/news-sitemap.xml','/rss.xml']){
+    const response=await request.get(path);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).not.toContain('/preview/');
+  }
+  await page.goto('/news/');
+  await expect(page.locator('header .ed-brand')).toHaveAttribute('href','/');
+  await expect(page.locator('header .ed-pages a[href="/map/"]')).toHaveCount(1);
+  await page.goto(readerHome);
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
+  await expect(page.locator('#latest-intelligence')).toBeVisible();
+  await page.locator('header .ed-pages a[href="/news/"]').click();
+  await expect(page.locator('header .ed-brand')).toHaveAttribute('href',readerHome);
+  await page.locator('header .ed-brand').click();
+  await expect(page.locator('#latest-intelligence')).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('body[data-coming-soon]')).toBeVisible();
 });
