@@ -12,7 +12,7 @@ A lead image should help readers recognize the place. Choose an approved street 
 
 ## Homepage crop
 
-The large lead is for a reviewed location aerial or a signed landscape picture at least 1,100 pixels wide and 550 pixels high with a width-to-height ratio between 1.4 and 2.25. Smaller pictures, portraits, unusually wide frames and generic regional views sit beside the headline. An image load error leaves the headline, location, date and summary in place. Check focus, accuracy and crop before featuring a story. A sharp landscape image can still be a poor editorial choice.
+The large lead is for a reviewed location aerial or a signed landscape picture at least 1,100 pixels wide and 550 pixels high with a width-to-height ratio between 1.4 and 2.25. Smaller pictures, portraits, unusually wide frames and generic regional views sit beside the summary on phones. Wider screens place the photo beside the complete story introduction. An image load error leaves the headline, location, date and summary in place. Check focus, accuracy and crop before featuring a story. A sharp landscape image can still be a poor editorial choice.
 
 ## Editorial checks
 
