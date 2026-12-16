@@ -1,4 +1,4 @@
-const { test, expect } = require("./fixtures");
+const { test, expect, readerHome } = require("./fixtures");
 
 // Exercise real Leaflet rendering without downloading provider tiles or changing
 // public records. CARTO's key-required image is HTTP 200, not a tileerror.
@@ -147,7 +147,7 @@ test("a long mobile record stays below the sticky header with its own scroll", a
 test("homepage starts on Records and toggles the labelled permit sample without a valuation tab", async ({ page }) => {
   await mockMapSources(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto(readerHome);
   const group = page.getByRole("group", {name: "Map views"});
   const records = group.getByRole("button", {name:"Records", exact:true});
   const heat = group.getByRole("button", {name:"Permit heat", exact:true});
@@ -189,7 +189,7 @@ test("Records discloses partial sources and restores the hint on recovery", asyn
     return route.fallback();
   });
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/");
+  await page.goto(readerHome);
   const hint = page.locator(".fs-record-help");
   await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
   const edition = await page.locator('.ed-top').count();
@@ -212,7 +212,7 @@ test("Records discloses partial sources and restores the hint on recovery", asyn
 test("Dated selections stay separate from live records and expose a keyboard list", async({page})=>{
   await mockMapSources(page);
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
   const edition=page.locator('#fs-edition');
   await expect(edition).toBeVisible({timeout:15000});
@@ -267,7 +267,7 @@ test("Embedded map retries a statement timeout once and preserves a persistent w
     attempts++;
     return route.fulfill({status:500,json:{code:'57014'}});
   });
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
   const edition = await page.locator('.ed-top').count();
   await expect(page.locator('.fs-record-help')).toContainText(edition ? 'Environmental filings unavailable. Last load unknown.' : 'Records may be missing',{timeout:15000});
@@ -286,7 +286,7 @@ test('A recovered timeout shows the correct record and dated panels fit the desk
     if(tries===1)return route.fulfill({status:500,json:{code:'57014'}});
     return route.fallback();
   });
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.locator('.fs-map-open, .ed-pages a[href="#broward-map"]').click();
   await expect.poll(()=>tries,{timeout:12000}).toBe(2);
   await expect(page.locator('.fs-record-help')).not.toContainText('missing');
@@ -323,7 +323,7 @@ test('A recovered timeout shows the correct record and dated panels fit the desk
 test('Live layer counts, date range and related FAA cases are accessible by keyboard',async({page})=>{
   await mockMapSources(page);
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
   const edition=page.locator('#fs-edition');
   await expect(edition).toBeVisible({timeout:15000});
@@ -352,7 +352,7 @@ test('Live layer counts, date range and related FAA cases are accessible by keyb
 test("phone maps refit the dated sites when the live controls collapse", async ({page})=>{
   await mockMapSources(page);
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto(readerHome);
   await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
   const chooser=page.locator('#fs-edition');
   await expect(chooser).toBeVisible({timeout:15000});
@@ -406,7 +406,7 @@ for (const stage of ['initial load','zoom refresh']) {
     const selected = map.locator('.fs-active-pin');
     let point;
     try {
-      await page.goto('/');
+      await page.goto(readerHome);
       await page.locator('.fs-map-open, .ed-pages a[href="#broward-map"]').click();
       if (!first) {
         await expect.poll(() => requests).toBe(1);
@@ -446,7 +446,7 @@ test.describe('record controls on a phone', () => {
   test.use({hasTouch:true,viewport:{width:390,height:844}});
   test('tap and keyboard open the card in place and Escape returns focus', async ({page}) => {
     await mockMapSources(page);
-    await page.goto('/');
+    await page.goto(readerHome);
     await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
     const frame = page.frameLocator('#fs-record-map');
     const map = frame.locator('#full-map');
@@ -486,7 +486,7 @@ test(`Escape returns to the same record when its initial marker is replaced ${ti
   const frame=page.frameLocator('#fs-record-map'),map=frame.locator('#full-map');
   const marker=map.locator('.fs-record-marker'),card=map.locator('.leaflet-popup-content');
   try {
-    await page.goto('/');
+    await page.goto(readerHome);
     await page.locator('.fs-map-jump, [data-edition] .bottom-nav a[href="/map/"]').click();
     await expect.poll(()=>pending).toBe(true);
     await expect(marker).toHaveCount(1);

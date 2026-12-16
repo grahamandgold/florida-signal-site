@@ -19,4 +19,7 @@ const test = base.test.extend({
   }, { auto: true }]
 });
 
-module.exports = { test, expect: base.expect };
+// The source shell still uses /. Test the full signed homepage on its actual route.
+const readerHome = process.env.SITE_BASE_URL && require('../../publication-client/homepage.json').comingSoon
+  ? '/preview/' : '/';
+module.exports = { test, expect: base.expect, readerHome };

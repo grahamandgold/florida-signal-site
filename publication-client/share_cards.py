@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 from reader_edition import ARCHIVE, CARDS
-import markets, story_visuals
+import markets, story_visuals, homepage
 from publishing_site import ORIGIN, stamp
 
 ASSETS = "assets/site-20261129"
@@ -162,6 +162,9 @@ def main(root):
     jobs={}
     info={}
     for path,label,title,art,description in PAGES:
+        if not path and homepage.MODE:
+            title='Coming soon'
+            description=None  # Use the public cover's description
         file=root/path/'index.html'
         key=path.replace('/','-') or 'home'
         jobs[key]=dict(art=art,title=title,label=label,alt=title+' '+ALT[art])
@@ -192,7 +195,12 @@ def main(root):
             desc=BeautifulSoup((root/dest/'index.html').read_text(),'html.parser').find('meta',attrs={'name':'description'})['content']
         replace_head(page,ORIGIN+'/'+(dest+'/' if dest else ''),url(key),jobs[key]['alt'],title,desc)
     for dest in info:apply(dest,dest)
-    for alias,dest in ALIASES.items():apply(alias,dest)
+    if homepage.MODE:
+        preview=root/homepage.READER/'index.html'
+        replace_head(preview, ORIGIN+'/', url('home'), jobs['home']['alt'],
+                     BeautifulSoup(preview.read_text(),'html.parser').title.get_text())
+    for alias,dest in ALIASES.items():
+        apply(alias,'newsletters' if homepage.MODE and alias=='newsletter' else dest)
     for file in (root/'fort-lauderdale/share').glob('*.html'):
         apply(file.relative_to(root).as_posix(),'research')
     for a in publication['articles']:

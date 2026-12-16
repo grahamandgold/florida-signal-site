@@ -3,7 +3,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup as Soup
 import hashlib, html, json, re
 from urllib.parse import urlsplit
-import markets
+import markets, homepage
 import story_visuals
 from intelligence import previews
 
@@ -37,16 +37,21 @@ def mobile_navigation(s):
  if existing:existing.replace_with(bar)
  else:s.footer.insert_after(bar)
 
+def brand():
+ def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
+ return f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
+
 def shell(s,coverage,home=False):
  member = s.select_one("header a.header-member")
  s.body['data-edition']='front' if home else 'reader'
- s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261215reader"/><script defer src="/{asset}/edition.js?v=20261215"></script>'))
+ s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261215cover"/><script defer src="/{asset}/edition.js?v=20261215cover"></script>'))
  for l in s.select('link[as=font]'):
   if 'archivo' in l['href']:l['href']=f'/{asset}/fonts/{font}'
  for l in s.select('link[rel=icon]'):l['href']=lock+'icons/favicon-32.png'
- def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
- logo=f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
- route='#broward-map' if home else '/#broward-map'
+ logo=brand()
+ route='#broward-map' if home else ('/map/' if homepage.MODE else '/#broward-map')
+ trial='#newsletters' if home else ('/newsletters/' if homepage.MODE else '/#newsletters')
+ if homepage.MODE:s.body['data-cover-active']=''
  links=[('/news/','News'),(route,'Records map'),('/nearby/','Nearby'),('/research/','Research'),('/meetings/','Meetings'),('/newsletters/','Newsletters'),('/about/','About')]
  def render_links(items):
   return ''.join(f'<a href="{url}">{label}</a>' for url,label in items)
@@ -63,7 +68,7 @@ def shell(s,coverage,home=False):
  <form role="search" action="/search/" class="ed-search"><input aria-label="Search an address" placeholder="Search an address" type="search" name="q" required maxlength="80"/><button aria-label="Search addresses" type="submit">{icon("search")}</button></form>
  <nav aria-label="Browse Florida Signal">{drawer}</nav>
  <a class="ed-bill" href="{portal}">{icon("person")} Manage subscription <span>Stripe billing</span></a>
- <a class="ed-trial" href="/#newsletters">Explore subscriptions {icon('right')}</a></div></dialog>'''))
+ <a class="ed-trial" href="{trial}">Explore subscriptions {icon('right')}</a></div></dialog>'''))
  mobile_navigation(s)
  if member:
   member.extract()
@@ -287,7 +292,7 @@ def apply_edition(out, feed, featured=None):
     promo=previews(public,coverage,places)
     if promo:
      s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/intelligence.css"/><script defer src="/{asset}/intelligence.js"></script>'))
-    if not promo and member_page.is_file():
+    if (homepage.MODE or not promo) and member_page.is_file():
      account.select_one('.account-help a[href="/#intelligence"]')['href']='/newsletters/'
      save(member_page,account)
     for component in [frag(promo) if promo else None,front,tasks,tools,products,extras,hero]:
