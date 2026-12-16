@@ -32,6 +32,19 @@ def aerial(article, coverage, root=None):
                 context=slug == 'broward', area=slug if view.get('area') else None)
 
 
+def lead_size(article, view):
+    """Reserve the panoramic crop for reviewed locations or large landscape photos."""
+    if view:
+        return 'compact' if view['context'] else 'wide'
+    photo = next((m for m in article.get('media') or [] if m.get('role') == 'photo'), None)
+    if not photo:
+        return 'text'
+    w, h = photo.get('width'), photo.get('height')
+    if type(w) is int and type(h) is int and w >= 1100 and h >= 550 and 1.4 <= w / h <= 2.25:
+        return 'wide'
+    return 'compact'
+
+
 def figure(view):
     nearby = (f'<a class="view-nearby" href="/nearby/#view-{view["area"]}">'
               'Explore records around this area →</a>') if view['area'] else ''

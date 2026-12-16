@@ -34,6 +34,16 @@ class StoryViews(unittest.TestCase):
                 self.assertIn(str(v['year']), view['credit'])
                 self.assertTrue(view['caption'] and view['alt'] and view['url'])
 
+    def test_only_reviewed_places_and_wide_photos_get_the_large_crop(self):
+        self.assertEqual(story_visuals.lead_size(self.article, {'context': False}), 'wide')
+        self.assertEqual(story_visuals.lead_size(self.article, {'context': True}), 'compact')
+        self.assertEqual(story_visuals.lead_size({}, None), 'text')
+        for w, h, layout in [(300,300,'compact'), (1200,1800,'compact'), (1200,300,'compact'),
+                             (1100,550,'wide'), (1800,1200,'wide'), (None,900,'compact')]:
+            with self.subTest(width=w, height=h):
+                row = dict(media=[dict(role='photo',width=w,height=h)])
+                self.assertEqual(story_visuals.lead_size(row, None), layout)
+
     def test_correction_retires_targeted_view_and_promo(self):
         def promo(article):
             key = article['article_id']

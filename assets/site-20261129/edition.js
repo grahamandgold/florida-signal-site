@@ -12,6 +12,8 @@
   }, true);
   for (const el of document.querySelectorAll('.ed-visual img,.ed-thumb img')) {
     const failed = () => {
+      const lead=el.closest('.ed-lead');
+      if (lead) lead.dataset.image='text';
       el.parentElement.classList.add('ed-fallback');
       el.alt='';
       const fig = el.closest('figure')?.querySelector('figcaption');

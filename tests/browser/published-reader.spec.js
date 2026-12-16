@@ -306,3 +306,26 @@ test('one mobile navigation reaches Nearby from reporting and keeps the account 
     if(path==='/')await expect(page.locator('#latest-intelligence [data-sponsor]')).toHaveCount(0);
   }
 });
+
+test('a failed lead image gives the space back to the headline and reporting',async({page})=>{
+  await page.goto('/');
+  const lead=page.locator('.ed-lead');
+  if (!await lead.locator('img').count()) return;
+  const href=await lead.locator('a').getAttribute('href');
+  const title=await lead.locator('h1').innerText();
+  const image=await lead.locator('img').getAttribute('src');
+  await page.route(new URL(image,page.url()).href,route=>route.abort());
+  await page.reload();
+  await expect(lead).toHaveAttribute('data-image','text');
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:844});
+    await expect(lead.locator('.ed-visual')).toBeHidden();
+    if((await lead.locator('.ed-title p').textContent()).trim()){
+      await expect(lead.locator('.ed-title p')).toBeVisible();
+    }
+    await expect(lead.locator('h1')).toHaveText(title);
+    await expect(lead.locator('a')).toHaveAttribute('href',href);
+    await expect(lead.locator('time')).toBeVisible();
+    await expect(page.locator('.ed-lead + .ed-offer')).toBeVisible();
+  }
+});

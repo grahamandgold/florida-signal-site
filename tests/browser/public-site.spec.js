@@ -88,3 +88,11 @@ test("method desk keeps collector inventories and clocks out of the public page"
   await expect(page.locator("body")).not.toContainText("four times daily");
   expect(requests).toEqual([]);
 });
+
+test('Fort Lauderdale loads the map, clustering and heat layers without a third-party script host', async ({page}) => {
+  const errors = capturePageErrors(page);
+  await page.route('https://unpkg.com/**',route=>route.abort());
+  await page.goto('/fort-lauderdale/neighborhoods/', {waitUntil:'domcontentloaded'});
+  expect(await page.evaluate(()=>[typeof window.L?.map,typeof window.L?.markerClusterGroup,typeof window.L?.heatLayer])).toEqual(['function','function','function']);
+  expect(errors).toEqual([]);
+});

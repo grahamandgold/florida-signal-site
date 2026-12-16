@@ -419,7 +419,7 @@ body[data-edition] .article-save a:hover{color:white}
 body[data-edition] .ed-lead .ed-visual .ed-credit{bottom:0}
 @media(max-width:739px){
  #intelligence + #latest-intelligence .ed-lead .ed-visual{aspect-ratio:2.08}
- #intelligence + #latest-intelligence .ed-title p{display:none}
+ #intelligence + #latest-intelligence .ed-lead[data-image=wide] .ed-title p{display:none}
  #intelligence + #latest-intelligence .ed-offer{padding-top:13px;margin-top:14px;gap:10px}
  #intelligence + #latest-intelligence .ed-offer .fs-title{font-size:23px}
 }
@@ -438,3 +438,39 @@ body[data-edition] .ed-lead .ed-visual .ed-credit{bottom:0}
 }
 body[data-inside=story] #main .story-place a.view-nearby{display:flex;align-items:center;min-height:44px;color:#82e8dc;font:650 15px/1.4 Archivo,sans-serif}
 body[data-edition] #message a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;color:#82e8dc;text-decoration:underline;text-underline-offset:3px}
+
+/* Keep smaller and regional images subordinate to the reporting. */
+.ed-lead[data-image=wide] .ed-visual{max-height:clamp(220px,27vw,340px)}
+.ed-lead[data-image=text] .ed-visual{display:none}
+.ed-lead[data-image=compact]>a{
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(126px,13vw,190px);
+  column-gap:clamp(14px,1.7vw,26px); align-items:start;
+}
+.ed-lead[data-image=compact] .ed-title{display:contents}
+.ed-lead[data-image=compact] .ed-title::before{display:none}
+.ed-lead[data-image=compact] .ed-visual{
+  grid-column:2; grid-row:1/3; margin:0; width:100%; align-self:start;
+  aspect-ratio:auto!important; background:transparent;
+}
+.ed-lead[data-image=compact] .ed-visual img{width:100%; height:auto; max-height:210px; object-fit:contain}
+.ed-lead[data-image=compact] .ed-visual .ed-credit{
+  position:static; background:transparent; padding:6px 0 0; font:480 13px/1.25 Archivo,sans-serif;
+  text-align:left; color:var(--ed-ice); overflow-wrap:anywhere;
+}
+.ed-lead[data-image=compact] .ed-title p{grid-column:1/-1}
+.ed-lead[data-image=compact] .ed-line{align-self:end}
+.ed-lead[data-image=compact] .ed-title h1{font-size:clamp(30px,3.1vw,46px)}
+@media(max-width:979px){
+  .ed-lead[data-image=compact]>a{grid-template-columns:minmax(0,1fr) clamp(96px,25vw,142px)}
+}
+@media(max-width:739px){
+  .ed-lead:is([data-image=compact],[data-image=text]){padding-top:18px}
+  .ed-lead .ed-line{justify-content:space-between; gap:4px 10px}
+  .ed-lead .ed-line time{border:0; padding-left:0}
+  .ed-lead[data-image=compact] .ed-line{grid-column:1/-1}
+  .ed-lead[data-image=compact] .ed-visual{grid-row:2}
+  .ed-lead[data-image=compact] .ed-title h1{font-size:clamp(26px,7vw,36px)}
+  #latest-intelligence .ed-lead:is([data-image=compact],[data-image=text]) .ed-title p:not(:empty){
+    display:block; font-size:16px; margin-top:12px;
+  }
+}

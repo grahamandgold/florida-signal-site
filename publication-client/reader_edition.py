@@ -199,6 +199,7 @@ def apply_edition(out, feed, featured=None):
     topic,display=info[:2]
     deck=info[2] if len(info)>2 else html.escape(public[lead].get('dek') or '')
     media=visual(lead)
+    lead_size=story_visuals.lead_size(public[lead],places.get(lead)) if media else 'text'
     leadart=picture(*media,lead=True) if media else ''
     articles={}
     for file in (base/'news').glob('fsa_*/index.html'):
@@ -267,7 +268,7 @@ def apply_edition(out, feed, featured=None):
     rows=''.join(card(k) for k in order[1:4])
     lower=''.join(card(k) for k in order[4:7])
     front=frag(f'''<section id="latest-intelligence" class="ed-cover fs-frame" aria-label="Latest stories" tabindex="-1">
-    <div class="ed-top"><article class="ed-lead" data-revision-id="{public[lead]['revision_id']}"><a href="{articles[lead][0]}">{leadart}
+    <div class="ed-top"><article class="ed-lead" data-image="{lead_size}" data-revision-id="{public[lead]['revision_id']}"><a href="{articles[lead][0]}">{leadart}
     <div class="ed-title"><div class="ed-line"><span class="ed-tag">{topic}</span>{date(lead)}</div>
     <h1>{display}</h1>
     <p>{deck}</p>
