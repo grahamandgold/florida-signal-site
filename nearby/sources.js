@@ -36,7 +36,7 @@
       if(!r.ok)throw Error('No data');
       return r.json();
     };
-    const health=read('https://api.thefloridasignal.com/api/data-health').then(data=>{
+    const health=read(client.apiBase(location.hostname)+'/api/data-health').then(data=>{
       const reference=new Date(data.generated_at),age=Date.now()-reference.getTime();
       if(!(age>=-300000&&age<3600000))throw Error('Expired check');
       const sources=new Map(data.sources.map(r=>[r.id,r]));
@@ -126,7 +126,8 @@
       const [edge,...holes]=geometry.coordinates;
       if(inRing(point.lat,point.lon,edge)&&!holes.some(h=>inRing(point.lat,point.lon,h)))names.add(properties.OFFICIALNAME);
     }
-    return atlas.filter(r=>names.has(r.official));
+    // The polygon collection and atlas in this context cover Fort Lauderdale only.
+    return atlas.filter(r=>names.has(r.official)).map(r=>({...r,city:'Fort Lauderdale'}));
   }
   window.NearbySources={load,areas,colors,title,dayLabel};
 })();

@@ -119,9 +119,11 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
     const image = page.locator('.ed-lead img');
     if (await image.count()) {
       const url = await image.getAttribute('src');
-      if (url.endsWith('/two-lots.svg')) {
-        expect(lead.revision_id).toBe('rev_01M8S6BF8VGAQ6TACMJGK4454B');
-        await expect(page.locator('.ed-lead h1')).toHaveText('A $1.05 million deed. Nine days later, a plan for 38 townhouses.');
+      if (url.startsWith('/assets/site-20261129/places/')) {
+        await expect(page.locator('.ed-lead .ed-credit')).toContainText(/Broward County Property Appraiser · 20[0-9]{2}/);
+        const source = await page.request.get(lead.canonical_path);
+        expect(await source.text()).toContain('src="'+url+'"');
+        await expect(image).toHaveAttribute('alt', /.+/);
       } else {
         const media = lead.media.find(item => new URL(item.source_url).pathname === url);
         expect(media).toBeDefined();
@@ -130,7 +132,7 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
       }
       await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     } else {
-      await expect(page.locator('.ed-lead .ed-fallback')).toBeVisible();
+      expect(lead.taxonomy.some(t=>t.kind==='county' && t.slug==='broward')).toBe(false);
     }
     await expect(page.locator('#fs-heat-sample')).toHaveText('Sample of up to 700 recent applications.');
     await expect(page.locator('.ed-key i')).toHaveCount(8);
@@ -163,7 +165,7 @@ test('filters reporting by signed place without switching permit service',async(
   const rows=await approvedArticles(request);
   const target=rows.flatMap(a=>a.taxonomy||[]).find(t=>t.kind==='municipality' && t.slug==='hallandale-beach');
   await page.goto('/news/');
-  const field=page.getByLabel('Reporting by place');
+  const field=page.getByLabel('Filter by place');
   const cards=page.locator('.story-list article:visible');
   await expect(cards).toHaveCount(rows.length);
   if(!target || !rows.some(a=>a.taxonomy.some(t=>t.kind==='municipality' && t.slug==='fort-lauderdale')))return;
@@ -188,8 +190,11 @@ test('keeps the reader navigation on one line and secondary sections in the menu
   const head=page.locator('header.ed-head');
   for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
     await page.setViewportSize({width,height:865});
+    if (process.env.READER_MEMBERS_ACTIVE === 'true') {
+      await expect(page.locator('.ed-account span')).toBeVisible();
+    }
     const broken=await head.evaluate(el=>{
-      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find')].filter(n=>n.getClientRects().length);
+      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find,.ed-account')].filter(n=>n.getClientRects().length);
       return parts.filter((n,i)=>{
         const rect=n.getBoundingClientRect();
         return rect.left<0||rect.right>innerWidth+1||i>0&&rect.left+1<parts[i-1].getBoundingClientRect().right||
@@ -207,4 +212,120 @@ test('keeps the reader navigation on one line and secondary sections in the menu
   await expect(page.locator('#ed-menu a[href="/about/"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(head.locator('.ed-open')).toBeFocused();
+});
+
+test('Broward previews open by topic and stay connected to signed reporting and subscriptions',async ({page,request})=>{
+  const approved = await approvedArticles(request);
+  await page.goto('/');
+  const promo=page.locator('#intelligence');
+  // Samples disappear when their reviewed story is withdrawn or corrected.
+  const views = Object.values(require('../../publication-client/story_places.json'));
+  const available = id=>views.some(v=>v.article===id && approved.some(a=>a.article_id===id&&a.revision_id===v.revision));
+  const stories=views.filter(v=>['fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3','fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T'].includes(v.article)&&available(v.article));
+  if(!stories.length) return expect(promo).toHaveCount(0);
+  await expect(promo).toBeVisible();
+  await expect(promo.locator('.ip-brand strong')).toHaveCSS('font-style','normal');
+  await expect(promo.locator('small').first()).toHaveText('Broward County');
+  await expect(promo.locator('#ip-content')).toBeHidden();
+  for(const tab of await promo.getByRole('tab').all()){
+    await tab.click();
+    const panel=promo.getByRole('tabpanel');
+    await expect(panel).toBeVisible();
+    const url=await panel.getByText('Read the free story').getAttribute('href');
+    const item=approved.find(a=>a.canonical_path===url);
+    expect(stories.some(v=>v.article===item?.article_id)).toBe(true);
+    const link=await panel.locator('.ip-action').getAttribute('href');
+    const response=await request.get(link);
+    expect(response.ok()).toBeTruthy();
+    if(link.includes('#'))expect(await response.text()).toContain('id="'+link.split('#')[1]+'"');
+    await expect.poll(()=>panel.locator('img').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.keyboard.press('Escape');
+  await expect(promo.locator('#ip-content')).toBeHidden();
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
+  const toggle=promo.getByRole('button',{name:'Preview reports'});
+  for(const width of [320,390,714,715,740,1024,1440]){
+    await page.setViewportSize({width,height:844});
+    const box=await promo.boundingBox();
+    expect(box.width).toBe(width);
+    if(width>=715) expect(box.height).toBeLessThan(80);
+    const label=await promo.locator('.ip-brand').boundingBox();
+    const action=await toggle.boundingBox();
+    expect(action.x).toBeGreaterThanOrEqual(label.x+label.width);
+    expect(Math.abs(action.y+action.height/2-label.y-label.height/2)).toBeLessThan(3);
+    expect((await promo.getByRole('tab').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await toggle.click();
+  await expect(promo.getByRole('tabpanel')).toBeVisible();
+  await promo.getByRole('button',{name:'Close preview'}).click();
+  await expect(promo.locator('#ip-content')).toBeHidden();
+});
+
+test('a reviewed aerial opens its area in Nearby without treating neighbors as confirmed story links', async ({page, request})=>{
+  test.skip(!/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.SITE_BASE_URL || ''), 'Local reader artifact only');
+  const places = require('../../publication-client/story_places.json');
+  const approved = await approvedArticles(request);
+  const selected = places['sw-29'];
+  const story = approved.find(a=>a.article_id===selected.article && a.revision_id===selected.revision);
+  test.skip(!story, 'No active SW 29th Avenue report');
+  // An outage leaves selected planning records available and disclosed as a sample.
+  await page.route('**/api/data-health', route=>route.fulfill({status:503,json:{}}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(story.canonical_path);
+  await page.locator('.view-nearby').click();
+  await expect(page).toHaveURL(/\/nearby\/#view-sw-29$/);
+  await expect(page.locator('#message')).toContainText('center of the aerial');
+  await expect(page.locator('#origin')).toContainText(selected.area);
+  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator('#coverage')).toContainText('unavailable');
+  await expect(page.locator('#message a')).toHaveAttribute('href',story.canonical_path);
+  await page.locator('#message a').click();
+  await expect(page.locator('article[data-article-id]')).toHaveAttribute('data-article-id',story.article_id);
+  await page.goto('/nearby/#view-not-reviewed');
+  await expect(page.locator('#message')).toContainText('no longer available');
+  await expect(page.locator('#results')).toBeHidden();
+});
+
+test('one mobile navigation reaches Nearby from reporting and keeps the account gate', async ({page,request})=>{
+  const approved=await approvedArticles(request);
+  test.skip(!approved.length,'The empty edition uses the default shell.');
+  const member=process.env.READER_MEMBERS_ACTIVE==='true';
+  await page.setViewportSize({width:390,height:844});
+  const paths=['/','/news/',approved[0].canonical_path,'/nearby/'];
+  if(member)paths.push('/my-signal/');
+  for(const path of paths){
+    await page.goto(path);
+    await expect(page.locator('.bottom-nav a')).toHaveText(['Home','News','Nearby','Map','Search']);
+    await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
+    await expect(page.locator('.ed-tools-mobile')).toHaveCount(0);
+    await expect(page.locator('.ed-account')).toHaveCount(member?1:0);
+    if(member)await expect(page.locator('.ed-account span')).toBeVisible();
+    if(path==='/nearby/')await expect(page.locator('.bottom-nav [aria-current]')).toHaveText('Nearby');
+    if(path==='/')await expect(page.locator('#latest-intelligence [data-sponsor]')).toHaveCount(0);
+  }
+});
+
+test('a failed lead image gives the space back to the headline and reporting',async({page})=>{
+  await page.goto('/');
+  const lead=page.locator('.ed-lead');
+  if (!await lead.locator('img').count()) return;
+  const href=await lead.locator('a').getAttribute('href');
+  const title=await lead.locator('h1').innerText();
+  const image=await lead.locator('img').getAttribute('src');
+  await page.route(new URL(image,page.url()).href,route=>route.abort());
+  await page.reload();
+  await expect(lead).toHaveAttribute('data-image','text');
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:844});
+    await expect(lead.locator('.ed-visual')).toBeHidden();
+    if((await lead.locator('.ed-title p').textContent()).trim()){
+      await expect(lead.locator('.ed-title p')).toBeVisible();
+    }
+    await expect(lead.locator('h1')).toHaveText(title);
+    await expect(lead.locator('a')).toHaveAttribute('href',href);
+    await expect(lead.locator('time')).toBeVisible();
+    await expect(page.locator('.ed-lead + .ed-offer')).toBeVisible();
+  }
 });

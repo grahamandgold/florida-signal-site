@@ -88,6 +88,28 @@ def location(article, data):
     return scopes
 
 
+def place_label(article, data, override=None):
+    """Qualify local tags with one verified municipality, never the default desk."""
+    geo = article.get('geography_display') or {}
+    label = override or geo.get('display_label') or ''
+    if geo.get('kind') not in {'neighborhood', 'district', 'corridor', 'redevelopment-area', 'area'}:
+        return label
+    if geo.get('scope') in {'unincorporated', 'countywide'}:
+        return label
+    cities = {term['slug'] for term in article.get('taxonomy', []) if term['kind'] == 'municipality'}
+    if len(cities) != 1:
+        return label
+    scopes = location(article, data)
+    if len(scopes) != 1 or scopes[0][1] not in cities:
+        return label
+    city = scopes[0][2]
+    if not label:
+        return city
+    if label.casefold() == city.casefold() or label.casefold().endswith(', ' + city.casefold()):
+        return label
+    return f'{label}, {city}'
+
+
 def validate_routes(root, data):
     for market in data['markets']:
         for desk in market['desks'].values():
@@ -119,7 +141,7 @@ def news_filter(doc, articles, data):
         for br in intro.select('h1 br'):
             br.insert_after(' ')
         area = ' and '.join(m['name'] for m in data['markets'] if m['public'])
-        intro.select_one('.dek').string = 'Reporting on the places, projects and decisions shaping ' + area + '.'
+        intro.select_one('.dek').string = 'Follow development plans, sales and public decisions across ' + area + '.'
     listing = doc.select_one('main .story-list')
     if not listing:
         return
@@ -135,7 +157,7 @@ def news_filter(doc, articles, data):
         return
     bar = doc.new_tag('div', attrs={'class':'ed-places','hidden':''})
     field = doc.new_tag('label', attrs={'for':'ed-location'})
-    field.string = 'Reporting by place'
+    field.string = 'Filter by place'
     select = doc.new_tag('select', id='ed-location')
     def option(parent, key, label):
         entry = doc.new_tag('option', value=key)

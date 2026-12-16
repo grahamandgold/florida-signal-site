@@ -22,7 +22,19 @@
     if(busy){if(button instanceof HTMLInputElement&&button.type==='checkbox')button.checked=!button.checked;return;}busy=true;button.disabled=true;
     try{await fn();}catch(error){message(error.message,true);}finally{busy=false;button.disabled=false;}
   }
-  function showLogin(){ $('.member-intro').hidden=false;$('#sign-in-panel').hidden=false;$('#account-panel').hidden=true; }
+  function showLogin(){
+    $('#account-panel').hidden=true;
+    for (const selector of ['#account-greeting','#account-email','#member-interests','#member-saved',
+                            '#member-newsletters','#member-access','#member-archive','#billing-status']) {
+      $(selector).replaceChildren();
+    }
+    $('#display-name').value='';
+    $('#member-code').value='';
+    $('#signed-in-ack').checked=false;
+    initialInterestIds=[];hiddenInterestIds=[];
+    $('.member-intro').hidden=false;
+    $('#sign-in-panel').hidden=false;
+  }
   function selectMode(value){mode=value;$('#choose-sign-in').setAttribute('aria-pressed',String(mode==='sign-in'));$('#choose-create').setAttribute('aria-pressed',String(mode==='create'));$('#account-ack-label').hidden=mode!=='create';$('#account-ack').required=mode==='create';$('#sign-in-heading').textContent=mode==='create'?'Make room for what matters.':'Welcome back.';$('#email-submit').textContent=mode==='create'?'Create free account →':'Send sign-in code →';$('#member-email-form').hidden=false;$('#member-code-form').hidden=true;message('');}
   const menuToggle=$('#menu-toggle'),mobileMenu=$('#mobile-menu');
   if(menuToggle&&mobileMenu){function closeNavigation(){mobileMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Open navigation');}menuToggle.addEventListener('click',()=>{if(!mobileMenu.hidden)return closeNavigation();mobileMenu.style.top=Math.round($('.site-header').getBoundingClientRect().bottom)+'px';mobileMenu.hidden=false;menuToggle.setAttribute('aria-expanded','true');menuToggle.setAttribute('aria-label','Close navigation');});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileMenu.hidden){closeNavigation();menuToggle.focus();}});}
@@ -34,7 +46,7 @@
   });});
   $('#member-code-form').addEventListener('submit',event=>{event.preventDefault();action($('#code-submit'),async()=>{await api('verify','POST',{code:$('#member-code').value});$('#member-code').value='';await account();message('You’re signed in.');$('#account-greeting').setAttribute('tabindex','-1');$('#account-greeting').focus();});});
   $('#use-another-email').addEventListener('click',()=>{selectMode(mode);$('#member-code').value='';$('#member-email').focus();});
-  $('#member-logout').addEventListener('click',()=>action($('#member-logout'),async()=>{await api('logout','POST',{});await bootstrap();message('You’re signed out.');}));
+  $('#member-logout').addEventListener('click',()=>action($('#member-logout'),async()=>{await api('logout','POST',{});csrf='';$('#member-email-form').reset();showLogin();selectMode('sign-in');await bootstrap();message('You’re signed out.');}));
   $('#member-terms-form').addEventListener('submit',event=>{event.preventDefault();action(event.submitter,async()=>{await api('terms','POST',{accept_account_terms:$('#signed-in-ack').checked});await account();message('Your free account is ready.');});});
   $('#member-profile-form').addEventListener('submit',event=>{event.preventDefault();action(event.submitter,async()=>{await api('profile','PATCH',{display_name:$('#display-name').value});await account();message('Your name is saved.');});});
   $('#member-interests-form').addEventListener('submit',event=>{event.preventDefault();action(event.submitter,async()=>{const changes=[...document.querySelectorAll('input[name=member-interest]')].filter(i=>i.checked!==initialInterestIds.includes(i.value)).map(i=>({term_id:i.value,selected:i.checked}));await api('interests','PUT',{changes});for(const c of changes)initialInterestIds=c.selected?[...new Set([...initialInterestIds,c.term_id])]:initialInterestIds.filter(id=>id!==c.term_id);message('Your interests are saved. They help us tailor future coverage.');});});
@@ -54,14 +66,15 @@
     for(const [key,labelText] of Object.entries(products)){const label=text('label','');label.className='member-check';const input=document.createElement('input');input.type='checkbox';input.checked=a.newsletters.some(n=>n.product_key===key&&n.requested);const copy=text('span',''),savedState=text('small',a.newsletters.some(n=>n.product_key===key)?'Saved':'');savedState.className='member-save-state';copy.append(text('span',labelText),savedState);label.append(input,copy);newsletters.append(label);input.addEventListener('change',()=>{const wanted=input.checked;action(input,async()=>{try{const r=await api('newsletters','PUT',{product_key:key,requested:wanted});message(r.message);savedState.textContent='Saved';}catch(error){input.checked=!wanted;savedState.textContent='Change not saved';throw error;}});});}
     const access=$('#member-access');access.replaceChildren();
     const active=a.access.filter(x=>x.active&&Date.parse(x.valid_until)>Date.now()&&Date.now()-Date.parse(x.checked_at)<3600000);
-    access.append(text('p',active.length?active.map(x=>x.product_key==='condo-watch'?'Condo Watch':'Development Watch').join(' · '):'Your professional access will appear here when a subscription is active.'));
+    access.append(text('p',active.length?active.map(x=>({'condo-watch':'Condo Watch','pre-application-watch':'Pre-Application Watch','development-watch':'Development Watch'}[x.product_key] || 'Professional report')).join(' · '):'Your professional access will appear here when a subscription is active.'));
     const billing=await api('billing');$('#billing-status').textContent=billing.message;
-    if(billing.account_url){const link=text('a','Manage billing in Memberful →');link.href=billing.account_url;link.rel='noopener';link.target='_blank';$('#billing-status').append(document.createElement('br'),link);}
+    if(billing.account_url && /^https:\/\/floridasignal\.memberful\.com\//.test(billing.account_url)){const link=text('a','Manage billing in Memberful →');link.href=billing.account_url;link.rel='noopener';link.target='_blank';$('#billing-status').append(document.createElement('br'),link);}
     const archive=await api('archive');const archiveList=$('#member-archive');archiveList.replaceChildren();for(const item of archive.items){const li=text('li',''),link=text('a',item.title);link.href=base+'/api/member/download/'+encodeURIComponent(item.item_id);li.append(link);archiveList.append(li);}
     const intent=new URL(location.href).searchParams.get('save');if(intent&&/^fsa_[0-9A-HJKMNP-TV-Z]{26}$/.test(intent)){await api('saved','POST',{entity_id:intent});const u=new URL(location.href);u.searchParams.delete('save');history.replaceState(null,'',u);await account();message('Story saved to My Signal.');}
   }
   async function bootstrap(){
     try{const session=await api('session');if(session.preview)$('#preview-note').hidden=false;if(session.authenticated){await account();message('');}else{showLogin();message('');if(session.code_requested){$('#member-email-form').hidden=true;$('#member-code-form').hidden=false;message('Enter the code from your email, or use another email.');}}}catch(e){showLogin();$('#email-submit').disabled=true;message(e.message,true);}
   }
+  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   bootstrap();
 })();

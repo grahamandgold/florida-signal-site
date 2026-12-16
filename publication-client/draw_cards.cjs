@@ -29,7 +29,7 @@ fs.mkdirSync(dest,{recursive:true});
       if(u.origin!=='https://cards.invalid')return route.abort();
       if(u.pathname==='/')return route.fulfill({body:markup,contentType:'text/html'});
       const file=path.resolve(root,'.'+u.pathname);
-      if(!file.startsWith(root+'/')||!/\.(?:woff2|png|jpg|svg)$/.test(file))return route.abort();
+      if(!file.startsWith(root+'/')||!/\.(?:woff2|png|jpg|webp|svg)$/.test(file))return route.abort();
       return route.fulfill({path:file});
     });
     await page.goto('https://cards.invalid/');
@@ -41,7 +41,7 @@ fs.mkdirSync(dest,{recursive:true});
     },{brand,atlas});
     for(const [id,job] of Object.entries(jobs)){
       if(!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Invalid card id');
-      if(job.photo&&!/^\/assets\/editorial\/[a-f0-9]{64}\.(png|jpg)$/.test(job.photo))throw Error('Unexpected article image');
+      if(job.photo&&!/^\/assets\/(?:editorial\/[a-f0-9]{64}\.(?:png|jpg|webp)|site-20261129\/places\/[a-z0-9-]+\.jpg)$/.test(job.photo))throw Error('Unexpected article image');
       job.picture=job.photo||layouts[job.art]||'';
       await page.evaluate(data=>window.renderCard(data),job);
       const img=await page.screenshot({type:'jpeg',quality:94});

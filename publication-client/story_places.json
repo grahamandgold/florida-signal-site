@@ -1,0 +1,163 @@
+{
+  "north-ocean": {
+    "lat": 26.15482,
+    "lon": -80.10168,
+    "z": 17,
+    "year": 2025,
+    "caption": "North Ocean Boulevard near 2001 N. Ocean Blvd., Fort Lauderdale.",
+    "alt": "Condo buildings between the Intracoastal Waterway and the beach along North Ocean Boulevard.",
+    "sha256": "01381f9560a6c031e81d955fd417de2a23352311308c64cec28eb6679536234c",
+    "article": "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T",
+    "revision": "rev_A1B335618092464397CA0D9CE9",
+    "area": "North Ocean Boulevard near The Vue"
+  },
+  "hall-of-fame": {
+    "lat": 26.1164,
+    "lon": -80.1065,
+    "z": 17,
+    "year": 2025,
+    "caption": "The swimming complex between the Intracoastal Waterway and Fort Lauderdale beach.",
+    "alt": "An aerial view of the competition pools, marina and waterfront along the barrier island.",
+    "sha256": "c441efdbb6e93540a9574fab3253aae359ff8d2bc44363645d34ddc8e3479cdd",
+    "article": "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1",
+    "revision": "rev_01M8QT8PQ1PN15XXF96VM6B388",
+    "area": "Swimming Hall of Fame waterfront"
+  },
+  "hallandale": {
+    "lat": 25.987,
+    "lon": -80.143,
+    "z": 16,
+    "year": 2025,
+    "caption": "Hallandale Beach street grid. Shuttle routes are not shown.",
+    "alt": "Streets, housing and a stretch of the racetrack in Hallandale Beach.",
+    "sha256": "8c9af45175858248d9166015e12b60089a615a0f180ac5067e445624c290e69d",
+    "article": "fsa_01M8Q3HK19Y7TYN330BRJWVCHX",
+    "revision": "rev_01M8QT8PQ1CXZ06RWNDTS0ACHA"
+  },
+  "airport": {
+    "lat": 26.0715,
+    "lon": -80.145,
+    "z": 17,
+    "year": 2025,
+    "caption": "The terminal area at Fort Lauderdale–Hollywood International Airport.",
+    "alt": "Airport concourses, parked planes and the parking garage seen from above.",
+    "sha256": "f0b1060f10c83bf46ecbcd16c4f7a8bd5eca741290aeb08bb55ce2bf2778962d",
+    "article": "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK",
+    "revision": "rev_01M8QT8PQ12Q5WFRT02A8M59C3",
+    "area": "Airport terminal area"
+  },
+  "housing": {
+    "lat": 26.128,
+    "lon": -80.185,
+    "z": 15,
+    "year": 2025,
+    "caption": "Central Broward County. This regional view does not identify sites selected for funding.",
+    "alt": "Residential blocks and the highway corridor in central Broward County.",
+    "sha256": "71cc866456a559fb4928a7a1fda8eccfd545003a59c966ce6521dae8b2b3492e",
+    "article": "fsa_01M8Q3HK19WYTZ4AD4VX80XHFE",
+    "revision": "rev_01M8QT8PQ1E23WP154NJX61526"
+  },
+  "central-city": {
+    "lat": 26.1407,
+    "lon": -80.1404,
+    "z": 16,
+    "year": 2025,
+    "caption": "Blocks north of Sunrise Boulevard in Fort Lauderdale. Grant recipients are not identified.",
+    "alt": "Houses and the rail corridor near Fort Lauderdale’s Central City district.",
+    "sha256": "57c2237a5eab3c5a5a63e23e243d16e0c7996eb9bb4bfa182485fda651f6b45e",
+    "article": "fsa_01M8Q3HK18QANC23FXDGT9NNG3",
+    "revision": "rev_01M8QT8PQ1SSBPQGYA67CVYDVR"
+  },
+  "broadview": {
+    "lat": 26.103,
+    "lon": -80.207,
+    "z": 15,
+    "year": 2026,
+    "caption": "Broadview Park and surrounding neighborhoods in Broward County. This is a regional view, not a proposed data center site.",
+    "alt": "Broward neighborhoods and the highway near the unincorporated community of Broadview Park.",
+    "sha256": "46fb9a22e83981ecb0e9f8e863e0c210cc95b1b0c0718399e19104ebb94d5176",
+    "article": "fsa_01M8Q3HK18Q23Q97F0M8QMGS3W",
+    "revision": "rev_01M8QT8PQ157G0H9YJWPYCPW1Y"
+  },
+  "sw-29": {
+    "lat": 26.09841,
+    "lon": -80.1832,
+    "z": 19,
+    "year": 2026,
+    "caption": "The 1700 and 1800 blocks of SW 29th Avenue. The request covered 1769 and 1841.",
+    "alt": "Two tree-covered properties along SW 29th Avenue and the surrounding residential blocks.",
+    "sha256": "6b6b9dfe5727468072a83f2cc60c5efbc15a63610fb0b449f4da2cbe66ba945c",
+    "article": "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3",
+    "revision": "rev_01M8S6BF8VGAQ6TACMJGK4454B",
+    "area": "SW 29th Avenue, blocks 1700 and 1800"
+  },
+  "sistrunk": {
+    "lat": 26.12917,
+    "lon": -80.15204,
+    "z": 18,
+    "year": 2026,
+    "caption": "The Sistrunk Boulevard corridor near NW Eighth Avenue in Fort Lauderdale.",
+    "alt": "The blocks around the proposed Sistrunk View site south of Sistrunk Boulevard.",
+    "sha256": "5cd66e7dff1e7ed7882dd6b239f047d2890a48f77e5b8acf30a9e3cd7b73eb42",
+    "article": "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ",
+    "revision": "rev_01M8S6BF8S417JM17278FKANTT",
+    "area": "Sistrunk Boulevard near NW Eighth Avenue"
+  },
+  "north-federal": {
+    "lat": 26.202871,
+    "lon": -80.108402,
+    "z": 18,
+    "year": 2025,
+    "caption": "The office property at 6000 N. Federal Highway and neighboring buildings.",
+    "alt": "An office building and parking area beside North Federal Highway in Fort Lauderdale.",
+    "sha256": "c4869b5eee3b45e80c5dcf1f1bc5e6165ec443335bb52106bb3a015e3af25149",
+    "article": "fsa_01M8Q3HK18YE73423CDV6G6YF7",
+    "revision": "rev_01M8QT8PQ0C18KC125MYJZJQT9",
+    "area": "6000 N. Federal Highway"
+  },
+  "english-park": {
+    "lat": 26.139714,
+    "lon": -80.116424,
+    "z": 17,
+    "year": 2025,
+    "caption": "George English Park on Bayview Drive, one of five sandbag distribution sites listed by the city.",
+    "alt": "Tennis courts and a waterfront park along Bayview Drive.",
+    "sha256": "6a5432b0282974cbe27106346ee0794bf0a91511f6c909a74ed0190f8d2202b8",
+    "article": "fsa_01M8Q3HK18GMQAD7HWKZPTG1AK",
+    "revision": "rev_01M8S4PX3QVMR06TDXHEXJGTE9"
+  },
+  "uptown": {
+    "lat": 26.205852,
+    "lon": -80.151491,
+    "z": 18,
+    "year": 2025,
+    "caption": "The office complex around 6301 NW Fifth Way in Uptown.",
+    "alt": "Office buildings and parking lots around a pond near NW Fifth Way.",
+    "sha256": "4f1fd1573cd6c31de1284f11b31b6c8c4877fd4461c519c324767f91bcc795c3",
+    "article": "fsa_01M8Q3HK18H406JYF4WAAD3T28",
+    "revision": "rev_01M8QT8PQ01E1BVW90J6CM5VFY",
+    "area": "6301 NW Fifth Way"
+  },
+  "adderley": {
+    "lat": 26.128586,
+    "lon": -80.151196,
+    "z": 18,
+    "year": 2026,
+    "caption": "The block at 501 NW Seventh Avenue just south of Sistrunk Boulevard.",
+    "alt": "Apartment buildings on the block along NW Seventh Avenue.",
+    "sha256": "7cb63835a6e6150cfb7662cfb00d637e4cbab6d331a6d2050b2fcece69d550e6",
+    "article": "fsa_01M8Q3HK18W9CH4PAW60PPPR82",
+    "revision": "rev_01M8QT8PQ0B98000JQRTTQ652K",
+    "area": "501 NW Seventh Avenue"
+  },
+  "broward": {
+    "lat": 26.136,
+    "lon": -80.214,
+    "z": 14,
+    "year": 2025,
+    "caption": "Regional view of Broward County. The specific site is not pictured.",
+    "alt": "Streets and waterways in developed Broward County.",
+    "sha256": "1d11d843f840a3f76252c12c4774e4bff7c05e4ddec435500a3a1843edac410e",
+    "fallback_market": "broward"
+  }
+}

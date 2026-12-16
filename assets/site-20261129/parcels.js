@@ -62,7 +62,7 @@
       style:{color:'#47fff1',weight:3,dashArray:'9 5',fill:false,className:'ra-outline'},
       onEachFeature:(feature,layer)=>{
         const name=document.createElement('span');
-        name.textContent=feature.properties.OFFICIALNAME;
+        name.textContent=feature.properties.OFFICIALNAME+', Fort Lauderdale';
         layer.bindTooltip(name,{sticky:true});
       }
     });

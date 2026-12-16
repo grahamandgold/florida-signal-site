@@ -14,6 +14,8 @@ import fcntl, hashlib, json, re, shutil, tempfile
 import xml.etree.ElementTree as X
 from bs4 import BeautifulSoup
 import wire_adapter as W
+import markets
+from functools import lru_cache
 
 ORIGIN='https://thefloridasignal.com'
 FREE_WEEKLY_DISPLAY_NAME='The Broward Lede'
@@ -42,8 +44,12 @@ def stamp(value, *, exact=False):
     d=W.instant(value).astimezone(ZoneInfo('America/New_York'))
     label=d.strftime('%b. %-d, %Y')
     return '<time datetime="'+E(value,quote=True)+'"'+('' if exact else ' data-story-time="published"')+'>'+E(label)+'</time>'
+@lru_cache(maxsize=1)
+def coverage():
+    return markets.load()
+
 def labels(a):
-    return ' · '.join(E(x) for x in [a.get('geography_display',{}).get('display_label'),
+    return ' · '.join(E(x) for x in [markets.place_label(a, coverage()),
                      a.get('topic_display',{}).get('label'),a['stage_label'].replace('_',' ')] if x)
 
 def block(b):

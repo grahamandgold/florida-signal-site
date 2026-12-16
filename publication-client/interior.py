@@ -7,6 +7,7 @@ from pathlib import Path
 
 import markets
 import research_edition
+import story_visuals
 from bs4 import BeautifulSoup
 
 ASSET = "/assets/site-20261129/"
@@ -42,23 +43,6 @@ PAGES = {
     "research/": "research",
     "meetings/": "calendar",
     "404.html": "missing",
-}
-# These additions are visual treatments for individual approved revisions only.
-# An edited story loses its treatment automatically, including the numeric display.
-MEASURES = {
-    "fsa_01M8Q3HK19Y7TYN330BRJWVCHX": ("$8.44M", "shuttle proposal"),
-    "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T": ("$1.1M", "repair application"),
-    "fsa_01M8Q3HK19WYTZ4AD4VX80XHFE": ("$27M", "housing plan"),
-    "fsa_01M8Q3HK18Q23Q97F0M8QMGS3W": ("Broward", "data centers"),
-    "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK": ("$25.7M", "proposed contract"),
-    "fsa_01M8Q3HK18GMQAD7HWKZPTG1AK": ("300+", "flood requests"),
-    "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ": ("19", "permit filings"),
-    "fsa_01M8Q3HK18QANC23FXDGT9NNG3": ("$300K", "proposed grants"),
-    "fsa_01M8Q3HK18W9CH4PAW60PPPR82": ("$8.4M", "loan"),
-    "fsa_01M8Q3HK18H406JYF4WAAD3T28": ("6 acres", "rezoning proposal"),
-    "fsa_01M8Q3HK18YE73423CDV6G6YF7": ("345", "proposed homes"),
-    "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3": ("38", "proposed homes"),
-    "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1": ("$690K", "proposed grants"),
 }
 
 
@@ -103,40 +87,17 @@ def contents(doc, target):
     parent.insert_before(nav)
 
 
-# Two published addresses have first-party locator maps. Keep a new revision
-# or a future editorial photo in control of its own imagery.
-LOCATORS = {
-    "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T": ("n-ocean-2001.jpg", "2001 N. Ocean Blvd."),
-    "fsa_01M8Q3HK18YE73423CDV6G6YF7": ("6000-n-federal-locator.jpg", "6000 N. Federal Highway"),
-}
-OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-
-
-def story(doc, metric, locator):
+def story(doc):
     article = doc.select_one("main article")
     meta = article.select_one("p.meta")
     if not meta:
         return
     article.insert_before(node('<a class="in-back" href="/news/">← All reporting</a>'))
     # Add context outside the signed article copy. Do not change source, author or time.
-    if locator and not article.select_one("figure"):
-        file, caption = locator
-        meta.insert_after(
-            node(
-                f'<figure class="in-locator"><img src="{ASSET}{file}" alt="Location of {caption} in Fort Lauderdale"/><figcaption>{caption} · Map {OSM}</figcaption></figure>'
-            )
-        )
-    elif metric and not article.select_one("figure"):
-        value, desc = metric
-        article["class"] = article.get("class", []) + ["in-quantified"]
-        meta.insert_after(
-            node(
-                f'<div class="in-fact" aria-hidden="true"><strong>{value}</strong><span>{desc}</span></div>'
-            )
-        )
     # Lead art belongs with the headline, ahead of a long summary on phones.
-    lead = article.select_one("figure.in-locator, figure.ed-feature-pic")
+    lead = article.select_one("figure.article-photo, figure.in-locator, figure.ed-feature-pic")
     if lead:
+        lead.img["loading"]="eager"
         article.h1.insert_after(lead.extract())
     sources = article.select_one(".source-trail")
     if sources:
@@ -145,21 +106,15 @@ def story(doc, metric, locator):
 
 
 def news(doc, art):
-    locators = {ASSET + file for file, _ in LOCATORS.values()}
-    if any(src in locators for src, _ in art.values()):
-        listing = doc.select_one("main .story-list")
-        listing.insert_after(node(f'<p class="section-note in-credit">Locator maps {OSM}</p>'))
+    if any(src and "/places/" in src for src in art.values()):
+        doc.select_one("main .story-list").insert_after(node('<p class="section-note in-credit">Aerials · Broward County Property Appraiser. See each story for the imagery date and location.</p>'))
     for row in doc.select("main .story-list article"):
         link = row.select_one("h3 a")
         if not link:
             continue
-        src, metric = art.get(link.get("href"), (None, None))
+        src = art.get(link.get("href"))
         if src:
             thumb = photo(src, "in-thumb")
-        elif metric:
-            thumb = node(
-                f'<div class="in-thumb in-metric" aria-hidden="true"><strong>{metric[0]}</strong><span>{metric[1]}</span></div>'
-            )
         else:
             continue
         row.insert(0, thumb)
@@ -210,7 +165,10 @@ def magazine(doc, page):
         doc.select_one("#live-map")["src"] = doc.select_one("#live-map")["src"].partition("#")[0]
         doc.select_one("h1").string = "Records map"
     if page == "news":
-        doc.select_one("h1").string = "News & intelligence"
+        doc.select_one("h1").string = "Local reporting"
+        rss = doc.select_one('.page-intro a[href="/rss.xml"]')
+        if rss and doc.footer.nav:
+            doc.footer.nav.append(rss.extract())
         doc.select_one(".page-intro .eyebrow").string = "Broward County"
     if page == "calendar":
         doc.select_one("h1").string = "Public meetings"
@@ -234,29 +192,22 @@ def magazine(doc, page):
         attach_intro(doc, *art[page])
 
 
-def prepare(out, feed, archive, shell, coverage):
+def prepare(out, feed, shell, coverage):
     out = Path(out)
     pics = {}
     pages = {}
+    areas = {}
     for a in feed["articles"]:
         url = a["canonical_path"]
-        k = a["article_id"]
         path = out / url.strip("/") / "index.html"
         d = BeautifulSoup(path.read_text(), "html.parser")
-        img = d.select_one("main article figure img")
-        metric = MEASURES.get(k) if archive.get(k) == a["revision_id"] else None
-        src = img.get("src") if img else None
-        locator = LOCATORS.get(k) if archive.get(k) == a["revision_id"] else None
-        if not src and locator:
-            src = ASSET + locator[0]
-        elif not src and k == "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1" and metric:
-            src = COAST
-        # Future reports with no lead art can show the size of their source trail.
-        # This count comes from the same links displayed to readers.
-        links = len(d.select("article .source-trail li a"))
-        count = (str(links), "source link" if links == 1 else "source links") if links else None
-        pics[url] = (src, metric or count)
-        story(d, metric, locator)
+        img = d.select_one("main article figure.article-photo img, main article figure.story-place img")
+        pics[url] = img.get("src") if img else None
+        if d.select_one("figure.story-place a.view-nearby"):
+            slug = story_visuals.aerial(a, coverage)["area"]
+            view = story_visuals.VIEWS[slug]
+            areas[slug] = dict(lat=view["lat"], lon=view["lon"], name=view["area"], url=url)
+        story(d)
         pages[path] = (d, "story")
     for rel in list(PAGES) + list(DESKS):
         path = out / rel
@@ -295,7 +246,7 @@ def prepare(out, feed, archive, shell, coverage):
                 d.select_one('script[src^="/app.js"]').insert_before(js)
             sub = d.select_one(".ed-sub")
             # These legacy tools have a separate embedded signup implementation.
-            sub.replace_with(node('<a class="ed-sub" href="/newsletters/">Get the Lede</a>'))
+            sub.replace_with(node('<a class="ed-sub" href="/newsletters/">Free newsletter</a>'))
             if title and d.h1:
                 d.h1.string = title
             if page == "room":
@@ -316,10 +267,11 @@ def prepare(out, feed, archive, shell, coverage):
         else:
             page = PAGES[rel]
         if page == "nearby":
-            d.select_one(".ed-sub").replace_with(node('<a class="ed-sub" href="/newsletters/">Get the Lede</a>'))
+            d.select_one(".ed-sub").replace_with(node('<a class="ed-sub" href="/newsletters/">Free newsletter</a>'))
             # Regenerate from signed public rows. A withdrawal or revision removes
             # the previous link. No inference from a street, name or distance.
             links = d.select_one("#nb-reporting")
+            links["data-views"] = json.dumps(areas, separators=(",", ":"))
             for article in feed["articles"]:
                 for entity in article.get("entities") or []:
                     if entity.get("type") != "record":

@@ -3,3 +3,51 @@
 .member-main{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);column-gap:64px;align-items:start}#preview-note,#member-status,#account-panel{grid-column:1/-1}.member-intro h1{font-size:clamp(46px,5vw,64px)}.member-intro>p:last-child{font-size:19px}.member-intro{padding-top:16px}#member-interests details{border-bottom:1px solid #d6e4ea;padding:12px 0}#member-interests summary{font-weight:600;color:#0b2534;cursor:pointer;min-height:32px}.member-grid{align-items:start}@media(max-width:850px){.member-main{display:block}.member-intro{padding-top:0}.member-intro h1{font-size:46px}.member-intro>p:last-child{font-size:18px}.member-intro{margin-bottom:24px}.member-main{padding-top:24px}#preview-note{margin-bottom:24px;padding:12px 16px;font-size:14px}}
 
 #member-interests summary{min-height:44px;box-sizing:border-box;line-height:20px;padding:12px 0}.member-check{min-height:44px;box-sizing:border-box}.member-save-state{display:block;color:#006f84;font-size:12px;margin-top:4px}.member-account-heading .button{border:1px solid #9eb6c3;background:#fff;padding:10px 16px;min-height:44px;color:#0759ed;font:600 14px Archivo,Arial,sans-serif;cursor:pointer}
+
+/* Match the newsroom edition. No account or saved results in the public build. */
+body[data-edition][data-member-page]{--sans:Archivo,Arial,sans-serif;background:#071827;color:#f1f8ff;font:470 16px/1.5 var(--sans)}
+body[data-member-page] [hidden]{display:none!important}
+body[data-member-page] .member-main{max-width:1100px;gap:30px 52px;padding-top:clamp(16px,4vw,52px)}
+body[data-member-page] .member-intro h1{font:800 clamp(47px,6vw,77px)/1 Archivo,sans-serif;font-stretch:76%;letter-spacing:-.02em;color:white}
+body[data-member-page] :is(.member-intro,.member-card,.member-account-heading) p{color:#c5d8e5;font-family:var(--sans)}
+body[data-member-page] .member-main .eyebrow{font:680 14px/1.3 var(--sans);color:#6fe7d9;text-transform:none;letter-spacing:0}
+body[data-member-page] .member-card{background:#102c42;border:1px solid #345266;border-radius:10px;color:white}
+body[data-member-page] .member-card h2,body[data-member-page] .member-account-heading h2{font:730 32px/1.08 var(--sans);font-stretch:80%;color:white}
+body[data-member-page] .member-main :is(label,summary){color:#f1f8ff;font:610 16px/1.4 var(--sans)}
+body[data-member-page] .member-main :is(button,input){font-family:var(--sans);border-radius:6px}
+body[data-member-page] .member-main .primary,body[data-member-page] .member-tabs [aria-pressed=true]{background:#6fe7d9;color:#052236;border-color:#6fe7d9;font-weight:735}
+body[data-member-page] .member-tabs button[aria-pressed=false]{background:#102c42;color:white;border-color:#537085}
+body[data-member-page] :is(.member-main,.member-footer) a,body[data-member-page] .member-save-state{color:#78eddf}
+body[data-member-page] .member-main input:not([type=checkbox]){background:#fff;color:#0b243a}
+body[data-member-page] .member-main #member-status{color:#b3f9eb;min-height:0;padding:0}
+body[data-member-page] .member-main #member-status:empty{display:none}
+body[data-member-page] .member-main #member-status[data-error=true]{color:#ffcc9e}
+body[data-member-page] .member-card button:focus-visible{outline-color:#ffcf84}
+body[data-member-page] #account-panel{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+body[data-member-page] .member-footer{background:#0b2135;color:#c5d8e5}
+.account-help{grid-column:1/-1;font-size:15px;padding:16px 0;line-height:2;margin:0;border-top:1px solid #345266}
+.account-help a{display:inline-block;min-height:44px;padding-block:7px}
+@media(max-width:850px){body[data-member-page] .member-main{padding-inline:16px}.account-help{margin-top:24px}body[data-member-page] .member-card{padding:18px}.member-card input{max-width:100%}}
+body[data-member-page] .member-tabs{border-color:#4a697f;gap:12px}
+body[data-member-page] .member-tabs button{padding-inline:10px;min-height:44px}
+body[data-member-page] .member-tabs button[aria-pressed=true]{box-shadow:none}
+body[data-member-page] #preview-note{margin:0;color:#89eade;background:#123247;padding:8px 14px;border-radius:6px;grid-column:1/-1}
+body[data-member-page] .member-grid{display:grid;gap:18px}
+body[data-member-page] .member-footer p{color:#c5d8e5}
+body[data-member-page] .member-main a:hover{color:white}
+@media(max-width:850px){body[data-member-page] .member-tabs button{font-size:14px}body[data-member-page] .member-main .member-grid{grid-template-columns:minmax(0,1fr)}}
+body[data-member-page] .member-main #preview-note{margin-bottom:16px}
+body[data-member-page] .member-main .member-saved a{line-height:1.45}
+body[data-member-page] #member-logout,body[data-member-page] .member-saved button{color:#082036;border:none;background:#81e6da;border-radius:5px;min-height:44px;padding-inline:13px}
+body[data-member-page] .member-main fieldset{min-width:0}
+body[data-member-page] .member-main legend{color:white}
+body[data-member-page] #member-interests summary{color:#91ede1}
+body[data-member-page] #member-interests details,body[data-member-page] .member-saved li,body[data-member-page] .member-account-heading{border-color:#345266}
+body[data-member-page] .member-saved button,body[data-member-page] #member-logout{flex-shrink:0;white-space:nowrap;font-weight:650;cursor:pointer}
+body[data-member-page] .member-saved li{gap:12px}
+body[data-member-page] .member-stack{display:grid;gap:18px;min-width:0}
+body[data-member-page] .member-card p:last-child{margin-bottom:0}
+body[data-member-page] .member-save-state{font-size:14px}
+body[data-member-page] .member-main #member-status[data-error=true]{background:#492f24}
+body[data-member-page] .member-main #use-another-email{color:#82f0e0;background:transparent;border:none;min-height:44px}
+@media(min-width:1260px){body[data-member-page] .ed-head a.ed-sub{display:flex;align-items:center}}

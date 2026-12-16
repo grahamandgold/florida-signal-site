@@ -48,6 +48,32 @@ class MarketCoverage(unittest.TestCase):
         for scope in ("unincorporated", "countywide"):
             self.assertEqual(markets.location(story("broward",scope=scope),self.data)[0][1],scope)
 
+    def test_city_qualifies_a_local_tag_from_the_signed_place(self):
+        for city, name in [('fort-lauderdale','Fort Lauderdale'), ('hallandale-beach','Hallandale Beach')]:
+            article = story('broward', city)
+            for kind in ('neighborhood','corridor','district','redevelopment-area','area'):
+                article['geography_display'].update(kind=kind, display_label='East End')
+                self.assertEqual(markets.place_label(article,self.data), 'East End, ' + name)
+                self.assertEqual(markets.place_label(article,self.data, 'East End, ' + name), 'East End, ' + name)
+            article['geography_display'].update(kind='municipality', display_label=name)
+            self.assertEqual(markets.place_label(article,self.data), name)
+        self.palm['public'] = True
+        next_city = story('palm-beach','boca-raton')
+        next_city['geography_display'].update(kind='neighborhood',display_label='Downtown')
+        self.assertEqual(markets.place_label(next_city,self.data), 'Downtown, Boca Raton')
+
+    def test_unspecified_or_ambiguous_city_stays_unqualified(self):
+        article = story('broward')
+        article['geography_display'].update(kind='district',display_label='Central Beach')
+        self.assertEqual(markets.place_label(article,self.data), 'Central Beach')
+        for city in ('fort-lauderdale','hallandale-beach'):
+            article['taxonomy'].append(dict(kind='municipality',slug=city))
+        self.assertEqual(markets.place_label(article,self.data), 'Central Beach')
+        for kind, label in [('facility','FLL Airport'),('county','Broward County')]:
+            article = story('broward','fort-lauderdale')
+            article['geography_display'].update(kind=kind,display_label=label)
+            self.assertEqual(markets.place_label(article,self.data), label)
+
     def test_palm_beach_county_is_separate_from_the_town(self):
         for record in [story("palm-beach", "palm-beach"),story("broward","boca-raton"),
                        story("broward", "unknown"),story("palm-beach","fort-lauderdale")]:

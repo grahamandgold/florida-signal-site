@@ -1368,7 +1368,7 @@
     state.polygonLayer = L.geoJSON(geojson, {
       style: { color: "#00796f", weight: 1.1, opacity: .58, fillColor: "#76d4c0", fillOpacity: .055 },
       onEachFeature: function (feature, layer) {
-        layer.bindTooltip(escapeHtml(neighborhoodName(feature)), { sticky: true, direction: "top", opacity: .95 });
+        layer.bindTooltip(escapeHtml(neighborhoodName(feature) + ", Fort Lauderdale"), { sticky: true, direction: "top", opacity: .95 });
         layer.on("click", function () { map.fitBounds(layer.getBounds(), { padding: [22, 22], maxZoom: 15 }); });
       }
     }).addTo(map);
