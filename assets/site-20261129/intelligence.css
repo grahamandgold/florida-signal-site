@@ -1,0 +1,43 @@
+#intelligence {font:600 16px/1.4 Archivo,Arial,sans-serif;color:#f8fcff;margin-block:20px 0;padding-block:0;border:0}
+#intelligence:not([data-ready]),#intelligence [hidden]{display:none!important}
+.ip-container{border:1px solid #286071;border-radius:11px;overflow:hidden;background:#112c3e}
+.ip-tools,.ip-brand,.ip-tabs,.ip-tabs button,.ip-action,.ip-links,.ip-report>div,.ip-mask span{display:flex;align-items:center}
+.ip-tools{background:#0d3846;gap:22px;padding:0 26px;min-height:78px;justify-content:space-between}
+.ip-brand{gap:11px;color:var(--ed-aqua)}
+.ip-brand strong{font:780 29px/1 Archivo,Arial,sans-serif;letter-spacing:-.038em;color:white}
+.ip-brand small{display:block;font-size:13px;margin-top:3px}
+.ip-tabs{gap:clamp(16px,2vw,30px);align-self:stretch}
+.ip-tabs button{font:inherit;gap:6px;color:#dcf1f3;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;min-height:48px;padding:3px 0 0}
+.ip-tabs svg{color:#a1cad3}
+.ip-tabs [aria-selected=true],.ip-tabs button:hover{border-color:var(--ed-aqua);color:var(--ed-aqua)}
+#intelligence .ip-action{font:730 15px/1.15 Archivo,sans-serif;border:0;border-radius:5px;background:var(--ed-aqua);padding:0 16px;min-height:46px;color:#071c29;cursor:pointer;justify-content:center;text-decoration:none;white-space:nowrap}
+#intelligence .ip-action:hover{background:#aff6ee}
+#intelligence [aria-expanded=true]{background:#19495a;color:white}
+#intelligence :is(a,button):focus-visible{outline:3px solid #ffda92;outline-offset:-3px}
+.ip-panel{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:5%;padding:32px 4%}
+.ip-pitch>span{font-size:14px;color:var(--ed-aqua)}
+#intelligence .ip-pitch h2{font:790 clamp(34px,3.42vw,49px)/1.04 Archivo,sans-serif;font-stretch:76%;letter-spacing:-.021em;color:white;margin:10px 0 14px;text-wrap:pretty}
+.ip-pitch p{font:470 17px/1.48 Archivo,sans-serif;color:#d4e2ee;margin:0;max-width:48ch}
+.ip-links{margin-top:19px;gap:6px 18px;flex-wrap:wrap}
+.ip-links a{font:630 15px/1.35 Archivo,sans-serif;color:white;text-decoration:underline;text-underline-offset:5px;display:flex;align-items:center;min-height:44px}
+.ip-report{background:#f8fbfe;color:#0c283c;border-radius:8px;overflow:hidden}
+.ip-report>div{padding:12px 16px;justify-content:space-between;gap:5px;font-size:14px;flex-wrap:wrap}
+.ip-report strong{font-size:17px}
+.ip-report span{font-size:13px;color:#315675}
+.ip-report .ip-view{height:146px;position:relative;padding:0}
+.ip-view img{width:100%;height:100%;object-fit:cover}
+.ip-view small{position:absolute;bottom:0;right:0;background:#001525ce;color:white;font:500 13px/1.3 Archivo,sans-serif;padding:4px 7px}
+.ip-report .ip-mask{justify-content:center;isolation:isolate;position:relative;padding:13px 0 19px;border-top:1px solid #dae6ef;margin-inline:14px}
+.ip-mask:before{content:'';position:absolute;inset:8px 0;background:repeating-linear-gradient(#183b5735 0 6px,transparent 6px 16px);mask:linear-gradient(90deg,black 28%,transparent 28% 44%,black 44% 68%,transparent 68% 82%,black 82%);filter:blur(3px);z-index:-1}
+.ip-mask span{gap:6px;background:white;border:1px solid #c4d5e1;border-radius:24px;padding:6px 12px}
+@media(max-width:980px){.ip-tools{padding:0 16px;gap:12px}.ip-tabs button{font-size:14px}.ip-panel{padding:22px;gap:4%}.ip-brand strong{font-size:24px}}
+@media(max-width:880px){.ip-tools{display:grid;grid-template-columns:1fr auto;gap:0;padding:12px 14px 0}.ip-tabs{grid-row:2;grid-column:span 2;justify-content:space-between;gap:4px}.ip-brand{gap:6px}.ip-brand svg{width:24px}.ip-tabs button{gap:3px}.ip-tabs svg{width:13px}#intelligence .ip-action{font-size:14px;min-height:44px;padding-inline:12px}.ip-links a{font-size:14px}}
+@media(max-width:720px){#intelligence{margin-block:12px 17px}.ip-panel{display:block;padding:18px 15px}.ip-report{margin-top:16px}.ip-brand strong{font-size:23px}.ip-pitch p{font-size:16px}.ip-report .ip-view{height:120px}.ip-report strong{font-size:15px}.ip-report>div{padding:11px 12px;font-size:13px}.ip-links{margin-top:12px;column-gap:12px}.ip-tabs button{font-size:13.5px}#intelligence .ip-action{font-size:13px;padding-inline:10px}.ip-pitch>span{font-size:13px}}
+@media(max-width:384px){.ip-brand svg,.ip-tabs svg{display:none}.ip-tools{padding-inline:10px}.ip-brand strong{font-size:20px}.ip-tabs button{font-size:13px}.ip-view small{font-size:12px}.ip-links{justify-content:center}.ip-links .ip-action{width:100%}}
+#intelligence .ip-brand svg{width:32px;height:32px}
+#intelligence .ip-tabs svg{width:15px;height:15px}
+@media(max-width:720px){#intelligence .ip-brand svg{width:24px;height:24px}#intelligence .ip-tabs svg{width:13px;height:13px}}
+
+/* One filled primary action on the closed homepage, for the trial. */
+#intelligence #ip-toggle{background:transparent;color:var(--ed-aqua);padding-inline:4px}
+#intelligence #ip-toggle:hover{text-decoration:underline;text-underline-offset:4px}

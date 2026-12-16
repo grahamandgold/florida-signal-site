@@ -4,23 +4,43 @@ from bs4 import BeautifulSoup as Soup
 import hashlib, html, json, re
 from urllib.parse import urlsplit
 import markets
+import story_visuals
+from intelligence import previews
 
 asset='assets/site-20261129'
 font='archivo-latin-standard-normal.woff2'
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
 compact=lock+'lockups/fs-lockup-compact-reverse-colorbar-2470.png'
 portal="https://billing.stripe.com/p/login/bJecN59U60tygrp6R4asg00"
-ico={'nearby':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>','map':'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>','search':'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>','menu':'<path d="M2 5h20M2 12h20M2 19h20"/>','x':'<path d="M4 4l16 16M4 20L20 4"/>','right':'<path d="M4 12h16m-7-7 7 7-7 7"/>','person':'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','sheet':'<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/>','deed':'<path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/>','faa':'<path d="M2 12 10 9V5q2-6 4 0v4l8 3v3l-8-2v5l2 2v1l-4-1-4 1v-1l2-2v-5l-8 2z"/>','next':'<path d="m9 5 7 7-7 7"/>','date':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>'}
+ico={'home':'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>','nearby':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>','map':'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>','search':'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>','menu':'<path d="M2 5h20M2 12h20M2 19h20"/>','x':'<path d="M4 4l16 16M4 20L20 4"/>','right':'<path d="M4 12h16m-7-7 7 7-7 7"/>','person':'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','sheet':'<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/>','deed':'<path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/>','faa':'<path d="M2 12 10 9V5q2-6 4 0v4l8 3v3l-8-2v5l2 2v1l-4-1-4 1v-1l2-2v-5l-8 2z"/>','next':'<path d="m9 5 7 7-7 7"/>','date':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>'}
 def icon(key):return f'<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ico[key]}</svg>'
 def frag(s):return Soup(s,'html.parser')
 def read(file):return frag(file.read_text())
 def save(file,s):
     file.write_text(str(s),encoding='utf-8')
 
+def mobile_navigation(s):
+ # Keep the Nearby shortcut on stories as well as the homepage. Reader
+ # accounts use the separate, gated header link even on narrow screens.
+ existing=s.select_one('.bottom-nav')
+ if not existing and not s.select_one('#nb-reporting, .member-main'):
+  return
+ selected=existing and existing.select_one('a[aria-current="page"]')
+ current=selected['href'] if selected else '/nearby/' if s.select_one('#nb-reporting') else None
+ links=[('/', 'Home', 'home'), ('/news/', 'News', 'sheet'), ('/nearby/', 'Nearby', 'nearby'),
+        ('/map/', 'Map', 'map'), ('/search/', 'Search', 'search')]
+ bar=s.new_tag('nav',attrs={'class':'bottom-nav','aria-label':'Mobile primary navigation'})
+ for href,label,symbol in links:
+  link=frag(f'<a href="{href}">{icon(symbol)}<span>{label}</span></a>').a
+  if current==href:link['aria-current']='page'
+  bar.append(link)
+ if existing:existing.replace_with(bar)
+ else:s.footer.insert_after(bar)
+
 def shell(s,coverage,home=False):
  member = s.select_one("header a.header-member")
  s.body['data-edition']='front' if home else 'reader'
- s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261214nav"/><script defer src="/{asset}/edition.js"></script>'))
+ s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/edition.css?v=20261215reader"/><script defer src="/{asset}/edition.js?v=20261215"></script>'))
  for l in s.select('link[as=font]'):
   if 'archivo' in l['href']:l['href']=f'/{asset}/fonts/{font}'
  for l in s.select('link[rel=icon]'):l['href']=lock+'icons/favicon-32.png'
@@ -36,7 +56,7 @@ def shell(s,coverage,home=False):
  <a class="ed-brand" href="/" aria-label="Florida Signal home, Development Intelligence">{logo}</a>
  <nav class="ed-pages" aria-label="Main navigation">{nav}</nav>
  <a class="ed-find" href="/search/" aria-label="Search records">{icon('search')}</a>
- <button class="ed-sub" type="button" data-signup="The Florida Lede">Get the Lede</button>
+ <button class="ed-sub" type="button" data-signup="The Florida Lede">Free newsletter</button>
  <button type="button" class="ed-open" aria-label="Open menu" aria-haspopup="dialog" aria-controls="ed-menu" aria-expanded="false">{icon('menu')}</button>
  </header><dialog id="ed-menu" aria-label="Florida Signal navigation">
  <div class="ed-inner"><div class="ed-mast"><a class="ed-brand" href="/" aria-label="Florida Signal home, Development Intelligence">{logo}</a><button type="button" aria-label="Close menu" class="ed-close">{icon('x')}</button></div>
@@ -44,7 +64,14 @@ def shell(s,coverage,home=False):
  <nav aria-label="Browse Florida Signal">{drawer}</nav>
  <a class="ed-bill" href="{portal}">{icon("person")} Manage subscription <span>Stripe billing</span></a>
  <a class="ed-trial" href="/#newsletters">Explore subscriptions {icon('right')}</a></div></dialog>'''))
- if member:s.select_one('#ed-menu nav').append(member)
+ mobile_navigation(s)
+ if member:
+  member.extract()
+  s.select_one('#ed-menu nav').append(member)
+  s.select_one('.ed-head')['data-account']='enabled'
+  s.select_one('.ed-find').insert_before(frag(f'<a class="ed-account" aria-label="My Signal" href="/my-signal/">{icon("person")}<span>My Signal</span></a>'))
+ for link in s.select('.ed-pages a[href="/nearby/"]'):
+  link.insert(0,frag(icon('nearby')))
  f=s.footer.select_one('img')
  if f:f.replace_with(frag(f'<a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="2470" height="540" alt="Florida Signal" loading="lazy"/></a>'))
  if s.footer.nav:s.footer.nav.append(frag(f'<a href="/nearby/">Nearby</a><a href="{portal}">Manage subscription</a>'))
@@ -54,21 +81,19 @@ def picture(path,alt,caption,lead=False):
 
 
 def pick_media(article,out):
-    candidates=[]
+    # Follow the signed photo order used by the article and its share card.
     for item in article.get('media') or []:
-        if item.get('role') not in ('photo','web_feature'): continue
-        if item['role']=='photo' and not item.get('credit'): continue
-        if not item.get('alt') or item.get('width',0)<960 or item.get('height',0)<480:continue
+        if item.get('role') != 'photo': continue
+        if not item.get('credit'): continue
+        if not item.get('alt'):continue
         url=urlsplit(item.get('source_url',''))
         if (url.scheme,url.netloc)!=('https','thefloridasignal.com') or url.query or url.fragment:continue
         match=re.fullmatch(r'/assets/editorial/([a-f0-9]{64})\.(jpg|png|webp)',url.path)
         if not match or match[1]!=item.get('sha256'):continue
         file=out/url.path[1:]
         if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest()!=match[1]:continue
-        candidates.append((item['role']=='photo',item['width'],url.path,item))
-    if not candidates:return None
-    _,_,path,item=max(candidates,key=lambda x:x[:2])
-    return path,html.escape(item['alt']),html.escape(item.get('credit') or 'Florida Signal')
+        return url.path,html.escape(item['alt']),html.escape(item['credit'])
+    return None
 
 
 # Reviewed art and front-page copy are invalidated by withdrawal or a new revision.
@@ -96,18 +121,15 @@ CURATED=[
     "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ",
     "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1"
 ]
-PARCEL_ART='<span aria-label="SW 29th Avenue. A $1.05 million deed recorded Nov. 4 covered 1769. The Nov. 13 request for 38 townhouses includes both 1769 and 1841." class="ed-visual ed-lots" role="img">\n<img alt="" fetchpriority="high" height="564" src="/assets/site-20261129/two-lots.svg" width="762"/>\n<span aria-hidden="true" class="ed-lot-label">1769</span><span aria-hidden="true" class="ed-lot-label ed-other">1841</span><span aria-hidden="true" class="ed-street">SW 29th Avenue</span>\n<span aria-hidden="true" class="ed-legend"><span>Nov. 4 · Deed<strong>$1.05M</strong>1769 only</span><span>Nov. 13 · Plan<strong>38 homes</strong>Both lots</span></span></span>'
 MAP_TOOLS='<div aria-label="Move the map" class="ed-map-tools" hidden="" role="group">\n<button aria-controls="fs-record-map" aria-label="Zoom out" type="button">−</button>\n<button aria-controls="fs-record-map" aria-label="Zoom in" type="button">+</button><button aria-controls="ed-expanded-key" aria-expanded="false" class="ed-show" type="button">Map key</button>\n<button aria-controls="fs-record-map" aria-label="Reset map to the default view" type="button">Reset view</button></div>'
 MAP_KEY='<aside aria-label="Record key" class="ed-key" id="ed-expanded-key"><div><strong>Record key</strong><span>Zoom in to see individual records.</span></div><div><span><i aria-hidden="true" class="key-circle"></i>Application</span><span><i aria-hidden="true" class="key-diamond"></i>$500K+ declared</span><span><i aria-hidden="true" class="key-triangle"></i>Demolition</span><span><i aria-hidden="true" class="key-bolt"></i>Storm</span><span><i aria-hidden="true" class="key-square"></i>Deeds</span><span><i aria-hidden="true" class="key-bar"></i>Easements</span><span><i aria-hidden="true" class="key-cross"></i>FAA / cranes</span><span><i aria-hidden="true" class="key-hexagon"></i>Environment</span></div></aside>'
-waterfront='/'+asset+'/waterfront-428926084.jpg'
-water='/assets/photos/fort-lauderdale-barrier-island-skyline-adobe-257427799.jpg'
 CARDS={
-'fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3':('Fort Lauderdale','A $1.05 million deed. Nine days later, a plan for 38 townhouses.',waterfront,'The proposal spans two lots on SW 29th Avenue. The recorded sale covered one of them.'),
-'fsa_01M8Q3HK18W9CH4PAW60PPPR82':('The Adderley','Inside the proposal to extend an $8.4 million loan to 2033','$8.4|million'),
-'fsa_01M8Q3HK18H406JYF4WAAD3T28':('Uptown','The proposal to rezone six acres for homes and shops','6|acres'),
-'fsa_01M8Q3HK18YE73423CDV6G6YF7':('North Federal Hwy.','345 apartments proposed for a Fort Lauderdale office site','/'+asset+'/6000-n-federal-locator.jpg'),
-'fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ':('Sistrunk Boulevard','19 permit filings in two days at Sistrunk View. The city voided eight.','19|filings'),
-'fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1':('Central Beach','What $690,000 in grants could fund on the Hall of Fame waterfront',water)}
+'fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3':('Fort Lauderdale','A $1.05 million deed. Nine days later, a plan for 38 townhouses.','The proposal spans two lots on SW 29th Avenue. The recorded sale covered one of them.'),
+'fsa_01M8Q3HK18W9CH4PAW60PPPR82':('The Adderley','Inside the proposal to extend an $8.4 million loan to 2033'),
+'fsa_01M8Q3HK18H406JYF4WAAD3T28':('Uptown','The proposal to rezone six acres for homes and shops'),
+'fsa_01M8Q3HK18YE73423CDV6G6YF7':('North Federal Hwy.','345 apartments proposed for a Fort Lauderdale office site'),
+'fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ':('Sistrunk Boulevard','19 permit filings in two days at Sistrunk View. The city voided eight.'),
+'fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1':('Central Beach','What $690,000 in grants could fund on the Hall of Fame waterfront')}
 
 def front_order(articles, featured=None):
     # Fresh stories and approved corrections precede the curated archive.
@@ -141,36 +163,54 @@ def apply_edition(out, feed, featured=None):
     markets.validate_routes(out,coverage)
     scopes = {a['article_id']:markets.location(a,coverage) for a in feed['articles']}
     markets.configure_directory(out,coverage,scopes.values())
+    member_page=base/'my-signal/index.html'
+    if member_page.is_file():
+     account=read(member_page)
+     shell(account,coverage)
+     # Keep reader authentication separate from signup or marketing scripts.
+     account.select_one('.ed-sub').replace_with(frag('<a class="ed-sub" href="/newsletters/#lede">Free newsletter</a>'))
+     account.select_one('.ed-account')['aria-current']='page'
+     account.select_one('.member-main').append(frag(f'<p class="account-help"><a href="/nearby/">Explore Nearby</a> · <a href="/#intelligence">Intelligence</a> · <a href="{portal}" rel="noreferrer">Manage subscription with Stripe</a></p>'))
+     save(member_page,account)
     public={a['article_id']:a for a in feed['articles']}
     order=front_order(feed['articles'],featured)
     treatment={k:v for k,v in CARDS.items() if k in public and ARCHIVE[k]==public[k]['revision_id']}
     if not order:
-        prepare(base,feed,ARCHIVE,shell,coverage)
+        prepare(base,feed,shell,coverage)
         return  # The regular publication renderer already built the empty state.
     heading=section_label(public.values())
     lower_title='More news'
+    photos={k:pick_media(a,out) for k,a in public.items()}
+    places={k:story_visuals.aerial(a,coverage,out) for k,a in public.items() if not photos[k]}
+    def visual(k):
+     if photos[k]:return photos[k]
+     v=places[k]
+     if not v:return None
+     return v['src'],v['alt'],('Regional view · ' if v['context'] else 'Aerial · ')+v['credit']
     def layout(k):
      a=public[k]
-     geo = a.get('geography_display') or {}
-     label = geo.get('display_label') or (scopes[k][0][2] if scopes[k] else 'Florida Signal')
-     return treatment.get(k,(html.escape(label),html.escape(a.get('display_headline') or a['headline']), '/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/emblem/fs-emblem-reverse-color-256.png'))
+     display=treatment.get(k)
+     label=markets.place_label(a,coverage,display[0] if display else None)
+     if not label:label=scopes[k][0][2] if len(scopes[k])==1 else 'Florida Signal'
+     rest=display[1:] if display else (html.escape(a.get('display_headline') or a['headline']),)
+     return (html.escape(label),*rest)
     lead=order[0]
     info=layout(lead)
     topic,display=info[:2]
-    deck=info[3] if len(info)>3 else html.escape(public[lead].get('dek') or '')
-    media=pick_media(public[lead],out)
-    parcel_art=lead==CURATED[0] and lead in treatment and not media
-    leadart=picture(*media,lead=True) if media else PARCEL_ART if parcel_art else '<span class="ed-visual ed-fallback" aria-hidden="true"></span>'
+    deck=info[2] if len(info)>2 else html.escape(public[lead].get('dek') or '')
+    media=visual(lead)
+    leadart=picture(*media,lead=True) if media else ''
     articles={}
     for file in (base/'news').glob('fsa_*/index.html'):
      a=read(file)
      shell(a,coverage)
      key=file.parent.name
      markets.tag(a.article,scopes[key])
+     view=places.get(key)
+     if view and not a.article.select_one('figure.article-photo'):
+      a.article.h1.insert_after(frag(story_visuals.figure(view)))
      if key in order:
       articles[key]=(public[key]['canonical_path'],a)
-      if not a.select_one('article figure') and key==lead and parcel_art:
-       a.article.select_one('.meta').insert_after(frag(f'<figure class="ed-feature-pic">{leadart}<figcaption>Florida Signal graphic · <a href="https://services.arcgis.com/9Jk4Zl9KofTtvg3x/ArcGIS/rest/services/Statewide_Parcels/FeatureServer/4">2025 parcel boundaries</a>, deed 121188942 and planning request UDP-PDMR-26182.</figcaption></figure>'))
       if key in treatment:
        a.article.select_one('.meta').insert_after(frag('<p class="ed-historical">This story reflects records available at publication.</p>'))
      save(file,a)
@@ -196,7 +236,7 @@ def apply_edition(out, feed, featured=None):
     price=html.escape(products.select_one('.fs-paid .fs-rate strong').get_text(strip=True))
     news=products.select_one('.fs-art-note')
     news.select('p')[-1].string='The A1A beach scene and the Condo Watch cover are AI-generated illustrations. The request and envelope graphics illustrate the reporting process. None depict proposed buildings.'
-    news.append(frag('<p>Two-lot illustration · Florida Signal using 2025 statewide parcels. Fort Lauderdale aerial photography · Adobe Stock 257427799. North Federal Highway locator · Florida Signal, © OpenStreetMap contributors.</p>'))
+    news.append(frag('<p>Story aerials use Broward County Property Appraiser imagery from 2025 and 2026. Regional views give context and do not locate a particular project.</p>'))
     meet=s.select_one('#meetings-strip').extract()
     # Avoid the older unresolved spelling in the rotating headline. Leave the signed story unmodified.
     for item in meet.select('[data-ribbon-lane=headlines] [data-ribbon-item]'):
@@ -218,14 +258,12 @@ def apply_edition(out, feed, featured=None):
     def date(key):
      d=articles[key][1].article.select_one('.meta time')
      return f'<time datetime="{d["datetime"]}">{d.get_text(strip=True)}</time>'
-    def thumb(pic):
-     if pic.startswith('/'):return f'<span class="ed-thumb"><img src="{pic}" width="98" height="98" alt="" loading="lazy"/></span>'
-     value,unit=pic.split('|')
-     return f'<span class="ed-thumb ed-figure" aria-hidden="true"><strong>{value}</strong>{unit}</span>'
-    def row(key,topic,title,pic):
+    def row(key,topic,title):
      href=articles[key][0]
-     return f'''<article class="ed-row" data-revision-id="{public[key]['revision_id']}"><a href="{href}">{thumb(pic)}<span class="ed-row-text"><span class="ed-tag">{topic}</span><span class="ed-h" role="heading" aria-level="3">{title}</span>{date(key)}</span></a></article>'''
-    def card(k):return row(k,*layout(k)[:3])
+     image=visual(key)
+     thumb=(f'<span class="ed-thumb"><img src="{image[0]}" width="98" height="98" alt="" loading="lazy"/></span>' if image else '')
+     return f'<article class="ed-row" data-revision-id="{public[key]["revision_id"]}"><a href="{href}">{thumb}<span class="ed-row-text"><span class="ed-tag">{topic}</span><span class="ed-h" role="heading" aria-level="3">{title}</span>{date(key)}</span></a></article>'
+    def card(k):return row(k,*layout(k)[:2])
     rows=''.join(card(k) for k in order[1:4])
     lower=''.join(card(k) for k in order[4:7])
     front=frag(f'''<section id="latest-intelligence" class="ed-cover fs-frame" aria-label="Latest stories" tabindex="-1">
@@ -235,11 +273,11 @@ def apply_edition(out, feed, featured=None):
     <p>{deck}</p>
     </div></a></article>
     <aside class="ed-offer" aria-label="Pre-Application Watch">
-      {promise}
+      <div>{promise}<p class="ed-benefit">Each Monday, get filings, owners and permit history.</p></div>
       <div>{trial}<small><span>Pre-Application Watch</span> <span>{price}/month after trial</span></small></div>
     </aside></div>
     <div class="ed-side"><div class="ed-label"><h2>{heading}</h2><a href="/news/">All news {icon("right")}</a></div>{rows}
-    <p class="ed-credit-row">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p></div></section>''')
+    <p class="ed-credit-row">Aerials · Broward County Property Appraiser. Dates and credits with each story.</p></div></section>''')
     more=frag(f'<section class="fs-frame ed-more" aria-label="More reporting"><div class="ed-label"><h2>{lower_title}</h2><a href="/news/">All news {icon("right")}</a></div><div>{lower}</div></section>')
     extras=frag('<div class="fs-reader ed-agenda"><div class="fs-frame"><h2>Meeting calendar</h2></div></div>').div
     extras.append(meet)
@@ -252,7 +290,13 @@ def apply_edition(out, feed, featured=None):
     <a href="/nearby/">{icon('nearby')}What’s nearby?</a>
     <a href="/research/#neighborhoods">{icon('deed')}Compare neighborhoods</a>
     <a href="/fort-lauderdale/meetings/">{icon('date')}Upcoming decisions</a></nav>''')
-    for component in [front,tasks,tools,products,more if lower else None,extras,hero]:
+    promo=previews(public,coverage,places)
+    if promo:
+     s.head.append(frag(f'<link rel="stylesheet" href="/{asset}/intelligence.css"/><script defer src="/{asset}/intelligence.js"></script>'))
+    if not promo and member_page.is_file():
+     account.select_one('.account-help a[href="/#intelligence"]')['href']='/newsletters/'
+     save(member_page,account)
+    for component in [frag(promo) if promo else None,front,tasks,tools,products,more if lower else None,extras,hero]:
      if component:target.insert_before(component)
     for card,k in zip(s.select('.ed-lead,.ed-row'),order):
         markets.tag(card,scopes[k])
@@ -271,4 +315,4 @@ def apply_edition(out, feed, featured=None):
       shell(other,coverage)
       if rel == "news/index.html":markets.news_filter(other,feed["articles"],coverage)
       save(path,other)
-    prepare(base,feed,ARCHIVE,shell,coverage)
+    prepare(base,feed,shell,coverage)

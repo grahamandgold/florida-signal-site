@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 from reader_edition import ARCHIVE, CARDS
+import markets, story_visuals
 from publishing_site import ORIGIN, stamp
 
 ASSETS = "assets/site-20261129"
@@ -86,17 +87,22 @@ def article_card(a):
         title = CARDS[a['article_id']][1]
     art, override = ART.get(rev, ('type', None)) if reviewed else ('type', None)
     title = override or title
-    location = (a.get('geography_display') or {}).get('display_label') or 'Broward County'
+    coverage = markets.load()
+    location = markets.place_label(a, coverage) or markets.home_market(coverage)['name']
     topic = (a.get('topic_display') or {}).get('label') or 'Reporting'
     media = a.get('media', [])
     # Only an image that is actually in this signed article may represent its site.
-    photo = next((m for role in ('photo','web_feature') for m in media if m.get('role') == role), None)
-    if photo:
+    photo = next((m for m in media if m.get('role') == 'photo'), None)
+    place = None if photo else story_visuals.aerial(a,coverage)
+    if photo or place:
         art = 'photo'
+    credit = photo.get('credit') if photo else ''
+    if place:
+        credit = ('Regional view · ' if place['context'] else 'Aerial · ') + place['credit']
     date = BeautifulSoup(stamp(a['published_at']),'html.parser').get_text()
-    desc = photo['alt'] if photo else ALT.get(art,art.replace('|',' ') if '|' in art else '')
-    return dict(art=art, title=title, label=location, topic=topic, date=date,
-                photo=urlparse(photo['source_url']).path if photo else '',
+    desc = photo['alt'] if photo else place['alt'] if place else ALT.get(art,art.replace('|',' ') if '|' in art else '')
+    return dict(art=art, title=title, label=location, topic=topic, date=date, credit=credit,
+                photo=urlparse(photo['source_url']).path if photo else place['src'] if place else '',
                 alt=f"{location} · {date}. {title} {desc}".strip())
 
 def replace_head(file, url, image, alt, title=None, description=None, article=False):

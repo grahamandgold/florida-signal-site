@@ -4,6 +4,10 @@
   const rad=Math.PI/180, earth=3958.76;
   const {load,areas,colors,title,dayLabel}=window.NearbySources;
   const reports=Array.from($('nb-reporting').content.querySelectorAll('a'));
+  // Only the reviewed view key travels in the fragment. No address or GPS in the URL.
+  const views=JSON.parse($('nb-reporting').dataset.views||'{}');
+  const viewKey=location.hash.match(/^#view-([a-z0-9-]+)$/)?.[1];
+  let pendingView=viewKey && Object.hasOwn(views,viewKey) ? views[viewKey] : null;
   let context=null,filter='',issues=[],records=[], center=null, request=0, checkedAt=0, expiry;
   const text=(tag,s)=>{const node=document.createElement(tag);node.textContent=s;return node;};
   const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -32,7 +36,7 @@
     base.style.width=(px*.52/2.3)+'%';
     base.style.height=(px*(merc(26.36)-merc(25.92))/2.3)+'%';
     base.style.left=(50-x/2.3)+'%';base.style.top=(50-y/2.3)+'%';
-    const neighborhoods=areas(center,context).map(a=>a.name);
+    const neighborhoods=areas(center,context).map(a=>[a.name,a.city].filter(Boolean).join(', '));
     $('map-key').textContent=[...neighborhoods,center.name,radius+' mi'].join(' · ');
     shape(svg,'circle',{r:100,fill:'#0c2e4655',stroke:'#8cffe7','stroke-width':.8});
     shape(svg,'circle',{r:50,fill:'none',stroke:'#569690','stroke-width':.5,'stroke-dasharray':'2 2'});
@@ -104,7 +108,7 @@
       for(const [count,metric] of [[area.s,'Home transfers'],[area.plans,'Parcels with plans'],[area.demo,'Demolition sites']]){
         const row=text('div','');row.append(text('dt',metric),text('dd',count.toLocaleString('en-US')));stats.append(row);
       }
-      box.append(heading('Neighborhood at this point'),text('h2',area.name),stats,
+      box.append(heading('Neighborhood at this point'),text('h2',[area.name,area.city].filter(Boolean).join(', ')),stats,
         text('p','Across the neighborhood in 2026. Transfers of $100K+ from Sept. 14 to Dec. 8, planning from June 16 to Dec. 11 and demolition applications from Sept. 14 to Dec. 12.'),
         link('Compare neighborhoods →','/research/?area='+encodeURIComponent(area.name)+'&layer=s#neighborhoods'));
     }
@@ -185,12 +189,17 @@
   function choose(r,gps=false){
     reset();center={lat:r.lat,lon:r.lon,name:gps?'Your location':label(r)};
     $('example').hidden=true;$('reset').disabled=false;
-    if(!gps)$('address').value=center.name;
+    if(!gps&&!r.story)$('address').value=center.name;
     msg(gps?'Approximate GPS accuracy ±'+Math.ceil(r.accuracy)+' m. Your location stays on this device.':
       'Distances start at the selected record. Nearby sites may be unrelated.');
+    if(r.story){
+      msg(r.address+'. Distances start at the center of the aerial. Nearby records may be unrelated. ');
+      const back=text('a','Return to the story →');
+      back.href=r.story;$('message').append(back);
+    }
     neighborhood();draw();
-    $('count').focus({preventScroll:true});
-    if(innerWidth<850)$('results').scrollIntoView({block:'start'});
+    if(!r.story)$('count').focus({preventScroll:true});
+    if(!r.story&&innerWidth<850)$('results').scrollIntoView({block:'start'});
   }
   function retry(reason){
     $('coverage').textContent=reason+' ';
@@ -268,6 +277,16 @@
       $('coverage').textContent=issues.length?issues.join(' · '):'Dates vary by source.';
       if(issues.some(note=>note.includes('unavailable')))$('coverage').append(' ',action('Refresh',()=>{reset();$('controls').hidden=$('context').hidden=true;start();}));
       $('controls').hidden=false;example();reset();
+      if(pendingView){
+        const view=pendingView;
+        pendingView=null;
+        choose({lat:view.lat,lon:view.lon,address:view.name,story:view.url});
+        if(!$('switch').hidden){
+          $('map').hidden=false;$('area').hidden=true;updatePanel();
+        }
+      }else if(viewKey&&!Object.hasOwn(views,viewKey)){
+        msg('This story view is no longer available. Search for an address instead.');
+      }
     }catch{
       $('controls').hidden=$('context').hidden=true;
       retry('We couldn’t verify the mapped records.');
