@@ -329,3 +329,26 @@ test('a failed lead image gives the space back to the headline and reporting',as
     await expect(page.locator('.ed-lead + .ed-offer')).toBeVisible();
   }
 });
+
+test('a compact phone lead keeps the full headline above the photo and summary',async({page})=>{
+  await page.goto('/');
+  const lead=page.locator('.ed-lead');
+  if (!await lead.locator('img').count()) return;
+  // Exercise the small-photo template independently of today’s featured story.
+  await lead.evaluate(card=>{
+    card.dataset.image='compact';
+    card.querySelector('h1').textContent='Beachside Fire Station 13 could nearly double in size';
+    card.querySelector('.ed-title p').textContent='A replacement building could keep operating through extreme weather.';
+    card.querySelector('.ed-credit').textContent='City of Fort Lauderdale';
+  });
+  await page.evaluate(()=>document.fonts.ready);
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844});
+    const [box,head,art,copy]=await Promise.all([lead,lead.locator('h1'),lead.locator('.ed-visual'),lead.locator('.ed-title p')].map(l=>l.boundingBox()));
+    expect(head.width).toBeCloseTo(box.width,0);
+    expect(art.y).toBeGreaterThanOrEqual(head.y+head.height);
+    expect(Math.abs(art.y-copy.y)).toBeLessThan(2);
+    expect(art.x+art.width).toBeLessThan(copy.x);
+    expect(copy.x+copy.width).toBeLessThanOrEqual(width);
+  }
+});

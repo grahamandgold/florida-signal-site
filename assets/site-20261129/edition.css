@@ -443,34 +443,48 @@ body[data-edition] #message a{display:inline-flex;align-items:center;min-height:
 .ed-lead[data-image=wide] .ed-visual{max-height:clamp(220px,27vw,340px)}
 .ed-lead[data-image=text] .ed-visual{display:none}
 .ed-lead[data-image=compact]>a{
-  display:grid; grid-template-columns:minmax(0,1fr) clamp(126px,13vw,190px);
-  column-gap:clamp(14px,1.7vw,26px); align-items:start;
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(110px,13vw,168px);
+  column-gap:clamp(14px,1.5vw,22px); align-items:start;
 }
-.ed-lead[data-image=compact] .ed-title{display:contents}
+.ed-lead[data-image=compact] .ed-title{grid-area:1/1; padding:0}
 .ed-lead[data-image=compact] .ed-title::before{display:none}
+.ed-lead[data-image=compact] .ed-title h1{font-size:clamp(29px,3.05vw,44px); text-wrap:pretty}
 .ed-lead[data-image=compact] .ed-visual{
-  grid-column:2; grid-row:1/3; margin:0; width:100%; align-self:start;
+  grid-area:1/2; margin:0; width:100%;
   aspect-ratio:auto!important; background:transparent;
 }
-.ed-lead[data-image=compact] .ed-visual img{width:100%; height:auto; max-height:210px; object-fit:contain}
+.ed-lead[data-image=compact] .ed-visual img{width:100%; height:auto; max-height:180px; object-fit:contain}
 .ed-lead[data-image=compact] .ed-visual .ed-credit{
-  position:static; background:transparent; padding:6px 0 0; font:480 13px/1.25 Archivo,sans-serif;
+  position:static; background:transparent; padding:6px 0 0; font:460 13px/1.22 Archivo,sans-serif;
   text-align:left; color:var(--ed-ice); overflow-wrap:anywhere;
 }
-.ed-lead[data-image=compact] .ed-title p{grid-column:1/-1}
-.ed-lead[data-image=compact] .ed-line{align-self:end}
-.ed-lead[data-image=compact] .ed-title h1{font-size:clamp(30px,3.1vw,46px)}
-@media(max-width:979px){
-  .ed-lead[data-image=compact]>a{grid-template-columns:minmax(0,1fr) clamp(96px,25vw,142px)}
+#latest-intelligence .ed-lead[data-image=compact] .ed-title p{
+  margin:12px 0 0; font-size:clamp(16px,1.35vw,19px); line-height:1.4;
 }
 @media(max-width:739px){
   .ed-lead:is([data-image=compact],[data-image=text]){padding-top:18px}
   .ed-lead .ed-line{justify-content:space-between; gap:4px 10px}
   .ed-lead .ed-line time{border:0; padding-left:0}
-  .ed-lead[data-image=compact] .ed-line{grid-column:1/-1}
-  .ed-lead[data-image=compact] .ed-visual{grid-row:2}
-  .ed-lead[data-image=compact] .ed-title h1{font-size:clamp(26px,7vw,36px)}
-  #latest-intelligence .ed-lead:is([data-image=compact],[data-image=text]) .ed-title p:not(:empty){
-    display:block; font-size:16px; margin-top:12px;
+  #latest-intelligence .ed-lead[data-image=text] .ed-title p:not(:empty){font-size:16px; margin-top:12px}
+}
+
+/* On phones the headline gets the whole line. Only the summary shares a row with the photo. */
+@media(max-width:559px){
+  .ed-lead[data-image=compact]>a{grid-template-columns:clamp(92px,29vw,126px) minmax(0,1fr)}
+  .ed-lead[data-image=compact] .ed-title{display:contents}
+  .ed-lead[data-image=compact] :is(.ed-line,h1){grid-column:1/-1}
+  .ed-lead[data-image=compact] .ed-title h1{font-size:clamp(28px,8.6vw,40px); margin-bottom:13px; text-wrap:balance}
+  .ed-lead[data-image=compact] .ed-visual{grid-area:3/1}
+  #latest-intelligence .ed-lead[data-image=compact] .ed-title p{grid-area:3/2; margin:0}
+}
+
+/* Keep the secondary stories in proportion to a shorter lead. */
+@media(min-width:740px){
+  .ed-cover:has(.ed-lead:is([data-image=compact],[data-image=text])) .ed-side .ed-row>a{
+    grid-template-columns:clamp(72px,6.5vw,92px) minmax(0,1fr);
+    gap:14px; padding:13px 0;
+  }
+  .ed-cover:has(.ed-lead:is([data-image=compact],[data-image=text])) .ed-side .ed-h{
+    font-size:clamp(20px,1.6vw,23px);
   }
 }
