@@ -33,7 +33,7 @@ def previews(public, coverage, places):
         article_id, view = match
         href = escape(public[article_id]['canonical_path'])
         action, dest = ('See Condo Watch','/newsletters/condo-watch/') if key == 'repairs' else ('See plans &amp; pricing','/newsletters/#preapp-title')
-        tabs.append(f'<button type="button" role="tab" id="it-{key}" aria-controls="ip-{key}" aria-selected="false" tabindex="{0 if not tabs else -1}">{LOCK}{label}</button>')
+        tabs.append(f'<button type="button" role="tab" id="it-{key}" aria-controls="ip-{key}" aria-selected="false" tabindex="{0 if not tabs else -1}">{label}</button>')
         panels.append(f'''<div class="ip-panel" id="ip-{key}" role="tabpanel" aria-labelledby="it-{key}" hidden>
         <div class="ip-pitch"><span>Fort Lauderdale · Sample from November 2026</span>
         <h2>{title}</h2><p>{body}</p>
@@ -44,10 +44,15 @@ def previews(public, coverage, places):
         <div class="ip-mask"><span>{LOCK}Full report for subscribers</span></div></div></div>''')
     if not tabs:
         return ''
-    return f'''<section id="intelligence" class="fs-frame" aria-label="Subscriber intelligence">
-    <div class="ip-container"><div class="ip-tools">
-    <div class="ip-brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4" aria-hidden="true" width="33" height="33"><path d="M28 16a12 12 0 1 1-12-12" opacity=".5"/><path d="M23 16a7 7 0 1 1-7-7M16 16 28 4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg>
+    return f'''<section id="intelligence" aria-label="Subscriber intelligence">
+    <div class="ip-container"><div class="ip-tools fs-frame">
+    <div class="ip-brand">
+    <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M2 21.5 16 29l14-7.5" opacity=".6"/><path d="M2 16 16 23.5 30 16"/>
+      <path d="M2 10.5 16 3l14 7.5L16 18z" fill="currentColor" fill-opacity=".18"/>
+      <path d="m9 6.75 14 7.5m-13.5.25 7-3.75" stroke-width="1.25"/>
+    </svg>
     <div><strong>Intelligence</strong><small>{escape(market["name"])}</small></div></div>
     <div class="ip-tabs" role="tablist" aria-label="Report samples">{''.join(tabs)}</div>
-    <button type="button" class="ip-action" id="ip-toggle" aria-expanded="false" aria-controls="ip-content">Preview reports →</button></div>
-    <div id="ip-content" hidden>{''.join(panels)}</div></div></section>'''
+    <button type="button" class="ip-action" id="ip-toggle" aria-expanded="false" aria-controls="ip-content">Preview reports</button></div></div>
+    <div id="ip-content" class="fs-frame" hidden>{''.join(panels)}</div></section>'''

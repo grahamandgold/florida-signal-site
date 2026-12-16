@@ -244,8 +244,22 @@ test('Broward previews open by topic and stay connected to signed reporting and 
   await expect(promo.locator('#ip-content')).toBeHidden();
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
-  await promo.locator('#ip-toggle').click();
+  const toggle=promo.getByRole('button',{name:'Preview reports'});
+  for(const width of [320,390,740,1024,1440]){
+    await page.setViewportSize({width,height:844});
+    const box=await promo.boundingBox();
+    expect(box.width).toBe(width);
+    const label=await promo.locator('.ip-brand').boundingBox();
+    const action=await toggle.boundingBox();
+    expect(action.x).toBeGreaterThanOrEqual(label.x+label.width);
+    expect(Math.abs(action.y+action.height/2-label.y-label.height/2)).toBeLessThan(3);
+    expect((await promo.getByRole('tab').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await toggle.click();
   await expect(promo.getByRole('tabpanel')).toBeVisible();
+  await promo.getByRole('button',{name:'Close preview'}).click();
+  await expect(promo.locator('#ip-content')).toBeHidden();
 });
 
 test('a reviewed aerial opens its area in Nearby without treating neighbors as confirmed story links', async ({page, request})=>{

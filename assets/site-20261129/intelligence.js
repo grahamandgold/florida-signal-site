@@ -14,7 +14,7 @@
     });
     content.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Close preview  ×' : 'Preview reports →';
+    button.textContent = open ? 'Close preview' : 'Preview reports';
   }
   button.addEventListener('click', () => show(current, content.hidden));
   tabs.forEach((tab, index) => {
