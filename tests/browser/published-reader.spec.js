@@ -40,6 +40,8 @@ test('published news and article details match the approved publication', async 
   await page.goto('/news/');
   const list = page.locator('main .story-list');
   await expect(list).toBeVisible();
+  await expect(page.locator('main .story-list :is(img,picture,figure), main .in-credit')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Aerials · Broward County Property Appraiser');
   const cards = list.locator('article');
   await expect(cards).toHaveCount(articles.length);
   await expect(page.locator('body')).not.toContainText(/Unsolicited (?:approved test story|private test draft)/);
@@ -88,6 +90,20 @@ test('mobile homepage shows approved stories, dates, media and reader tools', as
   await expect(news).toBeVisible();
   if (articles.length) {
     const cards = page.locator('.ed-lead,.ed-row');
+    await expect(page.locator('.ed-row :is(img,picture,figure), .ip-panel img, .ed-credit-row')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('Dates and credits with each story.');
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const textOnly = await page.locator('.ed-row').evaluateAll(async rows => {
+        await document.fonts.ready;
+        return rows.every(row => {
+          const title = row.querySelector('.ed-h');
+          return title.clientWidth >= row.clientWidth - 2 && row.scrollWidth <= row.clientWidth + 1;
+        });
+      });
+      expect(textOnly, 'Headlines fill the column at ' + width).toBe(true);
+    }
+    await page.setViewportSize({width:390,height:844});
     const selected = await cards.evaluateAll(nodes => nodes.map(el => ({
       url: el.querySelector('a').getAttribute('href'),
       revision: el.dataset.revisionId,
@@ -238,7 +254,9 @@ test('Broward previews open by topic and stay connected to signed reporting and 
     const response=await request.get(link);
     expect(response.ok()).toBeTruthy();
     if(link.includes('#'))expect(await response.text()).toContain('id="'+link.split('#')[1]+'"');
-    await expect.poll(()=>panel.locator('img').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
+    await expect(panel.locator('img')).toHaveCount(0);
+    await expect(panel.locator('.ip-report b')).toHaveText(/\S/);
+    await expect(panel.locator('.ip-mask')).toContainText('Full report for subscribers');
   }
   await page.keyboard.press('Escape');
   await expect(promo.locator('#ip-content')).toBeHidden();

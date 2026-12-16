@@ -54,10 +54,9 @@
 .ip-report {background:#102b40; border-top:2px solid var(--ed-aqua)}
 .ip-report>div {padding:12px 16px; justify-content:space-between; gap:5px; font-size:14px; flex-wrap:wrap}
 .ip-report strong {font-size:17px}
+.ip-report>div:first-child {border-bottom:1px solid #9fcce035}
+.ip-report b {font-size:clamp(19px,2vw,26px);font-stretch:80%;line-height:1.15}
 .ip-report span {font-size:13px; color:#c9e0ef}
-.ip-report .ip-view {height:146px; position:relative; padding:0}
-.ip-view img {width:100%; height:100%; object-fit:cover}
-.ip-view small {position:absolute; bottom:0; right:0; background:#001525e6; color:white; font:500 13px/1.3 Archivo,sans-serif; padding:4px 7px}
 .ip-report .ip-mask {justify-content:center; padding:12px; border-top:1px solid #9fcce035}
 .ip-mask span {gap:8px; color:#a2eee6}
 #intelligence .ip-mask svg {width:15px; height:15px}
@@ -89,7 +88,6 @@
   .ip-panel {display:block; padding:20px 0}
   .ip-report {margin-top:16px}
   .ip-pitch p {font-size:16px}
-  .ip-report .ip-view {height:120px}
   .ip-report strong {font-size:15px}
   .ip-report>div {padding:11px 12px; font-size:13px}
   .ip-links {margin-top:12px; column-gap:12px}

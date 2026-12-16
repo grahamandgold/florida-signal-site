@@ -105,22 +105,6 @@ def story(doc):
         meta.append(node(f'<a class="in-source-link" href="#{sources["id"]}">View sources ↓</a>'))
 
 
-def news(doc, art):
-    if any(src and "/places/" in src for src in art.values()):
-        doc.select_one("main .story-list").insert_after(node('<p class="section-note in-credit">Aerials · Broward County Property Appraiser. See each story for the imagery date and location.</p>'))
-    for row in doc.select("main .story-list article"):
-        link = row.select_one("h3 a")
-        if not link:
-            continue
-        src = art.get(link.get("href"))
-        if src:
-            thumb = photo(src, "in-thumb")
-        else:
-            continue
-        row.insert(0, thumb)
-        row["class"].append("in-illustrated")
-
-
 def magazine(doc, page):
     if page == "letters":
         doc.select_one(".page-intro h1").string = "Newsletters"
@@ -179,7 +163,6 @@ def magazine(doc, page):
         doc.select_one("h1").string = "Broward research"
         doc.select_one(".research-lead .eyebrow").string = "Data & maps"
     art = {
-        "news": (SKY, "Fort Lauderdale skyline"),
         "about": (STREET, "Las Olas Boulevard in Fort Lauderdale"),
         "search": (WATER, "Waterfront neighborhoods in Fort Lauderdale"),
         "condo": (TOWERS, "Las Olas financial district"),
@@ -194,15 +177,12 @@ def magazine(doc, page):
 
 def prepare(out, feed, shell, coverage):
     out = Path(out)
-    pics = {}
     pages = {}
     areas = {}
     for a in feed["articles"]:
         url = a["canonical_path"]
         path = out / url.strip("/") / "index.html"
         d = BeautifulSoup(path.read_text(), "html.parser")
-        img = d.select_one("main article figure.article-photo img, main article figure.story-place img")
-        pics[url] = img.get("src") if img else None
         if d.select_one("figure.story-place a.view-nearby"):
             slug = story_visuals.aerial(a, coverage)["area"]
             view = story_visuals.VIEWS[slug]
@@ -284,8 +264,6 @@ def prepare(out, feed, shell, coverage):
                     ref["data-record"] = entity["label"]
                     ref.string = article.get("display_headline") or article["headline"]
                     links.append(ref)
-        if page == "news":
-            news(d, pics)
         if page == "desk":
             d.select_one("#activity-chart")["role"] = "group"
             d.select_one(".hero .eyebrow").string = "Broward County research desk"

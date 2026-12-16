@@ -48,10 +48,20 @@ def verify(root):
   if not validate_live_article(a,observation):raise ValueError('Rendered article binding failed')
  for folder,selector,link in [('news','.story-list article','h3 a'),('','.ed-lead,.ed-row','a')]:
   listing=BeautifulSoup((root/folder/'index.html').read_text(),'html.parser')
+  if listing.select_one('.ed-credit-row,.in-credit,.ip-panel img'):
+   raise ValueError('Unexpected listing credit or preview image on /'+folder)
+  if not folder and len(listing.select('.ed-lead'))!=int(bool(ids)):
+   raise ValueError('Expected exactly one homepage lead when reporting is available')
   for card in listing.select(selector):
-   src=card.select_one('img')
-   if not src or src.get('src')!=images[card.select_one(link)['href']]:
-    raise ValueError('Story image mismatch on /'+folder)
+   href=card.select_one(link)['href']
+   if href not in images:
+    raise ValueError('Unapproved story link on /'+folder)
+   if not folder and 'ed-lead' in card.get('class',[]):
+    photos=card.select('img')
+    if len(photos)!=1 or photos[0].get('src')!=images[href]:
+     raise ValueError('Homepage lead photo does not match the article')
+   elif card.select_one('img,picture,figure'):
+    raise ValueError('Secondary headlines must be text only on /'+folder)
  # The shortcuts are generated after the static Pages build. Verify the final
  # artifact too, including the local-only path and signed article destinations.
  nearby=BeautifulSoup((root/'nearby/index.html').read_text(),'html.parser')

@@ -27,10 +27,9 @@ def previews(public, coverage, places):
     # A correction or withdrawal suppresses its sample, even on a partial feed.
     tabs, panels = [], []
     for key, label, slug, product, title, body, fact, date in REPORTS:
-        match = next(((k,v) for k,v in places.items() if v and v['src'].endswith('/'+slug+'.jpg')),None)
-        if not match:
+        article_id = next((k for k,v in places.items() if v and v['src'].endswith('/'+slug+'.jpg')),None)
+        if not article_id:
             continue
-        article_id, view = match
         href = escape(public[article_id]['canonical_path'])
         action, dest = ('See Condo Watch','/newsletters/condo-watch/') if key == 'repairs' else ('See plans &amp; pricing','/newsletters/#preapp-title')
         tabs.append(f'<button type="button" role="tab" id="it-{key}" aria-controls="ip-{key}" aria-selected="false" tabindex="{0 if not tabs else -1}">{label}</button>')
@@ -39,7 +38,6 @@ def previews(public, coverage, places):
         <h2>{title}</h2><p>{body}</p>
         <div class="ip-links"><a class="ip-action" href="{dest}">{action} →</a><a href="{href}">Read the free story</a></div></div>
         <div class="ip-report"><div><strong>{product}</strong><span>Report preview</span></div>
-        <div class="ip-view"><img src="{view['src']}" alt="{view['alt']}" loading="lazy"><small>{view['credit']}</small></div>
         <div><b>{fact}</b><span>{date}</span></div>
         <div class="ip-mask"><span>{LOCK}Full report for subscribers</span></div></div></div>''')
     if not tabs:

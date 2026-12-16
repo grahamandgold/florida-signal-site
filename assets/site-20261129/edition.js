@@ -10,7 +10,7 @@
   menu.addEventListener('click', e => {
     if (e.target.closest('a, .ed-close')) menu.close();
   }, true);
-  for (const el of document.querySelectorAll('.ed-visual img,.ed-thumb img')) {
+  for (const el of document.querySelectorAll('.ed-visual img')) {
     const failed = () => {
       const lead=el.closest('.ed-lead');
       if (lead) lead.dataset.image='text';
