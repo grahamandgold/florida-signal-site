@@ -245,10 +245,11 @@ test('Broward previews open by topic and stay connected to signed reporting and 
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
   const toggle=promo.getByRole('button',{name:'Preview reports'});
-  for(const width of [320,390,740,1024,1440]){
+  for(const width of [320,390,714,715,740,1024,1440]){
     await page.setViewportSize({width,height:844});
     const box=await promo.boundingBox();
     expect(box.width).toBe(width);
+    if(width>=715) expect(box.height).toBeLessThan(80);
     const label=await promo.locator('.ip-brand').boundingBox();
     const action=await toggle.boundingBox();
     expect(action.x).toBeGreaterThanOrEqual(label.x+label.width);

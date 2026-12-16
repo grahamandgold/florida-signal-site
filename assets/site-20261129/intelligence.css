@@ -4,32 +4,27 @@
   font:550 16px/1.4 Archivo,Arial,sans-serif; color:#f8fcff;
 }
 #intelligence:not([data-ready]), #intelligence [hidden] {display:none!important}
+/* Clear glass over an even navy surface keeps the lead photo undisturbed. */
 .ip-container {
-  position:relative; isolation:isolate; overflow:hidden;
-  background:#0b2436;
+  position:relative; isolation:isolate;
+  background:linear-gradient(180deg,#ffffff0d,transparent),#081b2c;
+  box-shadow:inset 0 1px #e3faff29,inset 0 -1px #b6e9ff36;
 }
-/* The backdrop is decorative regional imagery, independent of any one filing. */
-.ip-container::before,.ip-container::after {content:""; position:absolute; inset:0; z-index:-1; pointer-events:none}
 .ip-container::before {
-  background:center 51% / cover url("places/broward.jpg");
-  filter:grayscale(1) contrast(1.55); mix-blend-mode:luminosity; opacity:.46;
-}
-.ip-container::after {
-  box-shadow:inset 0 1px #ceffff2b,inset 0 -1px #91ece854;
-  background:linear-gradient(108deg,#06253cc9 4%,#14465c80 31%,#061a2fbf 68%,#0c484fa6);
-  -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(103deg,#25bbef17,transparent 34%,transparent 72%,#16b1b113);
 }
 .ip-tools,.ip-brand,.ip-brand>div,.ip-tabs,.ip-tabs button,.ip-action,.ip-links,.ip-report>div,.ip-mask span {
   display:flex; align-items:center;
 }
-.ip-tools {gap:20px; min-height:68px; justify-content:space-between}
+.ip-tools {gap:20px; min-height:66px; justify-content:space-between}
 .ip-brand {gap:12px; color:#88f6e5}
 #intelligence .ip-brand svg {width:31px; height:31px; flex:none}
-.ip-brand strong {font:680 24px/1.1 Archivo,Arial,sans-serif; letter-spacing:-.035em; color:white}
+.ip-brand strong {font:620 24px/1.1 Archivo,Arial,sans-serif; letter-spacing:-.035em; color:white}
 .ip-brand small {font:500 14px/1.2 Archivo,sans-serif; color:#d1e6f0; padding-left:14px; margin-left:14px; border-left:1px solid #ffffff52}
 .ip-tabs {align-self:stretch; gap:clamp(22px,3.2vw,50px)}
 .ip-tabs button {
-  position:relative; font:570 15px/1.2 Archivo,sans-serif; color:#f1f9fc; background:none;
+  position:relative; font:540 15px/1.2 Archivo,sans-serif; color:#f1f9fc; background:none;
   padding:0; border:0; min-height:46px; cursor:pointer;
 }
 .ip-tabs button::after {content:""; position:absolute; bottom:0; inset-inline:0; height:3px; background:transparent}
@@ -41,7 +36,7 @@
 }
 #intelligence .ip-action:hover {background:#aff6ee}
 #intelligence #ip-toggle {
-  gap:11px; background:transparent; color:#9bfff0; padding:0 3px; font-weight:610;
+  gap:10px; background:transparent; color:#8ff6ea; padding:0 3px; font-weight:610;
 }
 #ip-toggle::after {
   content:""; width:7px; height:7px; border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:translateY(-2px) rotate(45deg);
@@ -72,10 +67,18 @@
   .ip-brand strong {font-size:22px}
   .ip-panel {gap:4%}
 }
-@media(max-width:880px) {
+@media(min-width:715px) and (max-width:880px) {
+  .ip-brand {gap:8px}
+  #intelligence .ip-brand svg {width:25px; height:25px}
+  .ip-brand strong {font-size:20px}
+  .ip-tabs {gap:20px}
+  .ip-tabs button,#intelligence #ip-toggle {font-size:14px}
+  .ip-tools {gap:14px}
+}
+@media(max-width:714px) {
   .ip-tools {display:grid; grid-template-columns:1fr auto; gap:0; padding-top:8px}
   #ip-toggle {grid-area:1/2}
-  .ip-tabs {grid-column:1/-1; justify-content:space-between; gap:8px; border-top:1px solid #e4f9ff38; margin-top:6px}
+  .ip-tabs {grid-column:1/-1; justify-content:space-between; gap:8px; border-top:1px solid #e4f9ff26; margin-top:6px}
   .ip-brand {gap:9px}
   #intelligence .ip-brand svg {width:26px; height:26px}
   .ip-tabs button {font-size:14px; min-height:44px}
@@ -99,9 +102,7 @@
   .ip-links .ip-action {width:100%}
 }
 @media(max-width:350px) {#intelligence .ip-brand svg {display:none}}
-@supports not ((-webkit-backdrop-filter:blur(5px)) or (backdrop-filter:blur(5px))) {
-  .ip-container::before {filter:grayscale(1) blur(5px)}
-}
 @media(prefers-reduced-transparency:reduce) {
+  .ip-container {background:#0e293d}
   .ip-container::before,.ip-container::after {display:none}
 }
