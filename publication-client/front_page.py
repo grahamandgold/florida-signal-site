@@ -148,14 +148,14 @@ def pulse(week, data, calendar, articles, day):
         first = calendar[0]
         votes = sorted((PASSED[a['article_id']], a) for a in articles if isinstance(PASSED.get(a['article_id']), str) and date.fromisoformat(PASSED[a['article_id']]) >= day)
         rows = [{k: m[k] for k in ('government', 'title', 'date', 'starts_at', 'watch_url', 'verified_at', 'valid_days')} for m in calendar[:12]]
-        slots.append(f'<a class="pulse-meet" data-pulse-next="" data-meetings="{E(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), quote=True)}" href="/meetings/"><span><i>Next meeting: </i><span data-when="">{E(first["when"])}</span></span><b data-what="">{E(first["government"])} {E(first["title"])}</b></a>')
+        slots.append(f'<a class="pulse-meet" data-pulse-next="" data-meetings="{E(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), quote=True)}" href="/meetings/"><span><i>Up next</i> <span data-when="">{E(first["when"])}</span><span data-in=""></span></span><b data-what="">{E(first["government"])} {E(first["title"])}</b></a>')
         if votes:
             when, a = votes[0]
-            slots.append(f'<a data-until="{when}" href="{E(a["canonical_path"], quote=True)}"><span>Set for a vote {ap(date.fromisoformat(when))}</span><b>{E(a.get("display_headline") or a["headline"])}</b></a>')
+            slots.append(f'<a data-until="{when}" href="{E(a["canonical_path"], quote=True)}"><span><i>Up for a vote</i> {ap(date.fromisoformat(when))}</span><b>{E(a.get("display_headline") or a["headline"])}</b></a>')
         else:
             big = next((m for m in calendar[1:] if BODIES.fullmatch(m['title'])), None)
             if big:
-                slots.append(f'<a data-until="{E(big["starts_at"] or big["date"])}" href="/meetings/"><span>{"Next council meeting" if "Council" in big["title"] else "Next commission meeting"}: {E(big["when"])}</span><b>{E(big["government"])} {E(big["title"])}</b></a>')
+                slots.append(f'<a data-until="{E(big["starts_at"] or big["date"])}" href="/meetings/"><span><i>City Hall</i> {E(big["when"])}</span><b>{E(big["government"])} {E(big["title"])}</b></a>')
     start, end = date.fromisoformat(week['from']), date.fromisoformat(week['through'])
     # Four days without a rebuild and these are old news.
     late = (end + timedelta(days=5)).isoformat()
@@ -163,8 +163,8 @@ def pulse(week, data, calendar, articles, day):
         span = f'{ap(start)}–{end.day}' if start.month == end.month else f'{ap(start)} – {ap(end)}'
         read = datetime.fromisoformat(data['collected'])
         clock = read.strftime('%-I:%M').removesuffix(':00') + (' a.m.' if read.hour < 12 else ' p.m.')
-        slots.append(f'<a data-week="" data-until="{late}" href="/research/?heat=on#data-room-live-map"><span>Filed {span}</span><b>{week["filings"]:,} <i>Fort Lauderdale </i>filings</b></a>')
-        slots.append(f'<a class="pulse-data" data-until="{late}" href="/research/#methodology"><span>City records last checked</span><b>{ap(read.date())}, {clock}</b></a>')
+        slots.append(f'<a data-week="" data-until="{late}" href="/research/?heat=on#data-room-live-map"><span><i>{week["filings"]:,} filings</i></span><b><span class="pulse-city">Fort Lauderdale, </span>{span}</b></a>')
+        slots.append(f'<a class="pulse-data" data-until="{late}" href="/research/#methodology"><span><i>Latest update</i> City records</span><b>{ap(read.date())}, {clock}</b></a>')
     return f'<div class="pulse" role="region" aria-label="What’s happening now"><div class="wrap">{"".join(slots)}</div></div>' if slots else ''
 
 

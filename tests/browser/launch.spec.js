@@ -207,7 +207,7 @@ test('the identity strip says what Florida Signal is without burying the lead st
     await page.goto('/');
     const strip = page.locator('.identity');
     await expect(strip.getByRole('heading', { level: 1 })).toHaveText('Florida Development News & Intelligence');
-    await expect(strip).toContainText('Original reporting on real estate, construction, infrastructure and the decisions shaping Florida’s future.');
+    await expect(strip).toContainText('Original reporting on real estate, construction and the decisions shaping Florida’s future.');
     await expect(strip.getByRole('link', { name: 'Current coverage focus Broward County' })).toHaveAttribute('href', '/about/#coverage');
     expect((await strip.boundingBox()).height).toBeLessThanOrEqual(most);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
