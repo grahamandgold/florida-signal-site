@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup as Soup
 
+import audiences
 import findings
 import research_data as D
 
@@ -25,6 +26,10 @@ def navigation(doc):
 
 def fill(doc, out):
     """Every number, name and date on Research, from the shared findings. A finding with no records drops off the page."""
+    views = audiences.load()
+    doc.select_one("#ra-profiles").string = json.dumps({k: {f: v[f] for f in ("label", "layer", "why", "also") if f in v} for k, v in views.items()}, ensure_ascii=False, separators=(",", ":"))
+    for key, view in views.items():
+        doc.select_one("#ra-view").append(Soup(f'<option value="{key}">{E(view["label"])}</option>', "html.parser"))
     data = json.loads((out / D.FILE).read_text())
     single = json.loads((out / D.RECORD_FILE).read_text())
     found = findings.index(json.loads((out / findings.FILE).read_text()))

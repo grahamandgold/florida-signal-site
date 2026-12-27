@@ -129,7 +129,18 @@ def meeting_digest(payload):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-CITY_PAGES = ("www.fortlauderdale.gov",)
+# Each government and the pages of its own that a listing or a live stream may point to.
+CITY_PAGES = {
+    "Fort Lauderdale": ("https://www.fortlauderdale.gov/", "https://www.youtube.com/CityofFortLauderdale", "https://fortlauderdale.legistar.com/"),
+    "Plantation": ("https://www.plantation.org/", "https://content.govdelivery.com/accounts/FLPLANTATION/"),
+    "Pompano Beach": ("https://pompanobeachfl.gov/", "https://www.pompanobeachfl.gov/"),
+    "Broward County": ("https://www.broward.org/",),
+}
+RUNNING = timedelta(hours=4)  # A streamed meeting stays listed this long after its set start.
+
+
+def owned(government, url):
+    return isinstance(url, str) and url.startswith(CITY_PAGES.get(government, ())) and not re.search(r"[\s\\\x00-\x1f\x7f]", url)
 
 
 def reviewed(path=None, *, now=None):
@@ -147,19 +158,19 @@ def reviewed(path=None, *, now=None):
         day = date.fromisoformat(row["date"])
         clock = row["time"]
         starts = datetime.combine(day, datetime.strptime(clock, "%I:%M %p").time(), tzinfo=ZONE) if clock else None
-        url = urlsplit(row["url"])
-        if url.scheme != "https" or url.netloc not in CITY_PAGES or not row["title"].strip():
-            raise ValueError("A listing needs a title and the city's own page")
-        key = (row["title"].casefold(), row["date"], clock)
+        government, watch, agenda = row.get("government", "Fort Lauderdale"), row.get("watch", ""), row.get("agenda", "")
+        if not owned(government, row["url"]) or not all(owned(government, link) for link in (watch, agenda) if link) or not row["title"].strip():
+            raise ValueError("A listing needs a title and the government's own page")
+        key = (government, row["title"].casefold(), row["date"], clock)
         if key in seen:
             raise ValueError("Duplicate listing")
         seen.add(key)
-        if (starts and starts <= now) or day < now.astimezone(ZONE).date():
+        if (starts and starts + (RUNNING if watch else timedelta(0)) <= now) or day < now.astimezone(ZONE).date():
             continue
-        rows.append({"title": row["title"], "date": row["date"], "starts_at": starts.isoformat() if starts else "",
+        rows.append({"government": government, "watch_url": watch, "title": row["title"], "date": row["date"], "starts_at": starts.isoformat() if starts else "",
                      "time": clock, "time_precision": "minute" if starts else "date", "location": row.get("location", ""),
                      "verified_at": data["checked_at"], "valid_days": days, "status": "scheduled",
-                     "details_url": row["url"], "agenda_url": "", "agenda_available": False, "source": "City of Fort Lauderdale"})
+                     "details_url": row["url"], "agenda_url": agenda, "agenda_available": bool(agenda), "source": government if government.endswith("County") else "City of " + government})
     return rows
 
 
@@ -171,7 +182,7 @@ def same_body(one, two):
 def publishable(snapshot, listings, now):
     """One row per meeting. Returns the rows to publish and the feed rows held back."""
     # Two boards can meet at the same hour, so the title is part of the key.
-    rows = {(r["date"], r["starts_at"], r["title"].casefold()): dict(r) for r in listings}
+    rows = {(r["date"], r["starts_at"], r["title"].casefold(), r["government"]): dict(r) for r in listings}
     held, added = [], set()
     for row in (snapshot or {}).get("meetings", []):
         key = (row["date"], row["starts_at"])
@@ -185,11 +196,11 @@ def publishable(snapshot, listings, now):
             if row["agenda_available"]:
                 rows[same_day[0]].update(agenda_available=True, agenda_url=row["details_url"])
         elif row["agenda_available"]:
-            name = (*key, row["title"].casefold())
+            name = (*key, row["title"].casefold(), "Fort Lauderdale")
             if name in added:
                 continue
             added.add(name)
-            rows[name] = {**row, "location": "", "valid_days": 0, "agenda_url": row["details_url"], "source": "Fort Lauderdale Legistar"}
+            rows[name] = {**row, "government": "Fort Lauderdale", "watch_url": "", "location": "", "valid_days": 0, "agenda_url": row["details_url"], "source": "Fort Lauderdale Legistar"}
         else:
             held.append(row)
     return sorted(rows.values(), key=lambda r: (r["date"], r["starts_at"] or "z", r["title"])), held
@@ -207,6 +218,12 @@ def day_label(day):
     return f"{day:%A}, {MONTHS[day.month - 1]} {day.day}"
 
 
+def when_label(row):
+    """Short date for tight places: "Jan. 5, 6 p.m." """
+    day, starts = date.fromisoformat(row["date"]), instant(row["starts_at"])
+    return f"{MONTHS[day.month - 1]} {day.day}" + (", " + clock_label(starts).removesuffix(" ET") if starts else "")
+
+
 def meeting_item(doc, row):
     day = date.fromisoformat(row["date"])
     starts = instant(row["starts_at"])
@@ -214,6 +231,8 @@ def meeting_item(doc, row):
              "data-valid-days": str(row["valid_days"])}
     for field in ("starts_at", "date", "time_precision", "status", "verified_at"):
         attrs["data-" + field.replace("_", "-")] = row[field]
+    if row.get("watch_url"):
+        attrs["data-watch"] = ""
     item = doc.new_tag("article", attrs=attrs)
     square = doc.new_tag("div", attrs={"class": "in-date", "aria-hidden": "true"})
     square.append(MONTHS[day.month - 1])
@@ -223,7 +242,11 @@ def meeting_item(doc, row):
     item.append(square)
     heading = doc.new_tag("h3")
     link = doc.new_tag("a", href=row["details_url"], attrs={"target": "_blank", "rel": "noopener"})
-    link.string = row["title"]
+    # The place comes first and is marked, so people can find their own city at a glance.
+    place = doc.new_tag("mark")
+    place.string = row.get("government", "Fort Lauderdale")
+    link.append(place)
+    link.append(" " + row["title"])
     heading.append(link)
     item.append(heading)
     when = doc.new_tag("p")
@@ -235,10 +258,14 @@ def meeting_item(doc, row):
         where = doc.new_tag("p")
         where.string = row["location"]
         item.append(where)
-    if row["agenda_available"]:
-        agenda = doc.new_tag("a", href=row["agenda_url"], attrs={"class": "text-link", "target": "_blank", "rel": "noopener"})
-        agenda.string = "Read the agenda"
-        item.append(agenda)
+    if row["agenda_available"] or row.get("watch_url"):
+        actions = doc.new_tag("p", attrs={"class": "meet-actions"})
+        for shown, url, label, name in ((row.get("watch_url"), row.get("watch_url"), "Watch live", "watch"), (row["agenda_available"], row["agenda_url"], "Inside the agenda", "agenda")):
+            if shown:
+                a = doc.new_tag("a", href=url, attrs={"class": "meet-" + name, "target": "_blank", "rel": "noopener"})
+                a.string = label
+                actions.append(a)
+        item.append(actions)
     return item
 
 
@@ -249,7 +276,7 @@ def refresh_meetings(site, payload, *, now=None, calendar=None):
     selected = choose_snapshot(payload, now=now)
     listings = reviewed(calendar, now=now)
     rows, held = publishable(selected, listings, now)
-    for page, limit in ((site / "index.html", 4), (site / "meetings/index.html", 40)):
+    for page, limit in ((site / "index.html", 5), (site / "meetings/index.html", 40)):
         if not page.is_file():
             continue
         doc = BeautifulSoup(page.read_text(), "html.parser")

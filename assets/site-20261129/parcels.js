@@ -109,7 +109,7 @@
     $('street').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address?place:point.lat+','+point.lng);
   }
   $('radius').onchange=nearby;
-  async function select(id,isExample=false,known=''){
+  async function select(id,isExample=false,known='',typed=''){
     if(!/^[A-Z0-9]{12}$/.test(id))return;
     const token=++revision;
     const box=$('hits');
@@ -126,7 +126,7 @@
       polygons.clearLayers();
       L.geoJSON(match,{style:{color:'#071526',weight:6,fill:false},interactive:false}).addTo(polygons);
       outline.addTo(polygons);
-      point=bounds.getCenter();
+      point=bounds.getCenter();delete document.querySelector('.ra-info').dataset.empty;
       const p=match[0].properties,address=addr(p)||known;
       $('place').textContent=address?Property.pretty(address):'Folio '+id;
       message($('where'),'Broward County, FL');
@@ -151,7 +151,10 @@
         for(const [layer,number] of [[outline,'1769'],[south,'1841']])layer.bindTooltip(number,{permanent:true,direction:'center',className:'ra-lot'}).openTooltip();
       }
       wide=false;resetZoom();
-      message(box,'');
+      message(box,'');box.removeAttribute('data-near');
+      // Someone who asked for one address and got its neighbor should never have to guess.
+      $('approx').hidden=!typed;
+      $('approx').textContent=typed?'Nearest match, not exact. The county’s map has no lot at '+typed+'.':'';
       nearby();facts(id,address,token);
     }catch{
       if(token!==revision)return;
@@ -164,10 +167,13 @@
       message(box,'No verified outline returned. '+(point?'The previous property is still shown. ':'')+'Try another folio or check county records.');
     }
   }
+  // Arriving with an address that has no exact match: an empty map beats someone else's lot.
+  function clear(say=''){$('place').textContent='Broward County';message($('where'),'');message($('status'),say);$('street').hidden=true;$('approx').hidden=true;$('around').hidden=true;document.querySelector('.ra-info').dataset.empty='';map.setView([26.14,-80.23],11,{animate:false});}
   $('search').onsubmit=async e=>{
     e.preventDefault();
     const box=$('hits'),input=parse($('search').querySelector('input').value);
     const token=++revision;
+    box.removeAttribute('data-near');
     if(!input){message(box,'Enter a house number and street, such as 6000 N Federal Hwy, or a 12-character Broward folio.');return}
     if(input.folio){select(input.folio);return}
     message(box,'Finding matching addresses…');
@@ -179,9 +185,12 @@
       if(!choices.size){
         const others=await find($('search').querySelector('input').value);
         if(token!==revision)return;
-        if(!others.length){message(box,'No address matched. Try a shorter street name or enter the county folio.');return}
-        box.textContent=others[0].nearest?'The county lists no lot at that exact address. Closest match':'Choose a property';
-        const open=async o=>{try{select(o.folio||await lotAt(o),false,o.address)}catch{message(box,'The county has no lot outline for that building.')}};
+        if(!others.length){if(!point)clear('Try another address.');message(box,'No Broward address matched “'+$('search').querySelector('input').value.trim()+'.” Check the number and street, or enter the county folio.');return}
+        const near=others[0].nearest,typed=near?$('search').querySelector('input').value.trim():'';
+        box.textContent=near?'No exact match for '+typed+'. The nearest address on file is':'Choose a property';
+        box.toggleAttribute('data-near',!!near);
+        if(near&&!point)clear('Choose the match above, or try another address.');
+        const open=async o=>{try{select(o.folio||await lotAt(o),false,o.address,typed)}catch{message(box,'The county has no lot outline for that building.')}};
         if(others.length===1&&!others[0].nearest){open(others[0]);return}
         for(const o of others)box.append(btn([Property.pretty(o.address),o.zip].filter(Boolean).join(', '),()=>open(o)));
         return;
@@ -197,8 +206,11 @@
   new IntersectionObserver(([e],obs)=>{
     if(!e.isIntersecting)return;
     obs.disconnect();map.invalidateSize();base('air');
-    const asked=new URLSearchParams(location.search).get('parcel')||'504217100130';
-    if(!revision)select(asked,asked==='504217100130');
+    const params=new URLSearchParams(location.search),asked=params.get('parcel')||'504217100130',typed=(params.get('address')||'').slice(0,120).trim();
+    if(revision)return;
+    // An address from the homepage runs the same search a reader would.
+    if(typed&&!params.get('parcel')){clear();$('search').querySelector('input').value=typed;$('search').requestSubmit();return}
+    select(asked,asked==='504217100130');
 
   },{rootMargin:'420px'}).observe($('aerial'));
 })();

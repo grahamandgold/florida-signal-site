@@ -9,11 +9,14 @@ import re
 from datetime import date, timedelta
 from html import escape as E
 from pathlib import Path
+from urllib.parse import quote
 
 from bs4 import BeautifulSoup
 
+import audiences
 import findings
 import front_page
+import meeting_snapshot
 import research_data as D
 import story_visuals
 
@@ -59,11 +62,31 @@ def basemap(root, box, detail=True):
 WIDE = (2880, 1830, 1600, 1000)
 
 
-def neighborhoods(root, data, counts, top):
+def neighborhoods(root, data, counts, top, named=()):
+    """The city by neighborhood. `named` adds the leaders' names, for a picture that stands by itself."""
     paths = shapes(root)
     body = ''.join(f'<path d="{paths[name]}" fill="{RAMP[0 if not counts.get(i) else math.ceil(counts[i] / top * 4)]}"/>' for i, name in enumerate(data['areas']))
     lead = ''.join(f'<path d="{paths[data["areas"][i]]}" fill="none" stroke="#ffcf70" stroke-width="16"/>' for i, n in counts.items() if n == top)
-    return svg(' '.join(map(str, WIDE)), f'{basemap(root, WIDE, False)}<g stroke="#091b2e" stroke-width="5" fill-rule="evenodd" fill-opacity=".94">{body}</g>{lead}')
+    return svg(' '.join(map(str, WIDE)), f'{basemap(root, WIDE, False)}<g stroke="#091b2e" stroke-width="5" fill-rule="evenodd" fill-opacity=".94">{body}</g>{lead}{labels(data, counts, top, named)}')
+
+
+def labels(data, counts, top, rows):
+    """Name up to three neighborhoods that lead, each beside its own shape."""
+    spots, out, used = {r['official']: r for r in rows}, [], []
+    lead = [i for i, n in counts.items() if n == top]
+    for i in lead if rows and len(lead) < 4 else []:
+        r = spots.get(data['areas'][i])
+        if not r:
+            continue
+        text = f"{r['name']}  {top:,}"
+        w = 21.5 * len(text) + 44
+        x = r['x'] + 70 if r['x'] + 70 + w < WIDE[0] + WIDE[2] - 20 else r['x'] - 70 - w
+        if any(abs(y - r['y']) < 74 for y in used):
+            continue
+        used.append(r['y'])
+        out.append(f'<path d="M{r["x"]} {r["y"]}H{x if x > r["x"] else x + w:.0f}" stroke="#ffcf70" stroke-width="4"/><circle cx="{r["x"]}" cy="{r["y"]}" r="10" fill="#ffcf70"/><rect x="{x:.0f}" y="{r["y"] - 33}" width="{w:.0f}" height="66" rx="8" fill="#061524" stroke="#ffcf70" stroke-width="3"/>'
+                   f'<text x="{x + w / 2:.0f}" y="{r["y"] + 13}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="38" fill="#ffe2a6">{E(text)}</text>')
+    return ''.join(out)
 
 
 def heat(root, data):
@@ -161,6 +184,13 @@ def center(root, data, found, doc):
     return math.degrees(math.atan(math.sinh(top - row['y'] * span / 4901))), lon, f"the middle of {row['name']}", ''
 
 
+def upcoming(root):
+    """Meetings already on the page, with the short date used in tight places."""
+    file = root / 'meetings/calendar.json'
+    rows = json.loads(file.read_text())['meetings'] if file.is_file() else []
+    return [{**r, 'when': meeting_snapshot.when_label(r)} for r in rows]
+
+
 def install(root, doc, articles):
     """Fill the homepage's research features. Returns the data file, for the caller's own labels."""
     root = Path(root)
@@ -195,6 +225,14 @@ def install(root, doc, articles):
     if slot:
         made = spotlight(root, articles)
         slot.append(frag(made)) if made else slot.decompose()
+    calendar = upcoming(root)
+    slot = doc.select_one('[data-for-you]')
+    if slot:
+        slot.replace_with(frag(audiences.section(root, data, {'count': near, 'place': place, 'dates': week, 'view': view}, calendar)))
+    slot = doc.select_one('[data-pulse]')
+    if slot:
+        made = front_page.pulse(found['filings.7'], data, calendar, list(articles.values()), front_page.today())
+        slot.replace_with(frag(made)) if made else slot.decompose()
     slot = doc.select_one('[data-activity]')
     if slot:
         made = market(found.get('market.30'))

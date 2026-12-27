@@ -17,18 +17,11 @@
     <li><a href="/meetings/"><b>Public meetings</b></a><p>What’s coming up for a vote, and when.</p><small>Fort Lauderdale</small></li>
   </ul>
 </section>
+<script type="application/json" id="ra-profiles"></script>
 <div class="ra-views" data-tool="overview neighborhoods" hidden>
   <div><label for="ra-view">View for</label>
   <p id="ra-why"></p></div>
-  <select id="ra-view">
-    <option value="all">Everyone</option>
-    <option value="agents">Residential agents</option>
-    <option value="developers">Developers</option>
-    <option value="brokers">Commercial brokers</option>
-    <option value="contractors">Contractors</option>
-    <option value="design">Architects &amp; engineers</option>
-    <option value="land-use">Land-use attorneys</option>
-  </select>
+  <select id="ra-view"></select>
   <div role="group" aria-label="Research by profession" id="ra-professions"></div>
   <p id="ra-also" hidden></p>
 </div>
@@ -103,11 +96,13 @@
     <div class="ra-info">
       <h3 id="ra-place">1769 SW 29th Avenue</h3>
       <p id="ra-where">Fort Lauderdale, FL</p>
+      <p id="ra-approx" class="ra-approx" role="status" hidden></p>
       <p id="ra-status" role="status"></p>
       <dl id="ra-facts" hidden></dl>
       <p id="ra-related"><a href="/news/fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3/">Read how one plan linked both lots →</a></p>
       <div class="ra-visit"><a id="ra-street" target="_blank" rel="noopener noreferrer">Google Maps</a><a id="ra-appraiser" target="_blank" rel="noopener noreferrer">County record</a><a id="ra-permits" href="/search/">City permits</a><a id="ra-link" href="/research/#parcel">Copy link</a></div>
       <a id="ra-brief" class="ra-cta" href="/site-brief/#request">Request a Site Brief</a>
+      <div class="ra-member" data-member-actions="follow save" hidden></div>
     </div>
   </div>
   <div class="ra-under">
