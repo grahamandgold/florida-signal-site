@@ -57,7 +57,8 @@
   function dollars(value) { return '<span class="money">' + escapeHtml(moneyFormat.format(value)) + "</span>"; }
   const now = new Date();
   const NO_WATCHED_MEETINGS = "No upcoming meetings from the city boards we track on Legistar in the next 30 days.";
-  const CURRENT_MONTH_START = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-01";
+  // The last 31 days, so the map isn't nearly empty on the first of a month.
+  const RECENT_START = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York" }).format(new Date(now.getTime() - 31 * 86400000));
   const applicationWindowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
   const APPLICATION_WINDOW_START = applicationWindowDate.getFullYear() + "-" + String(applicationWindowDate.getMonth() + 1).padStart(2, "0") + "-" + String(applicationWindowDate.getDate()).padStart(2, "0");
   const state = { dashboard: null, records: [], featured: [], applicationDates: [], applicationDatesAvailable: false, cms: { configured: false, connected: false, stories: [] }, storms: [], stormPayload: null, siteMode: { storm_watch: "off" }, meetings: [], calendarStatus: "unavailable", neighborhoods: null, zipBoundaries: null, map: null, markerLayer: null, polygonLayer: null, searchMarker: null, searchResults: [], leadResults: [], spotlightMaps: {}, overlayLayers: {}, overlayVisibility: { points: true, neighborhoods: true }, lens: "all", leadLens: "new" };
@@ -291,8 +292,8 @@
       atlas ? null : fastCount("permits"),
       atlas ? null : fastCount("permits", { lat: "not.is.null", lon: "not.is.null" }),
       atlas ? null : fastCount("permits", { source_sunbiz: "not.is.null" }),
-      supabase("permits", { select: recordSelect, applied_date: "gte." + CURRENT_MONTH_START, lat: "not.is.null", lon: "not.is.null", order: "applied_date.desc.nullslast,last_seen_at.desc.nullslast", limit: "700" }).then(function (r) { return r.json(); }),
-      atlas ? [] : supabase("permits", { select: recordSelect, applied_date: "gte." + CURRENT_MONTH_START, valuation: "gte.100000", order: "applied_date.desc.nullslast,valuation.desc.nullslast", limit: "40" }).then(function (r) { return r.json(); }),
+      supabase("permits", { select: recordSelect, applied_date: "gte." + RECENT_START, lat: "not.is.null", lon: "not.is.null", order: "applied_date.desc.nullslast,last_seen_at.desc.nullslast", limit: "700" }).then(function (r) { return r.json(); }),
+      atlas ? [] : supabase("permits", { select: recordSelect, applied_date: "gte." + RECENT_START, valuation: "gte.100000", order: "applied_date.desc.nullslast,valuation.desc.nullslast", limit: "40" }).then(function (r) { return r.json(); }),
       fetchApplicationDates()
     ]);
 

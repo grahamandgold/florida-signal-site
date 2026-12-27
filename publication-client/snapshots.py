@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
+import findings
 import front_page
 import research_data as D
 import story_visuals
@@ -19,32 +20,12 @@ import story_visuals
 ASSETS = 'assets/site-20261129/'
 OUT = ASSETS + 'snapshots/'
 RAMP = ['#25465c', '#285777', '#1b7896', '#1eabae', '#62e5cf']  # Same steps as the Research map.
-SHORT = re.compile(r' (?:Residential Association|(?:Civic |Homeowners |Home Owners |Improvement |Neighborhood |Residents |Community |Townhouse |Master )?Association|HOA|Neighborhood)(?:,? Inc\.?)?$')
-KINDS = {'build': 'New construction', 'demo': 'Demolition', 'alter': 'Alterations', 'pool': 'Pools and spas', 'dock': 'Docks and seawalls'}
-SENTENCE = {'build': 'New construction applications', 'demo': 'Demolition applications', 'alter': 'Alteration applications', 'pool': 'Pool and spa applications', 'dock': 'Dock and seawall applications'}
-
-
-def ap(day, year=False):
-    return front_page.ap(day) + (f', {day.year}' if year else '')
-
-
-def dates(a, b):
-    return f'{ap(a, a.year != b.year)} – {ap(b, True)}'
+SHORT = D.SHORT
+dates = D.dates
 
 
 def windows(data, days):
-    end = date.fromisoformat(data['through'])
-    return end - timedelta(days - 1), end
-
-
-def leaders(data, layer, days):
-    counts = D.tally(data, layer, *windows(data, days))['areas']
-    top = max(counts.values(), default=0)
-    return sorted(SHORT.sub('', data['areas'][i]).strip() for i, n in counts.items() if n == top), top, counts
-
-
-def names(items):
-    return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' and ' + items[-1]
+    return D.window(data, days)
 
 
 def svg(box, body, extra=''):
@@ -147,32 +128,37 @@ def spotlight(root, articles):
     tags = ''.join(f'<span style="left:{x / 12:.1f}%;top:{y / 6.6:.1f}%">{E(name.split()[0])}</span>' for *_, x, y, name in lots)
     when = front_page.published(article)
     return f'''<div class="wrap spot"><figure class="spot-pic"><div class="spot-view"><img src="/{ASSETS}places/{cfg['image']}.jpg" width="1200" height="660" loading="lazy" decoding="async" alt="Aerial of two neighboring lots, outlined in gold and turquoise: {E(' and '.join(cfg['lots'].values()))}"/><svg viewBox="0 0 1200 660" aria-hidden="true">{lines}</svg>{tags}</div><figcaption>Aerial: <a href="{story_visuals.SOURCES[view['year']]}">Broward County Property Appraiser, {view['year']}</a>. County parcel lines are approximate.</figcaption></figure>
-<div><h2>{E(cfg['headline'])}</h2><p class="dek">{E(cfg['text'])}</p><p class="fine">Last confirmed stage: {front_page.stage(article) or 'Filed'}, as of {ap(when.date(), True)}. A request isn’t an approval.</p>
+<div><h2>{E(cfg['headline'])}</h2><p class="dek">{E(cfg['text'])}</p><p class="fine">Last confirmed stage: {front_page.stage(article) or 'Filed'}, as of {D.ap(when.date())}. A request isn’t an approval.</p>
 <div class="actions"><a class="btn" href="{cfg['explore']}" data-promo="spotlight">Explore the properties</a><a class="btn ghost" href="{E(article['canonical_path'], quote=True)}">Read the reporting</a></div></div></div>'''
 
 
-def market(data, days=30):
-    """Comparable types only. A type with missing city records in either period is left out, not estimated."""
-    start, end = windows(data, days)
-    rows = []
-    for layer, label in KINDS.items():
-        prior = D.compare(data, layer, start, end)
-        if not prior['reason']:
-            rows.append((layer, label, D.tally(data, layer, start, end)['applications'], prior['before']))
-    if len(rows) < 3:
+def market(found, days=30):
+    """The homepage chart, from the shared finding."""
+    if not found:
         return ''
-    top = max(max(a, b) for *_, a, b in rows) or 1
-    big = max(rows, key=lambda r: abs(r[2] - r[3]))
-    now, before = big[2], big[3]
-    turn = 'held at' if now == before else ('rose to' if now > before else 'fell to')
-    finding = f'{SENTENCE[big[0]]} {turn} {now}' + ('' if now == before else f' from {before}')
-    first, last = start - timedelta(days), start - timedelta(1)
-    bars = ''.join(f'<li><a href="/research/?layer={layer}&amp;days={days}#neighborhoods" data-promo="market"><b>{label}</b><span class="bar now" style="--n:{100 * a / top:.1f}%"><i></i>{a}</span><span class="bar was" style="--n:{100 * b / top:.1f}%"><i></i>{b}</span></a></li>' for layer, label, a, b in rows)
-    return f'''<div><h2>{finding}</h2><p class="dek">Fort Lauderdale building permit applications over {days} days, next to the {days} days before.</p>
-<p class="bar-key"><span class="now">{dates(start, end)}</span><span class="was">{dates(first, last)}</span></p>
+    rows = found['rows']
+    top = max(max(r['applications'], r['before']) for r in rows) or 1
+    day = date.fromisoformat
+    bars = ''.join(f'<li><a href="/research/?layer={r["layer"]}&amp;days={days}#neighborhoods" data-promo="market"><b>{r["label"]}</b><span class="bar now" style="--n:{100 * r["applications"] / top:.1f}%"><i></i>{r["applications"]:,}</span><span class="bar was" style="--n:{100 * r["before"] / top:.1f}%"><i></i>{r["before"]:,}</span></a></li>' for r in rows)
+    return f'''<div><h2>{found['headline']}</h2><p class="dek">Fort Lauderdale building permit applications over {days} days, next to the {days} days before.</p>
+<p class="bar-key"><span class="now">{dates(day(found['from']), day(found['through']))}</span><span class="was">{dates(day(found['before_from']), day(found['before_through']))}</span></p>
 <ul class="bars" aria-label="Applications by type of work, this period then the one before">{bars}</ul>
 <p class="fine">Applications, not permits issued or work started. Each is counted once. Source: City of Fort Lauderdale permit records.</p>
 <p><a class="more-link" href="/research/#today" data-promo="market">Explore filing trends</a></p></div>'''
+
+
+def center(root, data, found, doc):
+    """The nearby preview follows the lead story when it has a reviewed place. Otherwise it follows the busiest area."""
+    lead = doc.select_one('.ed-lead[data-revision-id]')
+    for slug, view in story_visuals.VIEWS.items():
+        if lead and view.get('near') and view.get('revision') == lead['data-revision-id']:
+            return view['lat'], view['lon'], view['near'], '#view-' + slug
+    busy = max((f for k, f in found.items() if k.startswith('applications.') and k.endswith('.90') and f['usable']), key=lambda f: f['applications'], default=None)
+    rows = json.loads((root / ASSETS / 'atlas-20261212.json').read_text())
+    row = next((r for r in rows if busy and busy['leaders'] and r['name'] == busy['leaders'][0]), rows[0])
+    lon = row['x'] / 10000 - 80.5
+    top, span = math.asinh(math.tan(math.radians(26.36))), math.asinh(math.tan(math.radians(26.36))) - math.asinh(math.tan(math.radians(25.92)))
+    return math.degrees(math.atan(math.sinh(top - row['y'] * span / 4901))), lon, f"the middle of {row['name']}", ''
 
 
 def install(root, doc, articles):
@@ -182,20 +168,24 @@ def install(root, doc, articles):
     out = root / OUT
     out.mkdir(exist_ok=True)
     frag = lambda s: BeautifulSoup(s, 'html.parser')
-    where, top, counts = leaders(data, 'build', 90)
-    (out / 'neighborhoods.svg').write_text(neighborhoods(root, data, counts, top))
+    found = findings.index(json.loads((root / findings.FILE).read_text()))
+    lead = found['applications.build.90']
+    counts = D.tally(data, 'build', *windows(data, 90))['areas']
+    (out / 'neighborhoods.svg').write_text(neighborhoods(root, data, counts, lead['leader_addresses']))
     (out / 'heat.svg').write_text(heat(root, data))
-    view = story_visuals.VIEWS['north-ocean']
-    picture, near = nearby(root, data, view)
+    lat, lon, place, view = center(root, data, found, doc)
+    picture, near = nearby(root, data, {'lat': lat, 'lon': lon})
     (out / 'nearby.svg').write_text(picture)
-    week, quarter = dates(*windows(data, 7)), dates(*windows(data, 90))
+    week = dates(*windows(data, 7))
     lot = json.loads(Path(__file__).with_name('spotlight.json').read_text())['image']
     (out / 'property.jpg').write_bytes((root / ASSETS / 'places' / f'{lot}-lots.jpg').read_bytes())
     say = {
-        'heat': f'Where {sum(n for *_, n in data["week"]):,} Fort Lauderdale filings clustered, {week}.',
-        'neighborhoods': f'{names(where)} had the most addresses with new construction applications: {top}, {quarter}.' if top else 'New construction, demolition and renovation in 86 Fort Lauderdale areas.',
-        'nearby': f'{near} filings within a mile of The Vue condo, {week}.',
+        'heat': f"Where {found['filings.7']['located']:,} Fort Lauderdale filings clustered, {week}.",
+        'neighborhoods': lead['headline'] if lead['usable'] else 'New construction, demolition and renovation in 86 Fort Lauderdale areas.',
+        'nearby': f'{near:,} {"filing" if near == 1 else "filings"} within a mile of {place}, {week}.',
     }
+    for a in doc.select('[data-snapshot="nearby"]'):
+        a.find_previous('a', attrs={'data-promo': 'nearby'})['href'] = '/nearby/' + view
     for key, text in say.items():
         for slot in doc.select(f'[data-snapshot="{key}"]'):
             slot.string = text
@@ -207,6 +197,6 @@ def install(root, doc, articles):
         slot.append(frag(made)) if made else slot.decompose()
     slot = doc.select_one('[data-activity]')
     if slot:
-        made = market(data)
+        made = market(found.get('market.30'))
         slot.append(frag(made)) if made else slot.decompose()
     return data

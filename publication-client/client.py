@@ -36,14 +36,29 @@ def fetch_meeting_snapshot(previous):
   current_meetings=None
  return choose_snapshot(current_meetings,previous)
 def decode(raw):return json.loads(raw)
+LIVE='https://thefloridasignal.com/'
+def published_research():
+ """The counts file readers have now. A new one has to hold up against it."""
+ return decode(get(LIVE+research_data.FILE))
 def install_research(work,destination):
- # Today's file if this run rebuilt it, else the published one, else the reviewed copy in the shell. The dates travel inside it.
- fresh=work/'research.json'
- if not fresh.is_file():
-  try:fresh.write_bytes(get('https://thefloridasignal.com/'+research_data.FILE))
+ # The counts and the single records always travel as a pair: this run's, else the published ones, else the reviewed copies in the shell.
+ pair={'research.json':research_data.FILE,'records.json':research_data.RECORD_FILE}
+ if not all((work/name).is_file() for name in pair):
+  try:
+   for name,file in pair.items():(work/name).write_bytes(get(LIVE+file))
   except (HTTPException,OSError,ValueError):return
- target=destination/research_data.FILE;data=decode(fresh.read_bytes())
- if data.get('version')==1 and data['through']>=decode(target.read_bytes())['through']:shutil.copyfile(fresh,target)
+ data,single=(decode((work/name).read_bytes()) for name in pair);target=destination/research_data.FILE
+ if data.get('version')!=1 or data['through']<decode(target.read_bytes())['through'] or single.get('through')!=data['through']:return
+ shutil.copyfile(work/'research.json',target)
+ place=destination/research_data.RECORD_FILE;checked=decode(place.read_bytes())
+ # Planning entries are picked and checked by hand. They come from the site's own copy, never from the run.
+ place.write_text(json.dumps({**checked,**{k:single[k] for k in ('through','timelines','permits','faa')}},separators=(',',':'))+'\n')
+def install_findings(destination,now=None):
+ import findings
+ now=now or datetime.now(timezone.utc)
+ result=findings.build(decode((destination/research_data.FILE).read_bytes()),decode((destination/'assets/site-20261129/atlas-20261212.json').read_bytes()),now)
+ (destination/findings.FILE).write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
+ return result
 def key(path):return Ed25519PublicKey.from_public_bytes(base64.b64decode(Path(path).read_text().strip(),validate=True))
 def current(public_key,minimum):
  e=decode(get(FEED));return e,verify_envelope(e,public_key,minimum_generation=minimum)
@@ -123,8 +138,11 @@ def main():
   e,projection=current(k,minimum)
   if not previous and identity(projection['articles'])!=bootstrap['articles']:raise ValueError('Initial cutover does not match the reviewed live articles')
   meetings=fetch_meeting_snapshot(previous.get('meeting_snapshot') if previous else None)
-  (args.work/'research.json').unlink(missing_ok=True)
-  research,research_changed=research_data.refresh(Path(__file__).resolve().parents[1],previous.get('research') if previous else None,args.work)
+  for name in ('research.json','records.json'):(args.work/name).unlink(missing_ok=True)
+  research,research_changed,note=research_data.refresh(Path(__file__).resolve().parents[1],previous.get('research') if previous else None,args.work,old=published_research)
+  print('Research data:',note)
+  if os.environ.get('GITHUB_STEP_SUMMARY'):
+   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('**Research data:** '+note+'\n')
   (args.work/'envelope.json').write_text(json.dumps(e))
   (args.work/'research-state.json').write_text(json.dumps(research))
   (args.work/'meetings.json').write_text(json.dumps(meetings))
@@ -147,6 +165,7 @@ def main():
   result=build_site(ProjectionStore(projection),shell,args.destination,asset_files=assets,member_login_active=args.members_active,featured_article_id=args.featured_article or None)
   meetings=decode((args.work/'meetings.json').read_bytes());refresh_meetings(args.destination,meetings)
   install_research(args.work,args.destination)
+  install_findings(args.destination)
   from reader_edition import apply_edition, brand
   import homepage
   apply_edition(args.destination,projection,args.featured_article)
