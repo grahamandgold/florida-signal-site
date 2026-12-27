@@ -388,7 +388,8 @@ body[data-tone=light] main .pulse a:first-child{padding-left:0;border-left:0}
 body[data-tone=light] main .pulse a:hover b{text-decoration:underline;text-underline-offset:3px}
 .pulse a[data-live]>span{color:#ffcf70}
 .pulse a[data-live]>span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#ff6b57}
-@media(max-width:1023px){.pulse .wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr)}.pulse .pulse-data{display:none!important}}
+@media(max-width:1279px){.pulse .wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,.9fr)}.pulse .pulse-data{display:none!important}}
+@media(max-width:959px){.pulse .wrap{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.pulse a:nth-child(2):not([data-week]){display:none!important}}
 @media(max-width:699px){
   .pulse .wrap{grid-template-columns:minmax(0,1fr) 116px}
   .pulse a:nth-child(n+3){display:none!important}.pulse a:nth-child(2):not([data-week]){display:none!important}.pulse a[data-week]{display:block!important}
@@ -501,6 +502,7 @@ body[data-edition] .ed-head[data-account] .ed-account{gap:8px;min-width:44px;mar
 .ed-head[data-account] .ed-account[aria-current]{color:var(--fs-aqua)}
 @media(min-width:1140px){body[data-edition] .ed-head[data-account] .ed-sub{display:inline-flex}body[data-edition] .ed-head[data-account] .ed-brand{--n:23px;--s:13px}body[data-edition] .ed-head[data-account]{gap:16px}body[data-edition] .ed-head[data-account] .ed-pages{gap:18px}}
 @media(max-width:1139px){body[data-edition] .ed-head[data-account] .ed-find{display:grid}}
+@media(min-width:640px) and (max-width:1139px){body[data-edition] .ed-head[data-account] .ed-sub{display:inline-flex}}
 @media(max-width:639px){body[data-edition] .ed-head[data-account] .ed-account span{display:none}body[data-edition] .ed-head[data-account]{gap:0}body[data-edition] .ed-head[data-account] .ed-brand{--n:clamp(17px,5vw,20px);--s:11.5px;margin-right:auto;gap:7px}}
 @media(max-width:359px){body[data-edition] .ed-head[data-account] .ed-find{display:none}}
 #ed-menu nav a.header-member{justify-content:flex-start;gap:12px;margin:0;color:var(--fs-aqua)}
