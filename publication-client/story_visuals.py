@@ -13,6 +13,15 @@ SOURCES = {
 }
 
 
+def street(view):
+    """Google's own embeddable viewer. Google doesn't allow Street View pictures to be copied onto a page."""
+    s = view.get('street')
+    if not s:
+        return None
+    return dict(title=escape(s['title'] + ', Google Street View', quote=True), captured=escape(s['captured']),
+                url=f"https://www.google.com/maps/embed?pb=!4v1798339200000!6m8!1m7!1s{s['pano']}!2m2!1d{s['lat']}!2d{s['lon']}!3f{s['heading']}!4f{s['pitch']}!5f{s['zoom']}")
+
+
 def aerial(article, coverage, root=None):
     scopes = {scope[0] for scope in markets.location(article, coverage)}
     # Untagged reporting gets service-area context only while there is one market.
@@ -29,7 +38,7 @@ def aerial(article, coverage, root=None):
     year = view['year']
     return dict(src=src, alt=escape(view['alt']), caption=escape(view['caption']),
                 credit=f'Broward County Property Appraiser · {year}', url=SOURCES[year],
-                context=slug == 'broward', area=slug if view.get('area') else None)
+                context=slug == 'broward', area=slug if view.get('area') else None, street=street(view))
 
 
 def lead_size(article, view):
@@ -48,7 +57,9 @@ def lead_size(article, view):
 def figure(view):
     nearby = (f'<a class="view-nearby" href="/nearby/#view-{view["area"]}">'
               'Explore records around this area →</a>') if view['area'] else ''
-    return (f'<figure class="in-locator story-place"><img width="1200" height="660" '
-            f'src="{view["src"]}" alt="{view["alt"]}" decoding="async"/>'
+    s = view.get('street')
+    walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}"' if s else ''
+    return (f'<figure class="in-locator story-place"><div class="street"{walk}><img width="1200" height="660" '
+            f'src="{view["src"]}" alt="{view["alt"]}" decoding="async"/></div>'
             f'<figcaption>{view["caption"]} <a href="{view["url"]}">'
             f'Aerial · {view["credit"]}</a>{nearby}</figcaption></figure>')

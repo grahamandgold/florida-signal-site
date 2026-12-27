@@ -193,7 +193,10 @@
       location.href = href;
     });
   }
-  document.addEventListener('click', event => { if (event.target.closest('[data-coverage]')) track('coverage_request', { status: 'pending' }); });
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-coverage]')) track('coverage_request', { status: 'pending' });
+    const promo = event.target.closest('[data-promo]'); if (promo) track('intelligence_promo', { promo: promo.dataset.promo, placement: 'main' });
+  });
 
   /* ---- This week's permits. Loads only when the map is near the screen. ---- */
   const week = $('[data-week-map]');
@@ -233,13 +236,22 @@
       };
       map.on('moveend zoomend resize', place); place(); document.fonts?.ready.then(place);
     }
+    // Every filing counts once. Those without a location are named, not hidden.
+    function filed(shown, rest) {
+      const n = x => x.toLocaleString('en-US');
+      if (!rest) return n(shown) + ' filings with a location in Fort Lauderdale’s permit system,';
+      if (!rest.total) return 'All ' + n(shown) + ' filings in Fort Lauderdale’s permit system,';
+      return n(shown) + ' of ' + n(shown + rest.total) + ' filings in Fort Lauderdale’s permit system have a location to map. ' + (rest.paperwork * 2 > rest.total ? 'Most of the rest are contractor paperwork with no address. ' : 'The rest list no address we can place. ') + 'Filed';
+    }
     async function draw() {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000), root = '/assets/site-20261129/maps/leaflet-1.9.4/leaflet';
       try {
-        const read = () => C.fieldRecords((...a) => fetch(...a), new Date(), controller.signal);
+        // The same seven full days as the preview pictures. If the site hasn't been rebuilt lately, use today instead.
+        const last = Date.parse(week.dataset.through + 'T16:00:00Z'), end = Date.now() - last < 4 * 86400000 && last < Date.now() ? new Date(last) : new Date();
+        const read = () => C.fieldRecords((...a) => fetch(...a), end, controller.signal);
         const lines = fetch('/assets/site-20261129/ftl-neighborhoods.geojson').then(r => r.ok ? r.json() : null).catch(() => null);
         const [data] = await Promise.all([read().catch(() => new Promise(r => setTimeout(r, 600)).then(read)), css(root + '.css'), script(root + '.js')]);
-        const city = await lines;
+        const city = await lines, rest = await C.unlocatedFilings((...a) => fetch(...a), data.start, data.rows.reduce((d, r) => r.applied_date > d ? r.applied_date : d, data.start), controller.signal).catch(() => null);
         box.replaceChildren();
         const L = window.L, map = L.map(box, { scrollWheelZoom: false, preferCanvas: true, minZoom: 10, maxZoom: 18, zoomSnap: .5 });
         map.fitBounds([[26.085, -80.2], [26.21, -80.09]]); base(L, map);
@@ -248,7 +260,7 @@
         for (const r of data.rows) { const key = r.lat.toFixed(5) + ',' + r.lon.toFixed(5); if (!spots.has(key)) spots.set(key, []); spots.get(key).push(r); }
         for (const rows of spots.values()) {
           const popup = make('div'), first = rows[0];
-          popup.append(make('b', (first.address || 'No address listed').replace(/\s+/g, ' ')), make('p', rows.length === 1 ? 'Filed ' + day(first.applied_date) + ': ' + first.permit_type : rows.length + ' applications this week'));
+          popup.append(make('b', (first.address || 'No address listed').replace(/\s+/g, ' ')), make('p', rows.length === 1 ? 'Filed ' + day(first.applied_date) + ': ' + first.permit_type : rows.length + ' filings this week'));
           popup.append(rows.length === 1 || !first.address ? link('See the filing', '/search/?field=permit_number&q=' + encodeURIComponent(first.permit_number)) : link('See the filings', '/search/?q=' + encodeURIComponent(first.address.replace(/[#,].*$/, '').replace(/\s+/g, ' ').trim())));
           L.circleMarker([first.lat, first.lon], { radius: (small ? 2.5 : 4) + Math.min(6, Math.sqrt(rows.length)), color: '#ffffff', weight: small ? 1 : 1.5, fillColor: '#29b6d8', fillOpacity: 1 }).bindPopup(popup).addTo(map);
         }
@@ -257,7 +269,7 @@
         const busiest = areas.filter(a => a.count > 1).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, small ? 3 : 4);
         names(map, busiest);
         const days = data.rows.map(r => r.applied_date).sort();
-        caption.textContent = data.rows.length.toLocaleString('en-US') + ' permit applications filed in Fort Lauderdale from ' + day(days[0], false) + ' to ' + day(days.at(-1)) + '. ' + (busiest.length ? 'Yellow labels show the neighborhoods with the most filings. ' : '') + 'Tap a dot to see what was filed. Filings without a mapped address aren’t shown.';
+        caption.textContent = filed(data.rows.length, rest) + ' ' + day(days[0], false) + ' – ' + day(days.at(-1)) + '. ' + (busiest.length ? 'Yellow labels show the neighborhoods with the most. ' : '') + 'Tap a dot to see what was filed.';
         week.dataset.state = 'ready'; week.fsMap = map;
       } catch (_) {
         week.dataset.state = 'unavailable';

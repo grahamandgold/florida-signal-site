@@ -85,13 +85,18 @@ class Cards:
     def lead(self, a):
         k = a['article_id']
         view = self.photos.get(k)
+        walk = ''
         if view:
             src, alt, credit = view
         else:
             place = self.places.get(k)
             src, alt, credit = place['src'], place['alt'], ('Regional view. ' if place['context'] else 'Aerial: ') + place['credit']
-        node = fragment(f'''<article class="ed-lead" data-revision-id="{a['revision_id']}"><a href="{E(a['canonical_path'], quote=True)}">
-<img alt="{alt}" fetchpriority="high" height="660" src="{src}" width="1200"/><h2>{self.title(a)}</h2></a>
+            if place.get('street'):
+                s = place['street']
+                walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}" data-street-auto=""'
+                credit = f'Google Street View, {s["captured"]}. ' + credit
+        node = fragment(f'''<article class="ed-lead" data-revision-id="{a['revision_id']}"><div class="street"{walk}><a href="{E(a['canonical_path'], quote=True)}" tabindex="-1"><img alt="{alt}" fetchpriority="high" height="660" src="{src}" width="1200"/></a></div>
+<a href="{E(a['canonical_path'], quote=True)}"><h2>{self.title(a)}</h2></a>
 <p class="dek">{E(a.get('dek') or '')}</p>{self.meta(a)}<p class="credit">{credit}</p></article>''').article
         markets.tag(node, markets.location(a, self.coverage))
         return node
