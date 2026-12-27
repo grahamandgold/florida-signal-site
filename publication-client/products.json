@@ -1,0 +1,19 @@
+{
+  "about": "Paid reports. This folder is never published. Keep a product closed until delivery, receipts and cancellation have been tested, then add the checkout link back to its page and allow it in verify_reader.py.",
+  "products": [
+    {
+      "id": "preapp-watch",
+      "name": "Pre-Application Watch",
+      "status": "closed",
+      "checkout": "https://buy.stripe.com/9B614n3vI2BG8YX7V8asg02",
+      "closed_on": "2026-12-26"
+    },
+    {
+      "id": "condo-watch",
+      "name": "Condo Watch",
+      "status": "closed",
+      "checkout": "https://buy.stripe.com/4gM28rc2e1xCcb96R4asg01",
+      "closed_on": "2026-12-26"
+    }
+  ]
+}

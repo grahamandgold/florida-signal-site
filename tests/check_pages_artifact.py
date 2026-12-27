@@ -26,7 +26,7 @@ def check(destination):
             raise AssertionError('Approved article changed in Pages build: ' + source.parent.name)
     logo = Path('brand/florida-signal-logo-avatar-kit-2026-08-16/production-hires-v2/fs-lockup-compact-navy-2510.png')
     assert hashlib.sha256((artifact / logo).read_bytes()).digest() == hashlib.sha256((ROOT / logo).read_bytes()).digest()
-    assert 'That page isn’t here.' in (artifact / '404.html').read_text()
+    assert 'Page not found' in (artifact / '404.html').read_text()
     print(f'Pages artifact passed: {len(excludes)} exclusions, {len(articles)} exact articles, reader feeds, 404 and existing email logo.')
 
 if __name__ == '__main__':

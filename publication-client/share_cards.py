@@ -8,43 +8,27 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
-from reader_edition import ARCHIVE, CARDS
+from reader_edition import VERSION
 import markets, story_visuals, homepage
 from publishing_site import ORIGIN, stamp
 
 ASSETS = "assets/site-20261129"
 OUT = ASSETS + "/share/edition"
-# Reader path, department, display headline, artwork, search description.
+# Reader path, department, display headline, artwork. Titles and descriptions come from each page.
 PAGES = [
-    ("", "Broward County", "Follow early development plans in Fort Lauderdale.", "skyline",
-     "Follow Broward development news through local reporting, property records and an interactive map of permits, deeds and planning requests."),
-    ("news", "Local reporting", "Broward development news", "towers",
-     "Read Florida Signal’s reporting on proposed projects, property sales and public spending in Broward County. Follow each story to its source."),
-    ("research", "Research", "Where is Fort Lauderdale building?", "atlas",
-     "Compare 86 Fort Lauderdale neighborhood areas, explore permit trends and inspect Broward parcels, aerial imagery and recorded deeds."),
-    ("map", "Broward County", "Explore the records map", "atlas",
-     "Explore Broward property records and Fort Lauderdale permit applications. Zoom to a neighborhood or select a pin to read the filing."),
-    ("meetings", "Public meetings", "What’s on the agenda?", "street",
-     "Check upcoming Fort Lauderdale meetings, public hearings and official agendas. Open the source before a vote."),
-    ("about", "About us", "How Florida Signal reports a story", "street",
-     "Meet Andrew Gillfillan and learn how Florida Signal uses public records to report on development across Broward County."),
-    ("privacy", "Reader guide", "Your privacy and analytics choices", "water",
-     "See how Florida Signal handles email subscriptions and website analytics, and how to change your choices."),
-    ("newsletters", "Newsletters", "The Broward Lede", "water",
-     "Choose The Broward Lede, Pre-Application Watch or Condo Watch for reporting on Broward development and Fort Lauderdale filings."),
-    ("newsletters/condo-watch", "Newsletters", "Condo Watch", "skyline",
-     "Follow selected Fort Lauderdale condo repair permits and notices of commencement with links to the public records. $399 per company per month."),
-    ("nearby", "Broward County", "What’s nearby?", "atlas",
-     "Explore nearby Broward deeds, easements and FAA cases, plus Fort Lauderdale plans and permit filings. Distances are calculated on your device."),
-    ("search", "Fort Lauderdale", "Find an address", "water",
-     "Look up Fort Lauderdale permit applications by address and check the underlying city records."),
-    ("fort-lauderdale", "City research", "Fort Lauderdale development", "skyline", None),
-    ("fort-lauderdale/neighborhoods", "Field map", "Fort Lauderdale neighborhoods", "atlas", None),
-    ("fort-lauderdale/broward-record", "Public records", "The Broward Record", "water", None),
-    ("fort-lauderdale/brand", "Brand guide", "Florida Signal artwork", "towers", "Download Florida Signal logos and editable social templates, and see how to credit the reporting."),
-    ("fort-lauderdale/meetings", "Fort Lauderdale", "Meetings and hearings", "street", None),
-    ("fort-lauderdale/method", "Sources and methods", "How we read the records", "towers", None),
-    ("fort-lauderdale/storm", "Fort Lauderdale", "Storm and flood records", "water", None),
+    ("", "Broward County", "What’s being planned, built and decided", "skyline"),
+    ("news", "News", "Broward development news", "towers"),
+    ("development", "Development", "Projects by confirmed stage", "cranes"),
+    ("research", "Research", "Where is Fort Lauderdale building?", "atlas"),
+    ("search", "Maps and records", "Search Fort Lauderdale permits", "water"),
+    ("fort-lauderdale/neighborhoods", "Field map", "Fort Lauderdale neighborhoods", "atlas"),
+    ("nearby", "Broward County", "What’s nearby?", "atlas"),
+    ("meetings", "Public meetings", "What’s on the agenda?", "street"),
+    ("site-brief", "Site Brief", "Research on one property", "towers"),
+    ("newsletters", "Newsletters", "The Broward Lede", "water"),
+    ("newsletters/condo-watch", "Newsletters", "Condo Watch", "skyline"),
+    ("about", "About us", "How Florida Signal reports a story", "street"),
+    ("privacy", "Reader guide", "Your privacy and analytics choices", "water"),
 ]
 # Only use a custom treatment for the specific reviewed revision. Short lines
 # refer to the application or proposal, never a new vote or a completed sale.
@@ -77,15 +61,18 @@ ALT = {
     "housing": "Proposed split of $17 million for rentals, $5 million for down payments and $5 million for Village of the Arts.",
     "filings": "The city voided eight of the 19 filings on Nov. 30.",
 }
-ALIASES = {"newsletter": "", "newsletters/development-watch": "newsletters", "fort-lauderdale/graphics": "research", "fort-lauderdale/briefs": "news"}
+# Addresses that moved. Each keeps a preview card, so links shared before the move still look right.
+ALIASES = {
+    "map": "fort-lauderdale/neighborhoods", "newsletter": "newsletters", "newsletters/development-watch": "newsletters",
+    "fort-lauderdale": "search", "fort-lauderdale/graphics": "research", "fort-lauderdale/briefs": "news",
+    "fort-lauderdale/meetings": "meetings", "fort-lauderdale/method": "about", "fort-lauderdale/broward-record": "research",
+    "fort-lauderdale/storm": "fort-lauderdale/neighborhoods",
+}
 
 def article_card(a):
     rev = a['revision_id']
-    reviewed = ARCHIVE.get(a['article_id']) == rev
     title = a.get('display_headline') or a['headline']
-    if reviewed and a['article_id'] in CARDS:
-        title = CARDS[a['article_id']][1]
-    art, override = ART.get(rev, ('type', None)) if reviewed else ('type', None)
+    art, override = ART.get(rev, ('type', None))
     title = override or title
     coverage = markets.load()
     location = markets.place_label(a, coverage) or markets.home_market(coverage)['name']
@@ -141,7 +128,7 @@ def replace_head(file, url, image, alt, title=None, description=None, article=Fa
     for key,val in fields.items():
         tag(key)['content']=val
     for script in soup.select('script[src*="/analytics.js"]'):
-        script['src']=script['src'].split('?')[0]+'?v=20261214-condo'
+        script['src']=script['src'].split('?')[0]+'?v='+VERSION
     schemas=soup.select('script[type="application/ld+json"]')
     if not schemas and not article:
         node=soup.new_tag('script',type='application/ld+json')
@@ -161,19 +148,13 @@ def main(root):
     publication=json.loads((root/'publication.json').read_bytes())
     jobs={}
     info={}
-    for path,label,title,art,description in PAGES:
+    for path,label,title,art in PAGES:
         if not path and homepage.MODE:
             title='Coming soon'
-            description=None  # Use the public cover's description
         file=root/path/'index.html'
         key=path.replace('/','-') or 'home'
         jobs[key]=dict(art=art,title=title,label=label,alt=title+' '+ALT[art])
-        page_title=BeautifulSoup(file.read_text(),'html.parser').title.get_text()
-        if path=='research': page_title='Fort Lauderdale neighborhood research and parcels | Florida Signal'
-        if path=='map': page_title='Broward records map and Fort Lauderdale permits | Florida Signal'
-        if path=='news': page_title='Broward development news | Florida Signal'
-        if path=='fort-lauderdale':page_title='Fort Lauderdale development and public records | Florida Signal'
-        info[path]=(key,page_title,description)
+        info[path]=(key,BeautifulSoup(file.read_text(),'html.parser').title.get_text(),None)
     for a in publication['articles']:
         jobs[a['article_id']]=article_card(a)
     command=['node',str(Path(__file__).with_name('draw_cards.cjs')),str(root),OUT]

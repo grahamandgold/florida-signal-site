@@ -118,17 +118,6 @@ def validate_routes(root, data):
                     raise ValueError('Missing public desk route ' + route)
 
 
-def configure_map(soup, data):
-    market = home_market(data)
-    # Map navigation covers the whole county. Search stays with its actual provider.
-    soup.select_one('#fs-town')['data-anchors'] = json.dumps([
-        [c['name'], c['lat'], c['lon']] for c in market['cities']
-    ], separators=(',', ':'))
-    soup.select_one('#broward-map')['data-market'] = market['market']
-    soup.select_one('#broward-map')['data-permit-city'] = data['permit_city']
-    soup.select_one('.fs-atlas-head .fs-kicker').string = market['name']
-
-
 def tag(node, scopes):
     if scopes:
         node['data-places'] = ' '.join(m + '/' + c for m,c,_ in scopes)
@@ -136,12 +125,6 @@ def tag(node, scopes):
 
 
 def news_filter(doc, articles, data):
-    intro = doc.select_one('.page-intro')
-    if intro:
-        for br in intro.select('h1 br'):
-            br.insert_after(' ')
-        area = ' and '.join(m['name'] for m in data['markets'] if m['public'])
-        intro.select_one('.dek').string = 'Follow development plans, sales and public decisions across ' + area + '.'
     listing = doc.select_one('main .story-list')
     if not listing:
         return
@@ -155,7 +138,7 @@ def news_filter(doc, articles, data):
             choices.setdefault(market,{})[place] = label
     if sum(map(len,choices.values())) < 2:
         return
-    bar = doc.new_tag('div', attrs={'class':'ed-places','hidden':''})
+    bar = doc.new_tag('div', attrs={'class':'ed-places wrap','hidden':''})
     field = doc.new_tag('label', attrs={'for':'ed-location'})
     field.string = 'Filter by place'
     select = doc.new_tag('select', id='ed-location')

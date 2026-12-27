@@ -1,12 +1,12 @@
-:root{--paper:#fff;--white:#fff;--wash:#f2f7fa;--wash-soft:#f7fafc;--ink:#0b2033;--ink-2:#244358;--muted:#50697b;--line:#d8e4eb;--teal:#0757d9;--teal-dark:#064bb9;--blue:#0b2033;--blue-bright:#0757d9;--cyan:#41d7e9;--mint:#eaf7f9;--serif:Newsreader,"Newsreader fallback",Georgia,serif;--sans:Archivo,"Archivo fallback",Arial,sans-serif;--shadow:0 8px 24px #0b203308}
+:root{--paper:#fff;--white:#fff;--wash:#f2f7fa;--wash-soft:#f7fafc;--ink:#0b2033;--ink-2:#244358;--muted:#50697b;--line:#d8e4eb;--teal:#00655f;--teal-dark:#004b46;--blue:#0b2033;--blue-bright:#00655f;--cyan:#41d7e9;--mint:#eaf7f9;--head:Archivo,"Archivo fallback",Arial,sans-serif;--sans:Inter,"Inter fallback",Arial,sans-serif;--shadow:0 8px 24px #0b203308}
 body{background:#fff;color:var(--ink);font-family:var(--sans)}
-h1{font-family:var(--serif)!important;font-size:clamp(44px,6vw,82px)!important;font-weight:500!important;line-height:1.05!important;letter-spacing:-.04em!important}
-h2,h3{font-family:var(--serif)}
-.research-secondary-title{font-family:var(--serif);font-size:clamp(34px,4vw,56px);font-weight:500;line-height:1.08;letter-spacing:-.025em}
+h1{font-family:var(--head)!important;font-size:clamp(44px,6vw,82px)!important;font-weight:700!important;line-height:1.05!important;letter-spacing:-.02em!important}
+h2,h3{font-family:var(--head);font-weight:700}
+.research-secondary-title{font-family:var(--head);font-size:clamp(34px,4vw,56px);font-weight:700;line-height:1.08;letter-spacing:-.02em}
 .page-hero,.hero,.data-room-intro,.graphic-desk-section,.brand-kit-hero{background:#fff!important;background-image:none!important}
 .data-room-intro,.page-hero{border-bottom:1px solid var(--line)}
 .brand-kit-hero h1,.brand-kit-hero .page-hero__dek,.brief h2,.brief h3{color:var(--ink)!important}.brand-kit-hero .eyebrow{color:var(--teal-dark)!important}
-.data-room-map-stage__head h2,.graphic-card h2,.section-heading h2,.brief h2{font-family:var(--serif);font-weight:500;line-height:1.08;letter-spacing:-.025em}
+.data-room-map-stage__head h2,.graphic-card h2,.section-heading h2,.brief h2{font-family:var(--head);font-weight:700;line-height:1.08;letter-spacing:-.02em}
 .eyebrow{font-family:var(--sans)!important;font-size:12px;letter-spacing:.02em!important;text-transform:none!important;color:var(--teal-dark);font-weight:600}
 .live-bar{background:var(--wash)!important;color:var(--muted)!important;border-bottom:1px solid var(--line);box-shadow:none}
 .live-bar p,.live-bar strong,.live-bar__time{color:var(--muted)!important;font-size:12px;letter-spacing:.035em}

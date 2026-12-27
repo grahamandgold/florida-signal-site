@@ -7,23 +7,24 @@ Editorial contact: desk@thefloridasignal.com
 
 ## Public sections
 
-- Latest reporting: https://thefloridasignal.com/news/
-- Research and data: https://thefloridasignal.com/research/
-- Public field map: https://thefloridasignal.com/map/
-- Property and record search: https://thefloridasignal.com/search/
-- Upcoming public meetings: https://thefloridasignal.com/meetings/
-- The Florida Lede and professional newsletters: https://thefloridasignal.com/newsletters/
-- About and methodology: https://thefloridasignal.com/about/
-- Privacy and optional analytics choices: https://thefloridasignal.com/privacy/
+- News: https://thefloridasignal.com/news/
+- Development projects by confirmed stage: https://thefloridasignal.com/development/
+- Research and neighborhood comparisons: https://thefloridasignal.com/research/
+- Fort Lauderdale permit search, maps and records: https://thefloridasignal.com/search/
+- Field map: https://thefloridasignal.com/fort-lauderdale/neighborhoods/
+- Public meetings: https://thefloridasignal.com/meetings/
+- Site Brief property research: https://thefloridasignal.com/site-brief/
+- The Broward Lede and professional reports: https://thefloridasignal.com/newsletters/
+- About, methodology and corrections: https://thefloridasignal.com/about/
+- Privacy: https://thefloridasignal.com/privacy/
 - RSS: https://thefloridasignal.com/rss.xml
-- Machine-readable public catalog: https://thefloridasignal.com/data/site-catalog.json
 
 ## Citation and interpretation
 
 Cite the specific Florida Signal article or research page. Preserve its publication date, event or filing dates, geographic scope, sample limits and qualifications. Original government records are linked within the articles and research tools.
 
-A filing is not an approval, construction start, completed transaction or request for services. A record's refresh date does not establish that its current status was independently rechecked. Combined record counts do not represent unique properties. Public research samples may be limited and do not establish complete countywide coverage.
+A filing is not an approval, construction start, completed transaction or request for services. A record's refresh date does not establish that its current status was independently rechecked. Public research samples may be limited and do not establish complete countywide coverage.
 
-The Florida Lede is a free weekly briefing and does not require a member account. The website's professional product pages describe current sample-request options; do not infer active customer login, checkout, archives or automated alerts from planned features.
+The Broward Lede is a free weekly email and does not require an account. Pre-Application Watch and Condo Watch are not on sale. A Site Brief is requested by email and reviewed for feasibility before any payment.
 
 Do not invent missing facts, neighborhood boundaries, dates or source coverage. Official NHC, NWS and emergency-management information remains authoritative during emergencies.

@@ -36,7 +36,7 @@ fs.mkdirSync(dest,{recursive:true});
     await page.evaluate(async ({brand,atlas})=>{
       document.querySelector('header img').src=brand;
       window.atlas=atlas;
-      await Promise.all([document.fonts.load('800 80px Archivo'),document.fonts.load('italic 650 80px Newsreader')]);
+      await Promise.all([document.fonts.load('800 80px Archivo'),document.fonts.load('500 25px Inter')]);
       if(![...document.fonts].every(f=>f.status==='loaded'))throw Error('Missing card fonts');
     },{brand,atlas});
     for(const [id,job] of Object.entries(jobs)){

@@ -10,20 +10,9 @@
   const RECORDS = 'https://jrjewmzkyluxdywyusrw.supabase.co/rest/v1/permits';
   const PUBLIC_KEY = 'sb_publishable_dEyBjKE_vcTj3YYx4p6XvA_xnkVW3Wb';
   const TOPICS = new Set(['development','neighborhoods','meetings','property','liens','storm']);
-  const SELECT = 'permit_number,address,permit_type,description,valuation,applied_date,issued_date,contractor_name,status';
   function apiBase(hostname) { return /(^|\.)thefloridasignal\.com$/i.test(hostname) ? 'https://api.thefloridasignal.com' : ''; }
   function cleanQuery(value) { return String(value || '').replace(/[,()*%]/g,' ').replace(/\s+/g,' ').trim().slice(0,80); }
   function mapSearchUrl(value) { const q=String(value||'').trim().slice(0,80);return '/fort-lauderdale/neighborhoods/'+(q?'?q='+encodeURIComponent(q):''); }
-  function recordUrl(value, field='address') {
-    const q = cleanQuery(value);
-    if (q.length < 2) throw new Error('Enter at least two characters to search.');
-    const url = new URL(RECORDS);
-    url.searchParams.set('select', SELECT);
-    if(!['address','permit_number','contractor_name','description'].includes(field))throw new Error('Choose a supported search field.');
-    url.searchParams.set(field, field==='permit_number'?'eq.'+q.toUpperCase():'ilike.*'+q+'*');
-    url.searchParams.set('limit','24');
-    return url.toString();
-  }
   function attribution(search) {
     const p=new URLSearchParams(search), result={};
     for(const key of ['utm_source','utm_medium','utm_campaign']) {
@@ -51,15 +40,10 @@
     try { return await response.json(); }
     catch (_) { throw new Error('We could not read the service response. Please try again or contact desk@thefloridasignal.com.'); }
   }
-  async function search(fetcher,value,signal,field='address') {
-    const rows=await jsonRequest(fetcher,recordUrl(value,field),{headers:{apikey:PUBLIC_KEY,Accept:'application/json'},credentials:'omit',signal});
-    if(!Array.isArray(rows)||rows.length>24||rows.some(r=>!r||typeof r!=='object'||typeof r.permit_number!=='string'||(r.address!==null&&typeof r.address!=='string')))throw new Error('The record service returned an unreadable response. Please try again later.');
-    return rows;
-  }
   async function subscribe(fetcher,base,payload,signal) {
     return signupResult(await jsonRequest(fetcher,base+'/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(payload),signal}));
   }
-  const EVENTS = new Set(['page_view','newsletter_cta','signup_email_step','newsletter_submit','newsletter_signup_saved','newsletter_error','signup_validation_error','record_search','map_search','contact_email_click','sample_request','tool_open','share_click']);
+  const EVENTS = new Set(['page_view','newsletter_cta','signup_email_step','newsletter_submit','newsletter_signup_saved','newsletter_error','signup_validation_error','record_search','map_search','contact_email_click','sample_request','tool_open','share_click','brief_inquiry','coverage_request']);
   const ENUMS={placement:new Set(['header','mobile_menu','main','footer']),status:new Set(['synced','pending','local_only','api_error','required_topic','native_validation','available','unavailable']),section:new Set(['email','zip','topics','map','search','research']),method:new Set(['native','copy','email']),record_type:new Set(['permit'])};
   function eventPayload(name,properties={},path='/',mobile=false) {
     if(!EVENTS.has(name))return null;
@@ -120,29 +104,18 @@
     return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
   }
   async function countyRecords(fetcher,kind,day,signal) {
-    if(!validDay(day)||!['transfers','faa'].includes(kind))throw Error('Invalid public window');
-    const air=kind==='faa',start=windowStart(day,air?90:14);
-    const date=air?'date_entered':'recording_date',id=air?'asn':'instrument_number';
-    const fields=air?{
-      select:'asn,date_entered,structure_type,agl_height,nearest_city,lat,lon,in_broward',
-      in_broward:'eq.true'
-    }:{
-      select:'instrument_number,doc_type_code,recording_date,folio_canonical,latitude,longitude,address,verified_flag,verification_state,matched_parcel_count,linkage_method',
-      map_eligible:'is.true',doc_type_code:'in.(D,EAS)',verification_state:'eq.VERIFIED',
-      matched_parcel_count:'eq.1',linkage_method:'eq.DIRECT_EXACT_FOLIO',verified_flag:'eq.V'
-    };
-    const rows=await windowRows(fetcher,signal,air?'faa_oeaaa':'broward_property_transfer_current',{
-      ...fields,and:'('+date+'.gte.'+start+','+date+'.lte.'+day+')',order:date+'.desc,'+id+'.asc'
-    },id);
+    // FAA cases only. County deeds and easements are on hold. See HELD_SOURCES in signals.js.
+    if(!validDay(day)||kind!=='faa')throw Error('Invalid public window');
+    const start=windowStart(day,90);
+    const rows=await windowRows(fetcher,signal,'faa_oeaaa',{
+      select:'asn,date_entered,structure_type,agl_height,nearest_city,lat,lon,in_broward',in_broward:'eq.true',
+      and:'(date_entered.gte.'+start+',date_entered.lte.'+day+')',order:'date_entered.desc,asn.asc'
+    },'asn');
     for(const r of rows){
-      if(!validDay(r[date])||r[date]<start||r[date]>day)throw Error('Invalid county date');
-      if(air){
-        if(r.in_broward!==true||!Number.isFinite(r.lat)||!Number.isFinite(r.lon))throw Error('FAA location');
-      }else if(r.verification_state!=='VERIFIED'||r.verified_flag!=='V'||r.linkage_method!=='DIRECT_EXACT_FOLIO'||
-        r.matched_parcel_count!==1||!['D','EAS'].includes(r.doc_type_code)||!/^[0-9A-Z]{12}$/.test(r.folio_canonical)||
-        !Number.isFinite(r.latitude)||!Number.isFinite(r.longitude))throw Error('Unverified property link');
+      if(!validDay(r.date_entered)||r.date_entered<start||r.date_entered>day)throw Error('Invalid county date');
+      if(r.in_broward!==true||!Number.isFinite(r.lat)||!Number.isFinite(r.lon))throw Error('FAA location');
     }
     return {start,day,rows};
   }
-  return Object.freeze({fieldRecords,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,recordUrl,attribution,signupPayload,signupResult,search,subscribe,eventPayload,publicStories});
+  return Object.freeze({fieldRecords,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,attribution,signupPayload,signupResult,subscribe,eventPayload,publicStories});
 });

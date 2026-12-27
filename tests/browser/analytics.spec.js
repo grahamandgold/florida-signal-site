@@ -87,11 +87,11 @@ test.describe('GA4 signup checks without any live traffic', () => {
       expect(telemetry).toEqual([]);
       await button('Analytics choices').click();
       await button('Allow analytics').click();
-      await page.locator('body[data-edition] #newsletters, body:not([data-edition]) .fs-lead').getByRole('button',{name:'Get The Broward Lede, free.',exact:true}).click();
-      await page.getByLabel('Email address',{exact:true}).fill('private@example.test');
-      await button('Continue →').click();
-      await page.getByLabel('ZIP code',{exact:true}).fill('33301');
-      await button('Join The Broward Lede →').click();
+      const lede = page.locator('#newsletters [data-lede-form]'), dialog = page.getByRole('dialog', {name:'Get The Broward Lede'});
+      await lede.getByLabel('Email address').fill('private@example.test');
+      await lede.getByRole('button',{name:'Get the free newsletter'}).click();
+      await dialog.getByLabel('ZIP code').fill('33301');
+      await dialog.getByRole('button',{name:'Get the free newsletter'}).click();
       await page.waitForFunction(() => window.dataLayer?.some(event => event[1] === 'newsletter_signup_saved'));
       const commands = await page.evaluate(() => window.dataLayer.map(row => Array.from(row)));
       await expect(page.frameLocator('#fs-analytics-scope').locator('body')).toHaveText('["","","",0,0,1]');

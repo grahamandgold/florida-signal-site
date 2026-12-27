@@ -277,6 +277,20 @@ def calendar_response(request, timeout):
     return raw
 
 
+def public_meeting(event):
+    """The city's data service also returns practice and unpublished records.
+
+    A record marked TEST is never public. A Hidden record is public only when the city
+    has posted an agenda or minutes for it. The date is left exactly as the city lists it.
+    """
+    comment = event.get("EventComment")
+    if isinstance(comment, str) and comment.strip().casefold() == "test":
+        return False
+    status = event.get("EventAgendaStatusName")
+    hidden = isinstance(status, str) and status.strip().casefold() == "hidden"
+    return not hidden or any(official_agenda(event.get(name)) for name in ("EventAgendaFile", "EventMinutesFile"))
+
+
 def official_api_meetings(now_et):
     first = now_et.date()
     last = first + timedelta(days=30)
@@ -295,7 +309,7 @@ def official_api_meetings(now_et):
         title = event["EventBodyName"].strip()
         if not title:
             raise ValueError("Missing official meeting title")
-        if not any(body in title.lower().replace("&", "and") for body in WATCHED_MEETING_BODIES):
+        if not any(body in title.lower().replace("&", "and") for body in WATCHED_MEETING_BODIES) or not public_meeting(event):
             continue
         identifier = event.get("EventId")
         details = event.get("EventInSiteURL")

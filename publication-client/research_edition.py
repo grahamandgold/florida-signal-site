@@ -10,45 +10,10 @@ ASSETS = "/assets/site-20261129/"
 
 
 def navigation(doc):
-    # The old rotating promo points at seven prior embeds. Retain those URLs
-    # for external readers, but send new visitors to the neighborhood analysis.
-    for item in doc.select("[data-dod-link]"):
-        item.attrs.pop("data-dod-link", None)
-        item["href"] = NEW + "#neighborhoods"
-        if item.select_one("img"):
-            item.decompose()
-        else:
-            item.clear()
-            item.append(
-                Soup(
-                    "<span>Research</span><strong>Neighborhoods</strong><small>Compare local filings and transfers →</small>",
-                    "html.parser",
-                )
-            )
-    for item in doc.select(".graphic-desk-cta"):
-        item.select_one("p").string = "Florida Signal Research"
-        item.select_one("h3").string = "Where are homes changing hands?"
-        item.select_one("a").string = "Compare neighborhoods →"
+    # Old links to the Data Room open the same section of Research. Embeds keep their own address.
     for a in doc.select("a[href]"):
-        if a.get("href", "").startswith(OLD) and "?embed=" not in a["href"]:
-            a["href"] = NEW + a["href"][len(OLD) :]
-        if a.get("href") == NEW or "Data Room" in a.get_text():
-            for text in list(a.find_all(string=True)):
-                if "Data Room" in text:
-                    text.replace_with(
-                        text.replace("the Data Room", "Research").replace(
-                            "Data Room", "Research"
-                        )
-                    )
-        if a.get_text(strip=True) == "Research desk":
-            a.string = "Fort Lauderdale"
-    for nav in doc.select("#ed-menu nav,.fs-research-nav,.ed-pages,footer nav"):
-        seen = set()
-        for link in nav.select("a[href]"):
-            if link["href"] == NEW and NEW in seen:
-                link.decompose()
-            else:
-                seen.add(link["href"])
+        if a["href"].startswith(OLD) and "?embed=" not in a["href"]:
+            a["href"] = NEW + a["href"][len(OLD):]
 
 
 def build(out, pages):
@@ -81,7 +46,7 @@ def build(out, pages):
     for meta in doc.select("meta[content]"):
         value = meta["content"]
         if "description" in (meta.get("name") or meta.get("property") or ""):
-            value = "Compare Fort Lauderdale neighborhoods, look up Broward parcels and explore permit applications, deeds and planning requests."
+            value = "Compare Fort Lauderdale neighborhoods by permits and plans, look up Broward County parcels and see filing trends."
         meta["content"] = value.replace(OLD, NEW).replace("Data Room", "Research")
     for item in doc.select(".live-bar"):
         item.decompose()
@@ -99,7 +64,7 @@ def build(out, pages):
     )
     live.select_one(
         ".data-room-map-panel__actions a"
-    ).string = "Open the full field map →"
+    ).string = "Open the field map"
     doc.main.clear()
     doc.main.append(
         Soup(Path(__file__).with_name("research.html").read_text(), "html.parser")
@@ -108,49 +73,15 @@ def build(out, pages):
     link = doc.select_one("#ra-related a")
     if not (out / link["href"].strip("/") / "index.html").is_file():
         link.decompose()
-    doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "atlas.css?v=20261213d"))
+    doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "atlas.css"))
     app = doc.select_one('script[src^="/app.js"]')
-    app["src"] = "/app.js?v=20261213e"
-    app.insert_before(doc.new_tag("script", src=ASSETS + "atlas.js?v=20261213d", defer=""))
-    app.insert_after(doc.new_tag("script", src=ASSETS + "parcels.js?v=20261213d", defer=""))
+    app["src"] = "/app.js"
+    app.insert_before(doc.new_tag("script", src=ASSETS + "atlas.js", defer=""))
+    app.insert_after(doc.new_tag("script", src=ASSETS + "parcels.js", defer=""))
     pages[path] = (doc, "research")
     for d, key in pages.values():
-        if key in ("field", "desk", "research"):
-            d.head.append(d.new_tag("link", rel="stylesheet", href=ASSETS + "neighborhood-names.css?v=20261213e"))
-        if key == "map" and (frame := d.select_one("#live-map")):
-            frame.parent.insert_before(
-                Soup(
-                    toggle.replace("data-lines", "data-record-lines").replace(
-                        "checked", "checked disabled"
-                    ),
-                    "html.parser",
-                )
-            )
-        if key in ("field", "desk"):
-            mount = d.select_one(
-                ".live-map-stage__head" if key == "field" else "#home-map"
-            )
-            if mount:
-                label = Soup(toggle, "html.parser")
-                if key == "field":
-                    mount.append(label)
-                else:
-                    mount.parent.insert_before(label)
-            script = d.select_one('script[src^="/app.js"]')
-            if script:
-                script["src"] = "/app.js?v=20261213e"
+        if key in ("field", "research"):
+            d.head.append(d.new_tag("link", rel="stylesheet", href=ASSETS + "neighborhood-names.css"))
+        if key == "field":
+            d.select_one(".live-map-stage__head").append(Soup(toggle, "html.parser"))
         navigation(d)
-    home = out / "index.html"
-    front = Soup(home.read_text(), "html.parser")
-    navigation(front)
-    bar = front.select_one(".ed-map-tools")
-    if bar:
-        bar.insert_after(
-            Soup(
-                toggle.replace("data-lines", "data-frame-lines").replace(
-                    "checked", "checked disabled"
-                ),
-                "html.parser",
-            )
-        )
-    home.write_text(str(front))

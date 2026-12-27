@@ -1,8 +1,16 @@
-"""Select and publish verified city meetings from the existing calendar API."""
+"""Select and publish verified city meetings.
+
+The city's meeting data service keeps returning records the city has deleted from its
+public site. On Dec. 26, 2026 it listed three; all three public pages answered "410 Gone"
+and two carried dates the boards never set. So a row from that service is published only
+when the city has posted an agenda for it, or when the same date and time appears in
+city_calendar.json, which is checked by hand against the city's own pages.
+"""
 import hashlib
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
@@ -121,116 +129,160 @@ def meeting_digest(payload):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def meeting_item(doc, row, home):
+CITY_PAGES = ("www.fortlauderdale.gov",)
+
+
+def reviewed(path=None, *, now=None):
+    """Listings a person checked on the city's site. An expired check publishes nothing."""
+    now = now or datetime.now(timezone.utc)
+    data = json.loads((path or Path(__file__).with_name("city_calendar.json")).read_text())
+    checked = instant(data["checked_at"])
+    days = data["valid_days"]
+    if checked is None or type(days) is not int or not 1 <= days <= 60 or checked > now + timedelta(minutes=5):
+        raise ValueError("Invalid calendar check")
+    if now - checked > timedelta(days=days):
+        return []
+    rows, seen = [], set()
+    for row in data["meetings"]:
+        day = date.fromisoformat(row["date"])
+        clock = row["time"]
+        starts = datetime.combine(day, datetime.strptime(clock, "%I:%M %p").time(), tzinfo=ZONE) if clock else None
+        url = urlsplit(row["url"])
+        if url.scheme != "https" or url.netloc not in CITY_PAGES or not row["title"].strip():
+            raise ValueError("A listing needs a title and the city's own page")
+        key = (row["title"].casefold(), row["date"], clock)
+        if key in seen:
+            raise ValueError("Duplicate listing")
+        seen.add(key)
+        if (starts and starts <= now) or day < now.astimezone(ZONE).date():
+            continue
+        rows.append({"title": row["title"], "date": row["date"], "starts_at": starts.isoformat() if starts else "",
+                     "time": clock, "time_precision": "minute" if starts else "date", "location": row.get("location", ""),
+                     "verified_at": data["checked_at"], "valid_days": days, "status": "scheduled",
+                     "details_url": row["url"], "agenda_url": "", "agenda_available": False, "source": "City of Fort Lauderdale"})
+    return rows
+
+
+def same_body(one, two):
+    one, two = one.casefold().strip(), two.casefold().strip()
+    return one in two or two in one
+
+
+def publishable(snapshot, listings, now):
+    """One row per meeting. Returns the rows to publish and the feed rows held back."""
+    # Two boards can meet at the same hour, so the title is part of the key.
+    rows = {(r["date"], r["starts_at"], r["title"].casefold()): dict(r) for r in listings}
+    held, added = [], set()
+    for row in (snapshot or {}).get("meetings", []):
+        key = (row["date"], row["starts_at"])
+        same_day = [k for k, r in rows.items() if k[:2] == key and r["source"] == "City of Fort Lauderdale" and same_body(r["title"], row["title"])]
+        if row["status"] != "scheduled":
+            # A cancellation notice from the city removes the matching listing.
+            for k in same_day:
+                del rows[k]
+            continue
+        if same_day:
+            if row["agenda_available"]:
+                rows[same_day[0]].update(agenda_available=True, agenda_url=row["details_url"])
+        elif row["agenda_available"]:
+            name = (*key, row["title"].casefold())
+            if name in added:
+                continue
+            added.add(name)
+            rows[name] = {**row, "location": "", "valid_days": 0, "agenda_url": row["details_url"], "source": "Fort Lauderdale Legistar"}
+        else:
+            held.append(row)
+    return sorted(rows.values(), key=lambda r: (r["date"], r["starts_at"] or "z", r["title"])), held
+
+
+def clock_label(starts):
+    hour = starts.strftime("%-I:%M").removesuffix(":00")
+    return hour + (" a.m." if starts.hour < 12 else " p.m.") + " ET"
+
+
+MONTHS = ("Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec.")
+
+
+def day_label(day):
+    return f"{day:%A}, {MONTHS[day.month - 1]} {day.day}"
+
+
+def meeting_item(doc, row):
     day = date.fromisoformat(row["date"])
     starts = instant(row["starts_at"])
-    label = day.strftime("%a, %b. %-d") + (starts.strftime(" · %-I:%M %p ET") if starts else " · Time TBA")
-    attrs = {"data-ribbon-item" if home else "data-calendar-item": "", "data-official-meeting": "",
-             "class": "ribbon-item" if home else "meeting-list-item"}
+    attrs = {"data-calendar-item": "", "data-official-meeting": "", "class": "meeting-list-item",
+             "data-valid-days": str(row["valid_days"])}
     for field in ("starts_at", "date", "time_precision", "status", "verified_at"):
         attrs["data-" + field.replace("_", "-")] = row[field]
-    item = doc.new_tag("div" if home else "article", attrs=attrs)
-    link = doc.new_tag("a", href=row["details_url"], attrs={"class": "ribbon-title" if home else "text-link",
-                                                            "target": "_blank", "rel": "noopener"})
+    item = doc.new_tag("article", attrs=attrs)
+    square = doc.new_tag("div", attrs={"class": "in-date", "aria-hidden": "true"})
+    square.append(MONTHS[day.month - 1])
+    number = doc.new_tag("b")
+    number.string = str(day.day)
+    square.append(number)
+    item.append(square)
+    heading = doc.new_tag("h3")
+    link = doc.new_tag("a", href=row["details_url"], attrs={"target": "_blank", "rel": "noopener"})
     link.string = row["title"]
-    if home:
-        item.append(link)
-    else:
-        heading = doc.new_tag("h2")
-        heading.append(link)
-        item.append(heading)
-    meta = doc.new_tag("p", attrs={"class": "ribbon-meta" if home else "eyebrow"})
+    heading.append(link)
+    item.append(heading)
+    when = doc.new_tag("p")
     clock = doc.new_tag("time", datetime=row["starts_at"] or row["date"])
-    clock.string = label
-    meta.append(clock)
-    meta.append(" · Agenda posted" if row["agenda_available"] else " · Official calendar")
-    item.append(meta)
+    clock.string = day_label(day) + (", " + clock_label(starts) if starts else ". The city has not listed a time.")
+    when.append(clock)
+    item.append(when)
+    if row["location"]:
+        where = doc.new_tag("p")
+        where.string = row["location"]
+        item.append(where)
+    if row["agenda_available"]:
+        agenda = doc.new_tag("a", href=row["agenda_url"], attrs={"class": "text-link", "target": "_blank", "rel": "noopener"})
+        agenda.string = "Read the agenda"
+        item.append(agenda)
     return item
 
 
-def visible_item(item, now):
-    if item.get("data-status", "scheduled") != "scheduled" or not fresh(item.get("data-verified-at"), now):
-        return False
-    if item.get("data-time-precision") == "date":
-        try:
-            return date.fromisoformat(item.get("data-date", "")) >= now.astimezone(ZONE).date()
-        except ValueError:
-            return False
-    starts = instant(item.get("data-starts-at"))
-    return starts is not None and starts > now
-
-
-def refresh_meetings(site, payload, *, now=None):
+def refresh_meetings(site, payload, *, now=None, calendar=None):
     from bs4 import BeautifulSoup
 
     now = now or datetime.now(timezone.utc)
     selected = choose_snapshot(payload, now=now)
-    rows = [r for r in selected["meetings"] if r["status"] == "scheduled"] if selected else []
-    for page in (site / "index.html", site / "meetings/index.html"):
+    listings = reviewed(calendar, now=now)
+    rows, held = publishable(selected, listings, now)
+    for page, limit in ((site / "index.html", 4), (site / "meetings/index.html", 40)):
         if not page.is_file():
             continue
-        home = page.parent == site
         doc = BeautifulSoup(page.read_text(), "html.parser")
-        stage = doc.select_one('[data-ribbon-lane="meetings"] .ribbon-stage' if home else "[data-meeting-list]")
+        stage = doc.select_one("[data-meeting-list]")
         if stage is None:
             continue
+        for item in stage.select("[data-calendar-item]"):
+            item.decompose()
+        for i, row in enumerate(rows[:limit]):
+            stage.insert(i, meeting_item(doc, row))
+        empty = stage.select_one("[data-calendar-empty]")
+        if rows:
+            empty["hidden"] = ""
+        else:
+            empty.attrs.pop("hidden", None)
         note = doc.select_one("[data-calendar-verification]")
         if note is not None:
             note.clear()
-            if selected:
-                if selected["official_calendar_complete"]:
-                    checked = instant(selected["updated_at"])
-                    note.append("Calendar last verified ")
-                else:
-                    checked = max(instant(row["verified_at"]) for row in selected["meetings"])
-                    note.append("Most recent listing verified ")
+            if rows:
+                checked = max(instant(r["verified_at"]) for r in rows)
+                note.append("Checked against the city's own pages ")
                 stamp = doc.new_tag("time", datetime=checked.isoformat())
-                stamp.string = checked.astimezone(ZONE).strftime("%b %-d, %Y at %-I:%M %p ET")
+                local = checked.astimezone(ZONE)
+                stamp.string = f"{MONTHS[local.month - 1]} {local.day}, {local.year}"
                 note.append(stamp)
                 note.append(". ")
             else:
-                note.append("Current calendar verification is unavailable. ")
-            note.append("All meeting times are Eastern.")
-        selector = "[data-ribbon-item]" if home else "[data-calendar-item]"
-        for item in stage.select(selector):
-            official_link = next((a for a in item.select("a[href]") if official_details(a["href"])), None)
-            if item.has_attr("data-official-meeting") or official_link is not None:
-                if (selected is not None or official_link is None or not visible_item(item, now)
-                        or CANCELLED.search(item.get_text(" ", strip=True))):
-                    item.decompose()
-        for i, row in enumerate(rows[:8]):
-            stage.insert(i, meeting_item(doc, row, home))
-        shown = 0
-        for item in stage.select(selector):
-            valid = visible_item(item, now)
-            if valid and (not home or shown == 0):
-                item.attrs.pop("hidden", None)
-            else:
-                item["hidden"] = ""
-            shown += int(valid)
-        empty = stage.select_one("[data-ribbon-empty]" if home else "[data-calendar-empty]")
-        if empty is not None:
-            if selected and selected["official_calendar_complete"] and not rows:
-                checked = instant(selected["updated_at"]).astimezone(ZONE)
-                link = empty.find("a", href=True)
-                if link:
-                    link.extract()
-                empty.clear()
-                empty.append(checked.strftime("No upcoming meetings from the city boards we track on Legistar in the 30-day window checked %b %-d, %-I:%M %p ET. "))
-                if link:
-                    empty.append(link)
-            if shown:
-                empty["hidden"] = ""
-            else:
-                empty.attrs.pop("hidden", None)
-        if home:
-            lane = stage.find_parent(attrs={"data-ribbon-lane": "meetings"})
-            count = lane.select_one("[data-ribbon-count]")
-            if count is not None:
-                count.string = f"1 / {shown}" if shown else "—"
-            for control in lane.select("[data-ribbon-prev],[data-ribbon-next],[data-ribbon-pause]"):
-                if shown < 2:
-                    control["disabled"] = ""
-                else:
-                    control.attrs.pop("disabled", None)
+                note.append("We have no current check of the city calendar. ")
+            note.append("All times are Eastern.")
         page.write_text(str(doc))
+    folder = site / "meetings"
+    if folder.is_dir():
+        (folder / "calendar.json").write_text(json.dumps({"calendar_url": "https://www.fortlauderdale.gov/Government/Departments/City-Clerks-Office/Upcoming-Public-Meetings", "meetings": rows}, separators=(",", ":")))
+    for row in held:
+        print("Held a city feed row with no agenda and no matching city listing:", row["title"], row["date"])
+    return rows, held

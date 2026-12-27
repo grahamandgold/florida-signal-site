@@ -54,9 +54,14 @@ The newsletter landing-page footer intentionally uses Claude's final compact tre
 
 ## Type
 
-- Display/editorial: **Newsreader**, 400–600.
-- Interface/data: **DM Sans**, 400–700.
-- Headlines should feel editorial and specific. Labels are short, uppercase and letterspaced. Avoid pill-box tag clouds and generic AI-gradient styling.
+Approved Dec. 26, 2026. Use the same three faces on the website, reports, newsletters and social graphics. No serif fonts.
+
+- Headlines and section headings: **Archivo**, 700–750.
+- Text, navigation, forms and labels: **Inter**, 400–700.
+- Dollar figures: **IBM Plex Mono**, 600.
+- Declared values of $100,000 or more are set larger in permit results.
+- Labels use sentence case. Avoid pill-box tag clouds and gradients.
+- Email can't rely on web fonts, so newsletter templates fall back to Arial.
 
 ## Voice
 

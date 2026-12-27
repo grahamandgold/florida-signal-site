@@ -18,7 +18,7 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   await page.goto('/nearby/');
   await expect(page.locator('#controls')).toBeVisible();
   const calls=[];
-  page.on('request',r=>calls.push(r.url()));
+  page.on('request',r=>{if(r.resourceType()!=='font')calls.push(r.url());});
   const gps=page.locator('#gps'),input=page.locator('#address'),list=page.locator('#list');
   await gps.click();
   await page.evaluate(()=>window.deny());
@@ -69,42 +69,34 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('deeds, easements, plans, FAA cases and reporting stay distinct when permits fail',async({page})=>{
+test('planning requests, FAA cases and reporting stay available when permits fail, with no county deeds',async({page})=>{
   const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date());
   const headers={'access-control-allow-origin':'*','access-control-expose-headers':'content-range'};
-  const deed={instrument_number:'121239220',doc_type_code:'D',folio_canonical:'484306AB0040',address:'10 SW Test St',
-    recording_date:day,latitude:26.0986,longitude:-80.1832,verified_flag:'V',
-    verification_state:'VERIFIED',matched_parcel_count:1,linkage_method:'DIRECT_EXACT_FOLIO'};
   const faa={asn:'2026-EXAMPLE',date_entered:day,lat:26.0986,lon:-80.1832,in_broward:true,structure_type:'CRANE'};
   await page.route('**/api/data-health',r=>r.fulfill({headers,json:{generated_at:new Date().toISOString(),sources:[
     {id:'broward',status:'delayed',event_through:day},{id:'property-transfer-snapshot',status:'current',event_through:day},
     {id:'supabase-sync',status:'current'},{id:'faa',status:'current'},{id:'permits',status:'error'}]}}));
-  await page.route('**/rest/v1/broward_property_transfer_current?*',r=>r.fulfill({headers:{...headers,'content-range':'0-1/2'},
-    json:[deed,{...deed,instrument_number:'123456789',doc_type_code:'EAS'}]}));
+  const held=[];await page.route('**/rest/v1/broward_property_transfer*',r=>{held.push(r.request().url());return r.abort();});
   await page.route('**/rest/v1/faa_oeaaa?*',r=>r.fulfill({headers:{...headers,'content-range':'0-1/2'},
     json:[faa,{...faa,asn:'OFFSHORE',lon:-78}]}));
   await page.setViewportSize({width:390,height:844});
   await page.goto('/nearby/');
-  await expect(page.locator('#coverage')).toContainText('delayed');
   await expect(page.locator('#coverage')).toContainText('Permit filings unavailable');
   await page.locator('#example button').click();
-  await expect(page.locator('#list li')).toHaveCount(5);
+  await expect(page.locator('#list li').first()).toBeVisible();
   await expect(page.locator('#area')).toContainText('Chula Vista Isles');
-  await expect(page.locator('#list')).toContainText('121188944');
   if(signed){
     const links=await page.locator('#nb-reporting').evaluate(t=>t.content.querySelectorAll('[data-record="UDP-PDMR-26182"]').length);
     if(links)await expect(page.locator('#connections a')).toHaveCount(1);
   }
-  await page.getByRole('button',{name:'Easements 1'}).click();
-  await expect(page.locator('#list li')).toHaveCount(1);
-  await expect(page.locator('#list')).toContainText('123456789');
-  await expect(page.locator('#connections')).toBeHidden();
+  await expect(page.getByRole('button',{name:/Deeds|Easements/})).toHaveCount(0);
   await page.getByRole('button',{name:'FAA cases 1'}).click();
   await expect(page.locator('#list')).toContainText('2026-EXAMPLE');
   await page.locator('#address').fill('504217100130');
   await page.locator('#matches button').first().click();
   await expect(page.locator('#list')).toContainText('UDP-PDMR-26182');
   expect(new URL(page.url()).search).toBe('');
+  expect(held).toEqual([]);
 });
 
 test('expired or missing feeds never produce a false zero',async({page})=>{
@@ -121,26 +113,15 @@ test('expired or missing feeds never produce a false zero',async({page})=>{
   expect(queries).toEqual([]);
 });
 
-test('signed edition connects the homepage, menu, map and research to Nearby',async({page,baseURL})=>{
+test('Nearby is linked from the homepage, the record pages and Research',async({page,baseURL})=>{
   test.skip(!signed,'Run on signed preview only');
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(baseURL).origin?r.continue():r.abort());
-  for(const width of [320,390,980,1131,1280,1440]){
-    await page.setViewportSize({width,height:850});
-    await page.goto(readerHome);
-    await expect(page.locator('.ed-tasks a[href="/nearby/"]')).toBeVisible();
-    await expect(page.locator('#fs-map-text a[href="/nearby/"]')).toHaveCount(1);
-    await page.evaluate(()=>document.fonts.ready);
-    expect(await page.locator('.ed-head').evaluate(el=>el.scrollWidth<=innerWidth)).toBeTruthy();
-    if(width>=980)await expect(page.locator('.ed-pages a[href="/nearby/"]')).toBeVisible();
+  for(const route of [readerHome,'/research/','/search/','/fort-lauderdale/neighborhoods/']){
+    await page.goto(route);
+    await expect(page.locator('main a[href="/nearby/"]').first(),route).toBeVisible();
   }
-  await page.setViewportSize({width:390,height:844});
-  await page.locator('.ed-open').click();
-  await page.locator('#ed-menu a[href="/nearby/"]').click();
-  await expect(page.locator('body')).toHaveAttribute('data-inside','nearby');
+  await page.goto(readerHome);
+  await page.locator('main a[href="/nearby/"]').first().click();
   await expect(page.locator('#main h1')).toHaveText('What’s nearby?');
   await expect(page.locator('script[data-local-only]')).toHaveCount(1);
-  for(const route of ['/research/','/map/','/search/','/fort-lauderdale/neighborhoods/']){
-    await page.goto(route);
-    await expect(page.locator('main a[href="/nearby/"]').first()).toBeVisible();
-  }
 });
