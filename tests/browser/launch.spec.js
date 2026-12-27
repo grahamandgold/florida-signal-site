@@ -183,3 +183,18 @@ test('the weekly permit map draws once, fits its frame and says so when records 
   await page.locator('[data-week-map]').getByRole('button', { name: 'Try again' }).click();
   await expect(page.locator('[data-week-map]')).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
 });
+
+test('the identity strip says what Florida Signal is without burying the lead story', async ({ page }) => {
+  for (const [width, height, most] of [[1440, 900, 90], [768, 1024, 140], [390, 844, 155], [320, 700, 160]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const strip = page.locator('.identity');
+    await expect(strip.getByRole('heading', { level: 1 })).toHaveText('Florida Development News & Intelligence');
+    await expect(strip).toContainText('Original reporting on real estate, construction, infrastructure and the decisions shaping Florida’s future.');
+    await expect(strip.getByRole('link', { name: 'Current coverage focus Broward County' })).toHaveAttribute('href', '/about/#coverage');
+    expect((await strip.boundingBox()).height).toBeLessThanOrEqual(most);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // The lead headline still starts on the first screen.
+    expect((await page.locator('.ed-lead h2').boundingBox()).y).toBeLessThan(height);
+  }
+});
