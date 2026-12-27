@@ -26,6 +26,8 @@ jobs:
           /tmp/fs-reader-validation/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
           /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_official_meeting_source.py -v
           /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_meeting_publication.py -v
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_research_data.py -v
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_daily_refresh.py -v
       - name: Build the candidate without deploying
         uses: actions/jekyll-build-pages@v1
         with:

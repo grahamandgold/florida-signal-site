@@ -1,5 +1,6 @@
 """The six things that happen to a daily data site, run through the code that builds the real pages."""
 import copy
+import importlib.util
 import json
 import re
 import shutil
@@ -10,6 +11,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
+if not (importlib.util.find_spec('bs4') and importlib.util.find_spec('cryptography')):
+    raise unittest.SkipTest('The release job runs these with the publisher’s own dependencies')
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
