@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById('ra-'+id);
-  const {parse,query,find,lotAt,label:addr}=window.FloridaSignalAddress;
+  const {parse,matching,query,find,lotAt,label:addr}=window.FloridaSignalAddress;
   const message=(el,text)=>{el.textContent=text};
   if(!window.L){
     $('aerial').textContent='The map service is unavailable. Use county records for property details.';
@@ -20,9 +20,10 @@
     names?.draw();
   }
   let loaded=0;
-  air.on('tileload',()=>loaded++).on('loading',()=>loaded=0).on('load',()=>{
+  // Wait a beat: the map is still finishing its own tile step when "load" fires.
+  air.on('tileload',()=>loaded++).on('loading',()=>loaded=0).on('load',()=>setTimeout(()=>{
     if(!loaded&&map.hasLayer(air)){base('roads');message($('hits'),'Aerial coverage unavailable here. Showing streets.')}
-  });
+  }));
   $('bases').onclick=e=>{if(e.target.dataset.base)base(e.target.dataset.base)};
   const polygons=L.layerGroup().addTo(map);
   let bounds, boundaries,wide=false;
@@ -76,7 +77,7 @@
     hits.sort((a,b)=>a.distance-b.distance);
     box.replaceChildren();
     const status=document.createElement('p');
-    status.textContent=hits.length?`${hits.length} found`:'None found at this distance.';
+    status.textContent=hits.length?`${hits.length} found`:'None found at this distance. Our permits and planning requests cover Fort Lauderdale only.';
     box.append(status);
     for(const {label,r,distance,kind} of hits){
       const link=document.createElement('a');
@@ -155,12 +156,12 @@
       const rows=await query(input.where,false);
       if(token!==revision)return;
       const choices=new Map();
-      for(const {properties:p} of rows)if(/^[A-Z0-9]{12}$/.test(p.FOLIO)&&(!input.type||!p.SITUS_STREET_TYPE||p.SITUS_STREET_TYPE.startsWith(input.type)))choices.set(p.FOLIO,p);
+      for(const p of matching(rows.map(f=>f.properties),input))if(/^[A-Z0-9]{12}$/.test(p.FOLIO))choices.set(p.FOLIO,p);
       if(!choices.size){
         const others=await find($('search').querySelector('input').value);
         if(token!==revision)return;
         if(!others.length){message(box,'No address matched. Try a shorter street name or enter the county folio.');return}
-        box.textContent=others[0].nearest?'The county lists no lot at that number. Closest on the same block':'Choose a property';
+        box.textContent=others[0].nearest?'The county lists no lot at that exact address. Closest match':'Choose a property';
         for(const o of others)box.append(btn(o.address+(o.zip?' · '+o.zip:''),async()=>{
           try{select(o.folio||await lotAt(o),false,o.address)}catch{message(box,'The county has no lot outline for that building.')}
         }));

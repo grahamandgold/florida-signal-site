@@ -94,8 +94,8 @@ test('planning requests, FAA cases and reporting stay available when permits fai
   await expect(page.getByRole('button',{name:/Deeds|Easements/})).toHaveCount(0);
   await page.getByRole('button',{name:'FAA cases 1'}).click();
   await expect(page.locator('#list')).toContainText('2026-EXAMPLE');
+  // A whole folio opens itself.
   await page.locator('#address').fill('504217100130');
-  await page.locator('#matches button').first().click();
   await expect(page.locator('#list')).toContainText('UDP-PDMR-26182');
   expect(new URL(page.url()).search).toBe('');
   expect(held).toEqual([]);
@@ -157,9 +157,48 @@ test('any Broward address opens a map with streets and road names, even with no 
   await expect(page.locator('#map-key')).toContainText('2001 N OCEAN BLVD');
   await page.locator('#reset').click();
   await page.locator('#address').fill('1501 E Las Olas Blvd');
-  await expect(page.locator('#message')).toContainText('no lot at that number');
+  await expect(page.locator('#message')).toContainText('no lot at that exact address');
   await expect(page.locator('#matches button')).toHaveText(/1500 E LAS OLAS BLVD/);
   await page.locator('#reset').click();
   await page.locator('#address').fill('99999 Nowhere Rd');
   await expect(page.locator('#message')).toContainText('No Broward address matched');
+});
+
+test('the page holds its place while the records load',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{window.moved=0;new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.moved+=e.value;}).observe({type:'layout-shift',buffered:true});});
+  await page.goto('/nearby/');
+  await expect(page.locator('#coverage')).not.toHaveText(/Checking/,{timeout:20000});
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(()=>window.moved)).toBeLessThan(.15);
+});
+
+test('a whole address opens itself, and never as a longer house number',async({page})=>{
+  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date()),headers={'access-control-allow-origin':'*'};
+  const rows=[['A','1150 NE 2nd Ave',26.115],['B','347 N New River Dr E #906',26.118],['C','347 N New River Dr E #1201',26.118],['D','200 SE 17 St',26.10]]
+    .map(([permit_number,address,lat])=>({permit_number,address,lat,lon:-80.14,applied_date:day,permit_type:'Application'}));
+  await page.route('**/rest/v1/permits?*',r=>r.request().url().includes('ilike')?r.fulfill({headers,json:[]}):r.fulfill({json:rows,headers:{...headers,'content-range':'0-3/4','access-control-expose-headers':'content-range'}}));
+  await page.route('**/api/data-health',r=>r.fulfill({json:{generated_at:new Date().toISOString(),sources:[{id:'permits',status:'current',event_through:day},{id:'supabase-sync',status:'current'}]},headers}));
+  const shape={type:'Polygon',coordinates:[[[-80.1277,26.1192],[-80.1273,26.1192],[-80.1273,26.1188],[-80.1277,26.1188],[-80.1277,26.1192]]]},sent=[];
+  await page.route('https://services.arcgis.com/**',r=>{const q=new URL(r.request().url()).searchParams;sent.push(q.get('where'));
+    return r.fulfill({headers,json:{type:'FeatureCollection',features:[{type:'Feature',geometry:q.get('returnGeometry')==='true'?shape:null,properties:{SITUS_STREET_NUMBER:'150',SITUS_STREET_DIRECTION:'NE',SITUS_STREET_NAME:'2',SITUS_STREET_TYPE:'AVE',FOLIO:'504211012220',SITUS_ZIP_CODE:'33441'}}]}});});
+  await page.goto('/nearby/');
+  await expect(page.locator('#controls')).toBeVisible({timeout:25000});
+  const input=page.locator('#address'),key=page.locator('#map-key');
+  await input.fill('150 NE 2nd Ave');
+  await expect(key).toContainText('150 NE 2 AVE');
+  await expect(key).not.toContainText('1150');
+  // Two units, one building: open the building without asking, and without the county.
+  const before=sent.length;
+  await page.locator('#reset').click();
+  await input.fill('347 N New River Drive East');
+  await expect(key).toContainText('347 N New River Dr E');
+  await expect(key).not.toContainText('#');
+  expect(sent.length).toBe(before);
+  // Still typing: SE 1 may turn into SE 17th St, so only offer it.
+  await page.locator('#reset').click();
+  await input.fill('200 SE 1');
+  await expect(page.locator('#matches button').first()).toBeVisible();
+  await page.waitForTimeout(1300);
+  await expect(page.locator('#map')).toBeHidden();
 });
