@@ -6,7 +6,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'publication-client'))
-import intelligence
 import markets
 import story_visuals
 
@@ -44,18 +43,12 @@ class StoryViews(unittest.TestCase):
                 row = dict(media=[dict(role='photo',width=w,height=h)])
                 self.assertEqual(story_visuals.lead_size(row, None), layout)
 
-    def test_correction_retires_targeted_view_and_promo(self):
-        def promo(article):
-            key = article['article_id']
-            view = story_visuals.aerial(article, self.coverage)
-            return intelligence.previews({key:article}, self.coverage, {key:view})
-        self.assertIn('it-new-plans', promo(self.article))
+    def test_correction_retires_targeted_view(self):
+        self.assertFalse(story_visuals.aerial(self.article, self.coverage)['context'])
         for article in [dict(self.article, revision_id='new'), dict(self.article, taxonomy=[])]:
             view = story_visuals.aerial(article, self.coverage)
             self.assertTrue(view['context'])
             self.assertIn('specific site is not pictured', view['caption'])
-            self.assertEqual(promo(article), '')
-        self.assertEqual(intelligence.previews({}, self.coverage, {}), '')
 
     def test_no_geographic_leakage_when_expanding(self):
         article = dict(self.article, taxonomy=[dict(kind='county',slug='palm-beach')])

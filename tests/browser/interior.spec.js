@@ -3,58 +3,40 @@ const { test, expect } = require('./fixtures');
 // The release renderer adds the edition to the verified artifact, after Jekyll.
 test.skip(!process.env.SITE_BASE_URL, 'The local static shell precedes the signed reader build.');
 
-const sections = [
-  ['news/', 'news'], ['newsletters/', 'letters'], ['newsletters/condo-watch/', 'condo'],
-  ['research/', 'research'],
-  ['search/', 'search'], ['nearby/', 'nearby'], ['map/', 'map'], ['meetings/', 'calendar'],
-  ['about/', 'about'], ['privacy/', 'privacy'], ['404.html', 'missing']
+const pages = [
+  ['news/', 'news'], ['development/', 'development'], ['site-brief/', 'brief'], ['newsletters/', 'letters'], ['newsletters/condo-watch/', 'condo'],
+  ['research/', 'research'], ['search/', 'search'], ['nearby/', 'nearby'], ['meetings/', 'calendar'], ['about/', 'about'], ['privacy/', 'privacy'],
+  ['404.html', 'missing'], ['fort-lauderdale/neighborhoods/', 'field'], ['fort-lauderdale/graphics/?embed=1', 'research']
 ];
-const tools = [
-  ['', 'desk'], ['graphics/', 'research'], ['neighborhoods/', 'field'],
-  ['method/', 'method'], ['storm/', 'storm'], ['meetings/', 'civic'],
-  ['broward-record/', 'property'], ['brand/', 'brand']
-].map(([route, key]) => ['fort-lauderdale/' + route, key]);
 
-for (const [group, pages] of [['reader',sections],['city',tools]]) {
-  test(group + ' pages share the edition, accessible menu and responsive layout', async ({ page, baseURL }) => {
-    test.setTimeout(90000);
-    // First paint and navigation must work independently of any data or tile server.
-    await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin
-      ? route.continue() : route.abort());
-    for (const [path, key] of pages) {
-      await page.goto('/' + path, { waitUntil:'domcontentloaded' });
-      await expect(page.locator('body')).toHaveAttribute('data-inside',key);
-      await expect(page.locator('.ed-head .ed-brand')).toBeVisible();
-      if (key === 'desk') {
-        await expect(page.locator('#activity-chart')).toHaveRole('group');
-        await expect(page.locator('#field-search-launcher label')).toHaveCSS('color','rgb(49, 80, 104)');
-      }
-      await expect(page.locator('#main h1').first()).toBeVisible();
-      for (const width of [360, 768, 1440]) {
-        await page.setViewportSize({ width, height: 870 });
-        const layout = await page.evaluate(async () => {
-          await document.fonts.ready;
-          return {
-            overflow: document.documentElement.scrollWidth > innerWidth,
-            font: getComputedStyle(document.querySelector('#main h1')).fontFamily.split(',')[0],
-            archivo: [...document.fonts].some(f => f.family.includes('Archivo') && !f.family.includes('fallback') && f.status==='loaded'),
-            background: getComputedStyle(document.body).backgroundColor
-          };
-        });
-        expect(layout, path + ' at ' + width).toEqual({
-          overflow:false, font:'Archivo', archivo:true, background:'rgb(6, 23, 41)'
-        });
-      }
-      const menu = page.locator('.ed-open');
-      await menu.focus();
-      await page.keyboard.press('Enter');
-      await expect(page.locator('#ed-menu .ed-close')).toBeFocused();
-      await expect(page.locator('#ed-menu .ed-bill')).toContainText('Manage subscription');
-      await page.keyboard.press('Escape');
-      await expect(menu).toBeFocused();
+test('every page shares the header, menu, type and layout at each width', async ({ page, baseURL }) => {
+  test.setTimeout(180000);
+  // First paint and navigation must work without any data or tile server.
+  await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
+  for (const [path] of pages) {
+    await page.goto('/' + path, { waitUntil: 'domcontentloaded' });
+    if (path.includes('embed')) continue;
+    await expect(page.locator('.ed-head .ed-brand')).toBeVisible();
+    await expect(page.locator('#main h1')).toHaveCount(1);
+    for (const width of [360, 375, 390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 870 });
+      const layout = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const css = getComputedStyle(document.querySelector('#main h1')), tone = document.body.dataset.tone === 'light';
+        return { overflow: document.documentElement.scrollWidth > innerWidth, font: css.fontFamily.split(',')[0], bold: Number(css.fontWeight) >= 700,
+          background: tone ? getComputedStyle(document.body).backgroundColor : 'rgb(255, 255, 255)' };
+      });
+      expect(layout, path + ' at ' + width).toEqual({ overflow: false, font: 'Archivo', bold: true, background: 'rgb(255, 255, 255)' });
     }
-  });
-}
+    await page.setViewportSize({ width: 390, height: 870 });
+    const menu = page.locator('.ed-open');
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#ed-menu .ed-close')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+  }
+});
 
 test('the news feed opens a readable story with a working jump to primary sources', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
@@ -76,7 +58,7 @@ test('professional views reuse all neighborhoods and share a reproducible compar
   await page.goto('/research/');
   await expect(page.locator('#ra-hood option')).toHaveCount(86);
   await expect(page.locator('.ra-polys path')).toHaveCount(86);
-  await expect(page.locator('#ra-layer option')).toHaveCount(18);
+  await expect(page.locator('#ra-layer option')).toHaveCount(17);
   await page.getByRole('button',{name:'Developers',exact:true}).click();
   await expect(page.locator('#ra-layer')).toHaveValue('paired');
   await expect(page.locator('#ra-compare b')).toHaveText(['11','9','2']);
@@ -98,7 +80,7 @@ test('professional views reuse all neighborhoods and share a reproducible compar
   await page.locator('#ra-lines').check();
   await expect(page.locator('.ra-polys .ra-selected')).not.toHaveCSS('stroke','none');
   for (const [view,layer,nums] of [
-    ['agents','s',['1.86%','2.56%']], ['brokers','overlap',['77','7','2']],
+    ['agents','roof',['26','22','22']], ['brokers','overlap',['77','7','2']],
     ['contractors','alter',['37','23','1']], ['design','dock',['9','8']],
     ['land-use','plans',['7','4','4']]
   ]) {

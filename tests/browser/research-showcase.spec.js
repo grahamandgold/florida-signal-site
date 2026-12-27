@@ -7,14 +7,17 @@ test('promotes actual source totals and dated graphics on the Research page',asy
   const healthRequests=[];page.on('request',r=>{if(r.url().includes('/api/data-health'))healthRequests.push(r.url());});
   await page.route('**/rest/v1/permits?**',r=>{const q=new URL(r.request().url()).searchParams;const date=(q.get('and')||q.get('applied_date')||'').match(/gte\.(\d{4}-\d{2}-\d{2})/);return r.fulfill({json:date?[{applied_date:date[1]},{applied_date:date[1]}]:[]});});
   await page.goto('/research/');
-  await expect(page.locator('[data-record-total]')).toHaveText('545,514');
+  // The finished page counts permits only. County recordings are held out of it.
+  const finished=Boolean(process.env.SITE_BASE_URL);
+  await expect(page.locator('[data-record-total]')).toHaveText(finished?'158,205':'545,514');
+  if(finished)await expect(page.locator('main')).not.toContainText(/387,309|recorded instruments/i);
   await expect(page.locator('[data-feed-count],[data-source-feeds],.source-health')).toHaveCount(0);
   expect(healthRequests).toEqual([]);
   await expect(page.locator('[data-parcel-coverage]')).toHaveText('78%');
   await expect(page.locator('[data-application-total]')).toHaveText('2');
   await expect(page.locator('.research-day')).toHaveCount(14);
-  await expect(page.locator('[data-recording-date]')).toContainText('Nov 20, 2026');
-  await expect(page.getByRole('link',{name:'Open the full field map →',exact:true})).toHaveAttribute('href','/fort-lauderdale/neighborhoods/');
+  if(!finished)await expect(page.locator('[data-recording-date]')).toContainText('Nov. 20, 2026');
+  await expect(page.locator('main').getByRole('link',{name:finished?'Open the field map':'Open the full field map →'}).first()).toHaveAttribute('href','/fort-lauderdale/neighborhoods/');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('unavailable sources remain unavailable rather than fabricated zero activity',async({page})=>{
@@ -44,8 +47,7 @@ test('value ranges, filing types and contractor totals have distinct accessible 
     return r.fulfill({json:[]});
   });
   await page.goto('/research/?view=developers#today');
-  await expect(page.locator('[data-snapshot-date]')).toContainText('snapshot updated Dec 13, 2026.');
-  await expect(page.locator('[data-recording-date]')).toContainText('Dec 8, 2026');
+  await expect(page.locator('[data-snapshot-date]')).toContainText('snapshot updated Dec. 13, 2026.');
   expect(calls).toContain('700');
   expect(calls).not.toContain('1');
   expect(calls).not.toContain('40');

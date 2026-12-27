@@ -75,7 +75,9 @@ test('all failed active sources show unavailable rather than a zero-record resul
   const html = render({failed:keys});
   assert.match(html.readout,/<strong>Records unavailable<\/strong>/);
   assert.doesNotMatch(html.readout,/<strong>0<\/strong> records shown/);
-  for (const key of keys) assert.ok(html.controls.includes('data-signal-source="'+key+'"'));
+  // County deed records are on hold, so the map offers no control for them.
+  const held = ['deeds','easements'];
+  for (const key of keys) assert.equal(html.controls.includes('data-signal-source="'+key+'"'), !held.includes(key), key);
 });
 
 test('partial failure preserves successful records and identifies the unavailable contribution', () => {

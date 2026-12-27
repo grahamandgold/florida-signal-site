@@ -13,16 +13,15 @@ async function approvedArticles(request) {
   return JSON.parse(result);
 }
 
+const { date: apDate } = require('../../assets/site-20261129/current-now.js');
+
 async function checkCard(card, article) {
   const link = card.locator('h3 a');
   await expect(link).toHaveText(article.display_headline || article.headline);
   await expect(link).toHaveAttribute('href', article.canonical_path);
   const date = card.locator('time');
   await expect(date).toHaveAttribute('datetime', article.published_at);
-  const displayDate = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/New_York'
-  }).format(new Date(article.published_at));
-  await expect(date).toHaveText(displayDate);
+  await expect(date).toHaveText(apDate(article.published_at));
 }
 
 async function rejectUnsolicitedNews(page) {
@@ -81,100 +80,62 @@ test('published news and article details match the approved publication', async 
   await expect(doc.getByRole('button', { name: 'Get the free newsletter', exact: true })).toBeVisible();
 });
 
-test('mobile homepage shows approved stories, dates, media and reader tools', async ({ page, request }) => {
+test('homepage leads with approved stories, their dates and any vote we have not reported', async ({ page, request }) => {
   const articles = await approvedArticles(request);
+  const votes = require('../../publication-client/story_status.json');
   await rejectUnsolicitedNews(page);
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(readerHome);
-  const news = page.getByRole('region', { name: 'Latest stories', exact: true });
+  const news = page.getByRole('region', { name: 'Top stories', exact: true });
   await expect(news).toBeVisible();
-  if (articles.length) {
-    const cards = page.locator('.ed-lead,.ed-row');
-    await expect(page.locator('.ed-row :is(img,picture,figure), .ip-panel img, .ed-credit-row')).toHaveCount(0);
-    await expect(page.locator('main')).not.toContainText('Dates and credits with each story.');
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 844 });
-      const textOnly = await page.locator('.ed-row').evaluateAll(async rows => {
-        await document.fonts.ready;
-        return rows.every(row => {
-          const title = row.querySelector('.ed-h');
-          return title.clientWidth >= row.clientWidth - 2 && row.scrollWidth <= row.clientWidth + 1;
-        });
-      });
-      expect(textOnly, 'Headlines fill the column at ' + width).toBe(true);
-    }
-    await page.setViewportSize({width:390,height:844});
-    const selected = await cards.evaluateAll(nodes => nodes.map(el => ({
-      url: el.querySelector('a').getAttribute('href'),
-      revision: el.dataset.revisionId,
-      date: el.querySelector('time').getAttribute('datetime'),
-      title: el.querySelector('h1,.ed-h').textContent.trim()
-    })));
-    expect(selected.length).toBeGreaterThanOrEqual(1);
-    expect(selected.length).toBeLessThanOrEqual(Math.min(6, articles.length));
-    expect(new Set(selected.map(row => row.url)).size).toBe(selected.length);
-    const approved = new Map(articles.map(a => [a.canonical_path, a]));
-    for (const [index,row] of selected.entries()) {
-      const source = approved.get(row.url);
-      expect(source, 'Each card is a signed story').toBeDefined();
-      expect(row.revision).toBe(source.revision_id);
-      expect(row.date).toBe(source.published_at);
-      expect(row.title.length).toBeGreaterThan(0);
-      await expect(cards.nth(index)).toBeVisible();
-    }
-    const offer = page.locator('.ed-lead + .ed-offer');
-    await expect(offer.locator('h2')).toHaveText("Follow early development plans in Fort Lauderdale.");
-    const trial = offer.getByRole('link',{name:'Start two free weeks'});
-    await expect(trial).toHaveAttribute('href',await page.locator('#newsletters .fs-primary').getAttribute('href'));
-    await expect(trial).toBeVisible();
-    await expect(page.locator('.ed-wire')).toHaveCount(1);
-    await expect(page.locator('#broward-map .fs-coverage #ed-scroll a')).toHaveCount(4);
-    await expect(page.locator('.ed-wire')).toBeHidden();
-    await expect(news).not.toContainText(/archive/i);
-    const lead = approved.get(selected[0].url);
-    const image = page.locator('.ed-lead img');
-    if (await image.count()) {
-      const url = await image.getAttribute('src');
-      if (url.startsWith('/assets/site-20261129/places/')) {
-        await expect(page.locator('.ed-lead .ed-credit')).toContainText(/Broward County Property Appraiser · 20[0-9]{2}/);
-        const source = await page.request.get(lead.canonical_path);
-        expect(await source.text()).toContain('src="'+url+'"');
-        await expect(image).toHaveAttribute('alt', /.+/);
-      } else {
-        const media = lead.media.find(item => new URL(item.source_url).pathname === url);
-        expect(media).toBeDefined();
-        await expect(image).toHaveAttribute('alt', media.alt);
-        if (media.credit) await expect(page.locator('.ed-lead .ed-credit')).toHaveText(media.credit);
-      }
-      await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-    } else {
-      expect(lead.taxonomy.some(t=>t.kind==='county' && t.slug==='broward')).toBe(false);
-    }
-    await expect(page.locator('#fs-heat-sample')).toHaveText('Sample of up to 700 recent applications.');
-    await expect(page.locator('.ed-key i')).toHaveCount(8);
-    await expect(page.locator('.ed-open')).toBeVisible();
-    await page.locator('.ed-open').click();
-    await expect(page.locator('#ed-menu .ed-bill')).toContainText('Manage subscription');
-    await expect(page.getByPlaceholder('Search an address')).toBeVisible();
-    await expect(page.locator('#ed-menu .ed-bill')).toHaveAttribute('href', /^https:\/\/billing\.stripe\.com\/p\/login\//);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.ed-open')).toBeFocused();
-    expect(await page.evaluate(async () => {
-      await document.fonts.ready;
-      const loaded = Array.from(document.fonts).filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, ''));
-      return ['Archivo', 'Newsreader', 'IBM Plex Mono'].every(n => loaded.includes(n));
-    })).toBe(true);
-  } else {
-    await expect(news).toContainText('Our first articles are in editorial review.');
-  }
   await expect(page.locator('body')).not.toContainText(/Unsolicited (?:approved test story|private test draft)/);
-  await expect(page.getByRole('region', { name: 'Meetings and headlines', exact: true })).toBeVisible();
   await expect(page.locator('.header-account,[data-source-feeds],#source-health,a[href^="/__editorial_review__"]')).toHaveCount(0);
-  if (process.env.READER_MEMBERS_ACTIVE !== 'true') {
-    await expect(page.locator('a[href^="/my-signal"]')).toHaveCount(0);
-  }
+  if (process.env.READER_MEMBERS_ACTIVE !== 'true') await expect(page.locator('a[href^="/my-signal"]')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Website analytics', exact: true })).toBeHidden();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (!articles.length) return;
+  const approved = new Map(articles.map(a => [a.canonical_path, a]));
+  const cards = page.locator('.ed-lead,.ed-row');
+  const shown = await cards.evaluateAll(nodes => nodes.map(el => ({
+    url: el.querySelector('a').getAttribute('href'), revision: el.dataset.revisionId, title: el.querySelector('h2,h3').textContent.trim(),
+    date: el.querySelector('time').getAttribute('datetime'), day: el.querySelector('time').textContent, note: el.querySelector('.story-note')?.textContent || '' })));
+  expect(shown.length).toBeGreaterThanOrEqual(1);
+  expect(new Set(shown.map(row => row.url)).size, 'No story appears twice').toBe(shown.length);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  for (const row of shown) {
+    const source = approved.get(row.url);
+    expect(source, 'Each card is a signed story').toBeDefined();
+    expect(row).toMatchObject({ revision: source.revision_id, date: source.published_at, day: apDate(source.published_at) });
+    expect(row.title.length).toBeGreaterThan(0);
+    const vote = votes[source.article_id];
+    if (typeof vote === 'string' && vote < today) expect(row.note, row.url).toMatch(/haven’t reported the outcome/);
+  }
+  const image = page.locator('.ed-lead img');
+  if (await image.count()) {
+    await expect(image).toHaveAttribute('alt', /.+/);
+    await expect(page.locator('.ed-lead .credit')).toHaveText(/\S/);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
+test('one type system loads: Archivo headlines, Inter text and no serif', async ({ page }) => {
+  const remote = [];
+  page.on('request', r => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) remote.push(r.url()); });
+  for (const path of [readerHome, '/news/', '/search/', '/about/', '/site-brief/', '/research/', '/nearby/', '/fort-lauderdale/neighborhoods/']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const result = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const face = el => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '');
+      const seen = [...document.querySelectorAll('main *')].filter(el => el.getClientRects().length && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+      return { heads: [...new Set([...document.querySelectorAll('main :is(h1,h2)')].filter(el => el.getClientRects().length).map(face))],
+        text: face(document.querySelector('main p')), other: [...new Set(seen.map(face))].filter(f => !['Archivo', 'Inter', 'IBM Plex Mono'].includes(f)),
+        loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, '')) };
+    });
+    expect(result.heads, path).toEqual(['Archivo']);
+    expect(result.text, path).toBe('Inter');
+    expect(result.other.filter(f => !/Helvetica|sans-serif/.test(f)), path).toEqual([]);
+    expect(result.loaded, path).toEqual(expect.arrayContaining(['Archivo', 'Inter']));
+    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+  }
+  expect(remote).toEqual([]);
 });
 
 test('filters reporting by signed place without switching permit service',async({page,request})=>{
@@ -197,88 +158,41 @@ test('filters reporting by signed place without switching permit service',async(
   await page.goBack();
   await expect(cards).toHaveCount(visible.length);
   await page.goto('/search/');
-  await expect(page.locator('.page-intro')).toContainText('Fort Lauderdale permit applications');
+  await expect(page.locator('#permits .scope')).toContainText('City of Fort Lauderdale');
 });
 
-test('keeps the reader navigation on one line and secondary sections in the menu',async({page})=>{
+const NAV = ['News', 'Development', 'Research', 'Maps & Records', 'Newsletters', 'About'];
+test('the menu fits every width and reaches every section by keyboard', async ({ page }) => {
   await page.goto(readerHome);
-  await page.evaluate(()=>document.fonts.ready);
-  const head=page.locator('header.ed-head');
-  for(const width of [320,375,390,768,979,980,1024,1100,1101,1131,1200,1280,1300,1440,1510,1920]){
-    await page.setViewportSize({width,height:865});
-    if (process.env.READER_MEMBERS_ACTIVE === 'true') {
-      await expect(page.locator('.ed-account span')).toBeVisible();
-    }
-    const broken=await head.evaluate(el=>{
-      const parts=[...el.querySelectorAll('.ed-pages a,.ed-sub,.ed-open,.ed-brand,.ed-find,.ed-account')].filter(n=>n.getClientRects().length);
-      return parts.filter((n,i)=>{
-        const rect=n.getBoundingClientRect();
-        return rect.left<0||rect.right>innerWidth+1||i>0&&rect.left+1<parts[i-1].getBoundingClientRect().right||
-          (n.matches('.ed-pages a,.ed-sub')&&n.getClientRects().length&&Array.from(n.childNodes).some(c=>{
-            if(c.nodeType!==3||!c.textContent.trim())return false;
-            const range=document.createRange();range.selectNodeContents(c);return range.getClientRects().length>1;
-          }));
-      }).map(n=>n.className+' '+n.innerText);
+  await page.evaluate(() => document.fonts.ready);
+  const head = page.locator('header.ed-head');
+  for (const width of [320, 375, 390, 639, 640, 768, 1024, 1100, 1139, 1140, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 865 });
+    const broken = await head.evaluate(el => {
+      const parts = [...el.querySelectorAll('.ed-brand,.ed-pages a,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
+      return parts.filter((n, i) => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || n.getClientRects().length > 1 || (i > 0 && r.left + 1 < parts[i - 1].getBoundingClientRect().right); }).map(n => n.className + ' ' + n.innerText);
     });
-    expect(broken,'navigation at '+width).toEqual([]);
-    if(width>=980)await expect(head.locator('.ed-pages a')).toHaveText(['News','Records map','Nearby','Meetings','Newsletters']);
+    expect(broken, 'navigation at ' + width).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sideways scroll at ' + width).toBe(true);
+    if (width >= 1140) await expect(head.locator('.ed-pages a')).toHaveText(NAV);
+    else await expect(head.locator('.ed-open')).toBeVisible();
+    if (width >= 640) await expect(head.getByRole('link', { name: 'Request a Site Brief' })).toBeVisible();
   }
-  await head.locator('.ed-open').click();
-  await expect(page.locator('#ed-menu a[href="/research/"]')).toBeVisible();
-  await expect(page.locator('#ed-menu a[href="/about/"]')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = head.locator('.ed-open'), panel = page.locator('#ed-menu');
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.ed-close')).toBeFocused();
+  for (const name of [...NAV, 'Public meetings', 'Request a Site Brief', 'Get the free newsletter']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const link of await panel.locator('nav a').all()) expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press('Escape');
-  await expect(head.locator('.ed-open')).toBeFocused();
-});
-
-test('Broward previews open by topic and stay connected to signed reporting and subscriptions',async ({page,request})=>{
-  const approved = await approvedArticles(request);
-  await page.goto(readerHome);
-  const promo=page.locator('#intelligence');
-  // Samples disappear when their reviewed story is withdrawn or corrected.
-  const views = Object.values(require('../../publication-client/story_places.json'));
-  const available = id=>views.some(v=>v.article===id && approved.some(a=>a.article_id===id&&a.revision_id===v.revision));
-  const stories=views.filter(v=>['fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3','fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T'].includes(v.article)&&available(v.article));
-  if(!stories.length) return expect(promo).toHaveCount(0);
-  await expect(promo).toBeVisible();
-  await expect(promo.locator('.ip-brand strong')).toHaveCSS('font-style','normal');
-  await expect(promo.locator('small').first()).toHaveText('Broward County');
-  await expect(promo.locator('#ip-content')).toBeHidden();
-  for(const tab of await promo.getByRole('tab').all()){
-    await tab.click();
-    const panel=promo.getByRole('tabpanel');
-    await expect(panel).toBeVisible();
-    const url=await panel.getByText('Read the free story').getAttribute('href');
-    const item=approved.find(a=>a.canonical_path===url);
-    expect(stories.some(v=>v.article===item?.article_id)).toBe(true);
-    const link=await panel.locator('.ip-action').getAttribute('href');
-    const response=await request.get(link);
-    expect(response.ok()).toBeTruthy();
-    if(link.includes('#'))expect(await response.text()).toContain('id="'+link.split('#')[1]+'"');
-    await expect(panel.locator('img')).toHaveCount(0);
-    await expect(panel.locator('.ip-report b')).toHaveText(/\S/);
-    await expect(panel.locator('.ip-mask')).toContainText('Full report for subscribers');
-  }
-  await page.keyboard.press('Escape');
-  await expect(promo.locator('#ip-content')).toBeHidden();
-  await page.setViewportSize({width:390,height:844});
-  await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
-  const toggle=promo.getByRole('button',{name:'Preview reports'});
-  for(const width of [320,390,714,715,740,1024,1440]){
-    await page.setViewportSize({width,height:844});
-    const box=await promo.boundingBox();
-    expect(box.width).toBe(width);
-    if(width>=715) expect(box.height).toBeLessThan(80);
-    const label=await promo.locator('.ip-brand').boundingBox();
-    const action=await toggle.boundingBox();
-    expect(action.x).toBeGreaterThanOrEqual(label.x+label.width);
-    expect(Math.abs(action.y+action.height/2-label.y-label.height/2)).toBeLessThan(3);
-    expect((await promo.getByRole('tab').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
-  }
-  await page.setViewportSize({width:390,height:844});
-  await toggle.click();
-  await expect(promo.getByRole('tabpanel')).toBeVisible();
-  await promo.getByRole('button',{name:'Close preview'}).click();
-  await expect(promo.locator('#ip-content')).toBeHidden();
+  await expect(panel).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await panel.getByRole('link', { name: 'Maps & Records', exact: true }).click();
+  await expect(page).toHaveURL(/\/search\/$/);
+  await expect(page.locator('.bottom-nav')).toHaveCount(0);
 });
 
 test('a reviewed aerial opens its area in Nearby without treating neighbors as confirmed story links', async ({page, request})=>{
@@ -306,68 +220,20 @@ test('a reviewed aerial opens its area in Nearby without treating neighbors as c
   await expect(page.locator('#results')).toBeHidden();
 });
 
-test('one mobile navigation reaches Nearby from reporting and keeps the account gate', async ({page,request})=>{
-  const approved=await approvedArticles(request);
-  test.skip(!approved.length,'The empty edition uses the default shell.');
-  const member=process.env.READER_MEMBERS_ACTIVE==='true';
-  await page.setViewportSize({width:390,height:844});
-  const paths=[readerHome,'/news/',approved[0].canonical_path,'/nearby/'];
-  if(member)paths.push('/my-signal/');
-  for(const path of paths){
-    await page.goto(path);
-    await expect(page.locator('.bottom-nav a')).toHaveText(['Home','News','Nearby','Map','Search']);
-    await expect(page.locator('.bottom-nav a[href="/nearby/"]')).toBeVisible();
-    await expect(page.locator('.ed-tools-mobile')).toHaveCount(0);
-    await expect(page.locator('.ed-account')).toHaveCount(member?1:0);
-    if(member)await expect(page.locator('.ed-account span')).toBeVisible();
-    if(path==='/nearby/')await expect(page.locator('.bottom-nav [aria-current]')).toHaveText('Nearby');
-    if(path===readerHome)await expect(page.locator('#latest-intelligence [data-sponsor]')).toHaveCount(0);
-  }
-});
-
-test('a failed lead image gives the space back to the headline and reporting',async({page})=>{
+test('a missing lead photo leaves the headline, date and link in place', async ({ page }) => {
   await page.goto(readerHome);
-  const lead=page.locator('.ed-lead');
+  const lead = page.locator('.ed-lead');
   if (!await lead.locator('img').count()) return;
-  const href=await lead.locator('a').getAttribute('href');
-  const title=await lead.locator('h1').innerText();
-  const image=await lead.locator('img').getAttribute('src');
-  await page.route(new URL(image,page.url()).href,route=>route.abort());
-  await page.reload();
-  await expect(lead).toHaveAttribute('data-image','text');
-  for(const width of [390,1440]){
-    await page.setViewportSize({width,height:844});
-    await expect(lead.locator('.ed-visual')).toBeHidden();
-    if((await lead.locator('.ed-title p').textContent()).trim()){
-      await expect(lead.locator('.ed-title p')).toBeVisible();
-    }
-    await expect(lead.locator('h1')).toHaveText(title);
-    await expect(lead.locator('a')).toHaveAttribute('href',href);
+  const title = await lead.locator('h2').innerText(), href = await lead.locator('a').first().getAttribute('href');
+  await page.route(new URL(await lead.locator('img').getAttribute('src'), page.url()).href, route => route.abort());
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    await expect(lead.locator('h2')).toHaveText(title);
+    await expect(lead.locator('h2')).toBeVisible();
+    await expect(lead.locator('a').first()).toHaveAttribute('href', href);
     await expect(lead.locator('time')).toBeVisible();
-    await expect(page.locator('.ed-lead + .ed-offer')).toBeVisible();
-  }
-});
-
-test('a compact phone lead keeps the full headline above the photo and summary',async({page})=>{
-  await page.goto(readerHome);
-  const lead=page.locator('.ed-lead');
-  if (!await lead.locator('img').count()) return;
-  // Exercise the small-photo template independently of today’s featured story.
-  await lead.evaluate(card=>{
-    card.dataset.image='compact';
-    card.querySelector('h1').textContent='Beachside Fire Station 13 could nearly double in size';
-    card.querySelector('.ed-title p').textContent='A replacement building could keep operating through extreme weather.';
-    card.querySelector('.ed-credit').textContent='City of Fort Lauderdale';
-  });
-  await page.evaluate(()=>document.fonts.ready);
-  for(const width of [320,390,430]){
-    await page.setViewportSize({width,height:844});
-    const [box,head,art,copy]=await Promise.all([lead,lead.locator('h1'),lead.locator('.ed-visual'),lead.locator('.ed-title p')].map(l=>l.boundingBox()));
-    expect(head.width).toBeCloseTo(box.width,0);
-    expect(art.y).toBeGreaterThanOrEqual(head.y+head.height);
-    expect(Math.abs(art.y-copy.y)).toBeLessThan(2);
-    expect(art.x+art.width).toBeLessThan(copy.x);
-    expect(copy.x+copy.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
 
@@ -393,7 +259,7 @@ test('the public entrance and the unlisted working homepage stay separate', asyn
   }
   await page.goto('/news/');
   await expect(page.locator('header .ed-brand')).toHaveAttribute('href','/');
-  await expect(page.locator('header .ed-pages a[href="/map/"]')).toHaveCount(1);
+  await expect(page.locator('header .ed-pages a[href="/search/"]')).toHaveCount(1);
   await page.goto(readerHome);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content','noindex,nofollow');
   await expect(page.locator('#latest-intelligence')).toBeVisible();

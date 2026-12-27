@@ -60,7 +60,9 @@ def check(root):
             assert schemas,(rel,'missing schema')
         assert not soup.select('[href="/BRAND_KIT.md"]')
         counts+=1
-    assert len(images)>=len(articles)+18
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'publication-client'))
+    from share_cards import PAGES
+    assert len(images)==len(articles)+len(PAGES),(len(images),len(articles),len(PAGES))
     print('Share metadata checked on',counts,'pages including',len(articles),'signed stories.',len(images),'canonical cards.')
 if __name__=='__main__':
     check(Path(sys.argv[1]))
