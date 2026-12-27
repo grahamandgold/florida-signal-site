@@ -45,15 +45,16 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   await expect(list).toContainText('222 Second');
   await expect(list.locator('li')).toHaveCount(1);
   await page.getByText('1 mi',{exact:true}).click();
-  await page.locator('#switch').click();
+  await expect(page.locator('#map')).toBeVisible();
   await expect(list.locator('li')).toHaveCount(2);
-  await expect(page.locator('#map svg g')).toHaveCount(2);
+  await expect(page.locator('#map svg g[role=button]')).toHaveCount(2);
+  await expect(page.locator('.nb-roads text').first()).toBeAttached();
   expect((await page.locator('#map svg').boundingBox()).height).toBeGreaterThan(230);
   const ratio=await page.locator('#nb-base').evaluate(img=>img.offsetHeight/img.offsetWidth);
   expect(ratio).toBeGreaterThan(.93);
   expect(ratio).toBeLessThan(.95);
   await expect(list.locator('li').first().locator('a')).toHaveAttribute('href','/search/?field=permit_number&q=B');
-  await page.locator('#map svg g').first().press('Enter');
+  await page.locator('#map svg g[role=button]').first().press('Enter');
   await expect(list.locator('li').first()).toBeFocused();
   await page.locator('#reset').click();
   await expect(list).toBeEmpty();
@@ -65,7 +66,8 @@ test('Nearby clears previous stops, handles GPS refusal and keeps searches local
   await expect(page.locator('#controls')).toBeHidden();
   await expect(list).toBeEmpty();
   await expect(page.locator('#coverage')).toContainText('expired');
-  expect(calls).toEqual([]);
+  // The street files are the same for every reader and come from this site, so they say nothing about where someone is.
+  expect(calls.filter(u=>!/\/assets\/site-20261129\/road-(names|lines)\.json$/.test(u))).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -124,4 +126,28 @@ test('Nearby is linked from the homepage, the record pages and Research',async({
   await page.locator('main a[href="/nearby/"]').first().click();
   await expect(page.locator('#main h1')).toHaveText('What’s nearby?');
   await expect(page.locator('script[data-local-only]')).toHaveCount(1);
+});
+
+test('any Broward address opens a map with streets and road names, even with no filings nearby',async({page})=>{
+  const sent=[],headers={'access-control-allow-origin':'*'};
+  const parcel=(geometry,number='1500')=>({type:'Feature',geometry,properties:{SITUS_STREET_NUMBER:number,SITUS_STREET_DIRECTION:'E',SITUS_STREET_NAME:'LAS OLAS',SITUS_STREET_TYPE:'BLVD',FOLIO:'504211012220',SITUS_ZIP_CODE:'33301'}});
+  await page.route('https://services.arcgis.com/**',r=>{
+    const q=new URL(r.request().url()).searchParams;sent.push(q.get('where'));
+    const shape={type:'Polygon',coordinates:[[[-80.1277,26.1192],[-80.1273,26.1192],[-80.1273,26.1188],[-80.1277,26.1188],[-80.1277,26.1192]]]};
+    return r.fulfill({headers,json:{type:'FeatureCollection',features:/NUMBER='99999'/.test(q.get('where'))?[]:[parcel(q.get('returnGeometry')==='true'?shape:null)]}});
+  });
+  for(const width of [1280,390]){
+    await page.setViewportSize({width,height:844});
+    await page.goto('/nearby/');
+    await page.locator('#address').pressSequentially('1500 East Las Olas');
+    await expect(page.locator('#map')).toBeVisible();
+    await expect(page.locator('#map-key')).toContainText('1500 E LAS OLAS BLVD');
+    await expect(page.locator('.nb-roads')).toContainText('E Broward Blvd');
+    expect(await page.locator('#map svg>path').first().evaluate(p=>p.getTotalLength())).toBeGreaterThan(1000);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+  expect(sent[0]).toBe("SITUS_STREET_NUMBER='1500' AND SITUS_STREET_DIRECTION='E' AND SITUS_STREET_NAME LIKE 'LAS OLAS%'");
+  await page.locator('#reset').click();
+  await page.locator('#address').fill('99999 Nowhere Rd');
+  await expect(page.locator('#message')).toContainText('No Broward address matched');
 });

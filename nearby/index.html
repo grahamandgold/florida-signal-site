@@ -17,7 +17,7 @@
 <script defer src="/assets/site-20261129/analytics.js" data-local-only></script>
 <script defer src="/signals.js"></script>
 <script defer src="/assets/site-20261129/client.js?v=20261213nearby"></script>
-<script src="/assets/site-20261129/research-data.js" defer></script><script defer src="/nearby/sources.js?v=20261215"></script>
+<script src="/assets/site-20261129/research-data.js" defer></script><script defer src="/assets/site-20261129/address.js"></script><script defer src="/assets/site-20261129/road-names.js"></script><script defer src="/nearby/sources.js?v=20261215"></script>
 <script defer src="/nearby/nearby.js?v=20261215"></script>
 </head>
 <body data-page="nearby">
@@ -36,7 +36,7 @@
 <div id="matches"></div>
 <div class="line"><button id="gps" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 0v5m0 14v5M0 12h5m14 0h5"/></svg> Use my location once</button>
 <button id="reset" type="button">Clear</button></div>
-<p id="message" role="status">Search mapped records or use GPS. Your location stays on this device.</p>
+<p id="message" role="status">Type any Broward address, or use GPS. Your GPS location stays on this device.</p>
 <fieldset><legend>Distance</legend>
 <label><input type="radio" name="radius" value="0.25"><span>¼ mi</span></label>
 <label><input type="radio" name="radius" value="0.5" checked><span>½ mi</span></label>
@@ -56,7 +56,7 @@
 </aside>
 </div>
 <section id="results" hidden aria-label="Nearby records">
-<div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite" tabindex="-1"></h2></div><button type="button" id="switch" aria-controls="map" aria-expanded="false">Show map</button></div>
+<div class="summary"><div><p class="eyebrow" id="origin"></p><h2 id="count" aria-live="polite" tabindex="-1"></h2></div><button type="button" id="switch" aria-controls="map" aria-expanded="true">Show neighborhood</button></div>
 <div id="filters" role="group" aria-label="Filter records"></div>
 <div id="connections" hidden></div>
 <ol id="list"></ol><p id="empty" hidden></p>

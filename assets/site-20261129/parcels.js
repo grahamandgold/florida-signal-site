@@ -1,30 +1,8 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById('ra-'+id);
-  const uri='https://services.arcgis.com/JMAJrTsHNLrSsWf5/arcgis/rest/services/PARCEL_POLY_BCPA_TAXROLL/FeatureServer/0/query';
-  const attrs=['SITUS_STREET_NUMBER','SITUS_STREET_DIRECTION','SITUS_STREET_NAME','SITUS_STREET_TYPE'];
-  const addr=p=>attrs.map(k=>p[k]).filter(Boolean).join(' ');
+  const {parse,query,label:addr}=window.FloridaSignalAddress;
   const message=(el,text)=>{el.textContent=text};
-  const query=async(where,geometry=true)=>{
-    const options={where,returnGeometry:geometry,returnDistinctValues:!geometry,outFields:[...attrs,'FOLIO','SITUS_ZIP_CODE'].join(','),outSR:4326,f:'geojson',resultRecordCount:geometry?100:12};
-    const res=await fetch(uri+'?'+new URLSearchParams(options),{signal:AbortSignal.timeout(11000)});
-    const response=await res.json();
-    if(!res.ok||!response.features||geometry&&(response.exceededTransferLimit||response.features.length>=100))throw Error('Parcel unavailable');
-    return response.features;
-  };
-  function parse(input){
-    const v=input.toUpperCase().trim().split(',')[0].replace(/\./g,'').replace(/(\d)(ST|TH|ND|RD)\b/g,'$1');
-    const id=v.replace(/[-\s]/g,'');
-    if(/^[0-9]{6}[A-Z0-9]{6}$/.test(id))return {folio:id};
-    if(!/^\d{1,6} [A-Z0-9 -]+$/.test(v))return null;
-    const [num,...tokens]=v.split(/\s+/);
-    const clauses=[`SITUS_STREET_NUMBER='${num}'`];
-    if(/^(N|S|E|W|SW|SE|NE|NW)$/.test(tokens[0]))clauses.push(`SITUS_STREET_DIRECTION='${tokens.shift()}'`);
-    if(tokens.length>1&&/^(ST|STREET|AV|AVE|AVENUE|BLVD|BOULEVARD|HWY|HIGHWAY|RD|ROAD|DR|DRIVE|CT|COURT|TER|TERRACE|PL|PLACE|LN|LANE|WAY)$/.test(tokens.at(-1)))tokens.pop();
-    if(!tokens.length)return null;
-    clauses.push(`SITUS_STREET_NAME LIKE '${tokens.join(' ')}%'`);
-    return {where:clauses.join(' AND ')};
-  }
   if(!window.L){
     $('aerial').textContent='The map service is unavailable. Use county records for property details.';
     $('search').hidden=$('bases').hidden=true;
@@ -34,9 +12,12 @@
   L.control.zoom({position:'bottomright'}).addTo(map);
   const air=L.tileLayer('https://tiles.arcgis.com/tiles/JMAJrTsHNLrSsWf5/arcgis/rest/services/2025_Aerials/MapServer/tile/{z}/{y}/{x}',{attribution:'Broward County · BCPA 2025',maxZoom:20});
   const roads=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxNativeZoom:19,maxZoom:20});
+  const names=window.FloridaSignalRoads?.attach(map,{kinds:z=>!map.hasLayer(air)||z<13?-1:z<15?1:2,avoid:'.fs-area-labels span,.leaflet-control-zoom',clear:[[0,0,190,62]]});
   function base(layer){
     for(const b of $('bases').children)b.setAttribute('aria-pressed',String(b.dataset.base===layer));
     if(layer==='air'){roads.remove();air.addTo(map)}else{air.remove();roads.addTo(map)}
+    // The street map prints its own names. The aerial gets them from this site.
+    names?.draw();
   }
   let loaded=0;
   air.on('tileload',()=>loaded++).on('loading',()=>loaded=0).on('load',()=>{

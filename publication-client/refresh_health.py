@@ -165,7 +165,7 @@ def examine(now, get=get, read=D.read):
         if files['data'].get('waiting'):
             notes.append(f"{files['data']['waiting']} recent day(s) held back because the counts look incomplete")
         for key, part in (files['data'].get('fixed') or {}).items():
-            notes.append(f"{ {'plans': 'Planning requests', 'impact': 'Impact mentions', 'land': 'Vacant land'}[key] } stop on {D.ap(date.fromisoformat(part['through']))}. Needs the backend count feed")
+            notes.append(f"{ {'plans': 'Planning requests', 'impact': 'Impact mentions', 'land': 'Vacant land'}[key] }: counts stop on {D.ap(date.fromisoformat(part['through']))}. Needs the backend count feed")
     sources = []
     try:
         feed = {s['id']: s for s in json.loads(get(HEALTH))['sources']}

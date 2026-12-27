@@ -100,6 +100,7 @@ def prepare(out, feed, shell, coverage):
                 js = d.new_tag("script", src=ASSET + "inside-maps.js")
                 js["data-anchors"] = json.dumps(anchors, separators=(",", ":"))
                 d.select_one('script[src^="/app.js"]').insert_before(js)
+                js.insert_before(d.new_tag("script", src=ASSET + "road-names.js"))
             if d.h1:
                 d.h1.string = title
             if page == "room":

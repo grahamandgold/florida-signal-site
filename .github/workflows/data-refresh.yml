@@ -42,7 +42,7 @@ jobs:
       - name: Start the publisher when newer records are waiting
         if: steps.check.outputs.due == 'true'
         run: |
-          recent="$(gh run list --workflow approved-publication.yml --limit 10 --json createdAt,event --jq '[.[] | select(.event != "schedule" and (now - (.createdAt | fromdateiso8601)) < 1500)] | length')"
+          recent="$(gh run list --workflow approved-publication.yml --limit 10 --json createdAt,event,status --jq '[.[] | select(.status != "completed" or (.event != "schedule" and (now - (.createdAt | fromdateiso8601)) < 240))] | length')"
           if [ "$recent" = 0 ]; then gh workflow run approved-publication.yml --ref main; fi
           for _ in $(seq 24); do
             sleep 25

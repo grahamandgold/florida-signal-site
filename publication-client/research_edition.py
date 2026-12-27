@@ -158,6 +158,7 @@ def build(out, pages, stories=None):
     # Which published story, if any, names a county lot. Only the signed feed can add one.
     doc.select_one("#ra-related")["data-stories"] = json.dumps(stories or {}, separators=(",", ":"))
     app.insert_after(doc.new_tag("script", src=ASSETS + "parcels.js", defer=""))
+    app.insert_after(doc.new_tag("script", src=ASSETS + "address.js", defer=""))
     pages[path] = (doc, "research")
     for d, key in pages.values():
         if key in ("field", "research"):
