@@ -8,7 +8,8 @@
   const views=JSON.parse($('nb-reporting').dataset.views||'{}');
   const viewKey=location.hash.match(/^#view-([a-z0-9-]+)$/)?.[1];
   let pendingView=viewKey && Object.hasOwn(views,viewKey) ? views[viewKey] : null;
-  let context=null,filter='',issues=[],records=[], center=null, request=0, checkedAt=0, expiry;
+  const roads={then:done=>(names=names||window.FloridaSignalRoads.load().catch(()=>null)).then(done)};
+  let names=null,context=null,filter='',issues=[],records=[], center=null, waiting=0, request=0, checkedAt=0, expiry;
   const text=(tag,s)=>{const node=document.createElement(tag);node.textContent=s;return node;};
   const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
   const msg=s=>{$('message').textContent=s;};
@@ -27,7 +28,7 @@
       parent.append(node);return node;
     };
     // Same fixed TIGER/Line image and projection as the neighborhood atlas.
-    // The crop is local. Do not request tiles or external geocoding here.
+    // The crop and the road names are local. Never request map tiles here: that would tell another service where the reader is.
     const merc=lat=>Math.asinh(Math.tan(lat*rad))/rad;
     const px=100*earth*rad*Math.cos(center.lat*rad)/radius;
     const x=(center.lon+80.5)*px,y=(merc(26.36)-merc(center.lat))*px;
@@ -42,6 +43,7 @@
     shape(svg,'circle',{r:50,fill:'none',stroke:'#569690','stroke-width':.5,'stroke-dasharray':'2 2'});
     shape(svg,'path',{d:'M-6 0H6M0 -6V6',stroke:'#ffce85','stroke-width':2});
     shape(svg,'text',{x:0,y:-104,'text-anchor':'middle','font-size':8,fill:'#e7f2ff'},'N');
+    const names=shape(svg,'g',{'aria-hidden':'true'});names.setAttribute('class','nb-roads');
     const points=[];
     rows.forEach(({r},i)=>{
       const x=100*earth*rad*(r.lon-center.lon)*Math.cos(center.lat*rad)/radius;
@@ -65,6 +67,28 @@
       g.addEventListener('click',focus);
       g.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();focus();}});
     });
+    const at=center;
+    // Local streets first, then their names, then the records on top.
+    window.FloridaSignalRoads.load('road-lines').then(lines=>{
+      if(center!==at||!names.isConnected)return;
+      const k=100*earth*rad/radius,flat=k*Math.cos(center.lat*rad),out=[];
+      for(const line of lines){
+        const pts=line.map(([lon,lat])=>[flat*(lon-center.lon),-k*(lat-center.lat)]);
+        if(pts.some(([x,y])=>Math.abs(x)<130&&Math.abs(y)<130))out.push('M'+pts.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L'));
+      }
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      for(const [key,val] of Object.entries({d:out.join(''),fill:'none',stroke:'#3d6079','stroke-width':radius>.5?.6:radius>.25?1:1.5,'aria-hidden':'true'}))path.setAttribute(key,val);
+      svg.prepend(path);
+    }).catch(()=>{});
+    roads.then(all=>{
+      if(!all||center!==at||!names.isConnected)return;
+      const reach=radius*1.13/(earth*rad),wide=reach/Math.cos(center.lat*rad);
+      const box=[center.lon-wide,center.lat-reach,center.lon+wide,center.lat+reach];
+      const place=(lon,lat)=>[115+100*earth*rad*(lon-center.lon)*Math.cos(center.lat*rad)/radius,115-100*earth*rad*(lat-center.lat)/radius];
+      const blocked=[[105,105,125,125],[108,0,122,14],...points.map(p=>[p.x+105,p.y+105,p.x+125,p.y+125])];
+      for(const r of window.FloridaSignalRoads.choose(all,{box,place,width:230,height:230,size:6.6,limit:radius>.5?16:22,repeat:190,blocked}))
+        shape(names,'text',{transform:'translate('+(r.x-115)+' '+(r.y-115)+') rotate('+r.angle+')',y:2.2,'text-anchor':'middle','font-size':6.6,'font-weight':620,fill:'#eaf6ff',stroke:'#0b2236','stroke-width':1.7,'stroke-linejoin':'round','paint-order':'stroke'},r.name);
+    });
   }
   const link=(label,url)=>{
     const a=text('a',label);a.href=url;a.rel='noreferrer';return a;
@@ -78,7 +102,7 @@
   const reportFor=r=>reports.find(a=>a.dataset.kind===kindOf(r)&&a.dataset.record===r.id);
   function updatePanel(){
     $('context').hidden=['map','area','example'].every(id=>$(id).hidden);
-    $('switch').textContent=$('map').hidden?'Show map':'Hide map';
+    $('switch').textContent=$('map').hidden?'Show map':'Show neighborhood';
     $('switch').setAttribute('aria-expanded',String(!$('map').hidden));
   }
   function example(){
@@ -164,8 +188,7 @@
     $('list').replaceChildren(...rows.map(record));
     $('empty').hidden=!!rows.length;
     $('empty').textContent='Try another distance or property. Coverage varies by source.'+(issues.length?' '+issues.join(' · '):'');
-    $('switch').hidden=!rows.length;
-    if(!rows.length){$('map').hidden=true;$('area').hidden=!$('area').childElementCount;}
+    $('switch').hidden=!$('area').childElementCount;
     map(rows,radius); updatePanel();
   }
   function reset(){
@@ -178,20 +201,21 @@
     for(const id of ['list','area','connections','filters'])$(id).replaceChildren();
     $('example').hidden=!checkedAt||!$('example').childElementCount;
     $('reset').disabled=true;
-    updatePanel();msg('Search mapped records or use GPS. Your location stays on this device.');
+    updatePanel();msg('Type any Broward address, or use GPS. Your GPS location stays on this device.');
   }
   function choose(r,gps=false){
     reset();center={lat:r.lat,lon:r.lon,name:gps?'Your location':label(r)};
     $('example').hidden=true;$('reset').disabled=false;
     if(!gps&&!r.story)$('address').value=center.name;
     msg(gps?'Approximate GPS accuracy ±'+Math.ceil(r.accuracy)+' m. Your location stays on this device.':
+      r.county?'Distances start at the center of the lot. Permits and planning requests cover Fort Lauderdale. FAA cases cover all of Broward.':
       'Distances start at the selected record. Nearby sites may be unrelated.');
     if(r.story){
       msg(r.address+'. Distances start at the center of the aerial. Nearby records may be unrelated. ');
       const back=text('a','Return to the story →');
       back.href=r.story;$('message').append(back);
     }
-    neighborhood();draw();
+    neighborhood();$('map').hidden=false;$('area').hidden=true;draw();
     if(!r.story)$('count').focus({preventScroll:true});
     if(!r.story&&innerWidth<850)$('results').scrollIntoView({block:'start'});
   }
@@ -236,10 +260,33 @@
       $('matches').append(button);
       if(seen.size===5)break;
     }
-    msg(seen.size?'Choose a starting point. Showing up to five matches.':'No match in the mapped records. Try a street name or use GPS.');
+    msg(seen.size?'Choose a starting point. Showing up to five matches.':'Type a house number and street, such as 1500 E Las Olas Blvd.');
+    clearTimeout(waiting);
+    // Only a whole address goes to the county, and only when no mapped record already has it.
+    if(!seen.size&&window.FloridaSignalAddress.parse(val)?.complete){msg('Checking Broward County’s property records…');waiting=setTimeout(()=>lookUp(val),700);}
   };
+  async function lookUp(val){
+    clearTimeout(waiting);
+    const id=request;
+    try{
+      const found=await window.FloridaSignalAddress.find(val);
+      if(id!==request||$('address').value!==val)return;
+      for(const place of found)$('matches').append(action(place.address+(place.zip?' · '+place.zip:''),async()=>{
+        const turn=request;msg('Finding the property…');
+        try{
+          const spot=await window.FloridaSignalAddress.locate(place.folio);
+          if(turn===request)choose({...spot,address:place.address,county:true});
+        }catch{if(turn===request)msg('The county didn’t return that property. Try again, or use GPS.');}
+      }));
+      msg(found.length?'Choose a starting point from the county’s property records.':'No Broward address matched. Check the house number, or try the street without its type.');
+      if(found.length===1)$('matches').firstChild.click();
+    }catch{if(id===request)msg('County address search isn’t answering. Try again in a minute, or use GPS.');}
+  }
   $('address').onkeydown=e=>{
-    if(e.key==='Enter'&&$('matches').childElementCount===1)$('matches').firstChild.click();
+    if(e.key==='Enter'){
+      if($('matches').childElementCount===1)$('matches').firstChild.click();
+      else if(!$('matches').childElementCount&&window.FloridaSignalAddress.parse($('address').value))lookUp($('address').value);
+    }
     if(e.key==='ArrowDown'){$('matches').firstChild?.focus();e.preventDefault();}
   };
   $('gps').onclick=()=>{
@@ -275,9 +322,6 @@
         const view=pendingView;
         pendingView=null;
         choose({lat:view.lat,lon:view.lon,address:view.name,story:view.url});
-        if(!$('switch').hidden){
-          $('map').hidden=false;$('area').hidden=true;updatePanel();
-        }
       }else if(viewKey&&!Object.hasOwn(views,viewKey)){
         msg('This story view is no longer available. Search for an address instead.');
       }

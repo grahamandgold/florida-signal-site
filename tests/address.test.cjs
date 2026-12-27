@@ -1,0 +1,22 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const A = require('../assets/site-20261129/address.js'), R = require('../assets/site-20261129/road-names.js');
+const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/site-20261129', name + '.json'), 'utf8'));
+test('reads addresses the way people type them', () => {
+  const where = s => A.parse(s)?.where;
+  assert.equal(where('1500 E. Las Olas Blvd., Fort Lauderdale'), "SITUS_STREET_NUMBER='1500' AND SITUS_STREET_DIRECTION='E' AND SITUS_STREET_NAME LIKE 'LAS OLAS%'");
+  assert.equal(where('1500 east las olas boulevard'), where('1500 E Las Olas Blvd'));
+  assert.equal(where('1769 SW 29th Avenue #4'), "SITUS_STREET_NUMBER='1769' AND SITUS_STREET_DIRECTION='SW' AND SITUS_STREET_NAME='29' AND SITUS_STREET_TYPE LIKE 'AV%'");
+  assert.equal(where('1769 southwest 29 ave'), where('1769 SW 29th Avenue #4'));
+  assert.deepEqual(A.parse('5042-17-10-0130'), { folio: '504217100130' });
+  for (const bad of ['Las Olas', '222', "1 X'; DROP", '']) assert.equal(A.parse(bad), null, bad);
+  assert.equal(A.parse('12 NE').complete, false);
+});
+test('road files unpack to real places in Broward', () => {
+  const roads = R.unpack(read('road-names')), lines = R.unpackLines(read('road-lines'));
+  assert.ok(roads.length > 5000 && lines.length > 20000);
+  for (const [lon, lat] of [...roads.flatMap(r => r.points), ...lines.flat()]) assert.ok(lon > -80.9 && lon < -80 && lat > 25.94 && lat < 26.36);
+  assert.ok(roads[0].kind === 0 && !roads.some(r => /^State (Hwy|Rd)|SR 9$/.test(r.name)));
+  const box = [-80.136, 26.112, -80.12, 26.127], place = (x, y) => [(x - box[0]) / .016 * 400, (box[3] - y) / .015 * 400];
+  const got = R.choose(roads, { box, place, width: 400, height: 400, size: 11 }).map(r => r.name);
+  assert.ok(got.includes('E Las Olas Blvd') && got.includes('E Broward Blvd'), got.join());
+});

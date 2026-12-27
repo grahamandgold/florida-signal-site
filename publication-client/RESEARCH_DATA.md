@@ -14,6 +14,8 @@ Last reviewed Dec. 26, 2026.
 | Filings by day | Public permit records | Live. Unfinished days read "not yet" | Same |
 | Property values, common filings, contractors | `dashboard_cache` | Live. The backend rebuilds it daily | Backend job |
 | What's nearby | Permits, FAA cases, hand-picked planning requests | Live, except planning | FAA hides itself if its source is stale |
+| Address search in Nearby and Property lookup | Broward County parcel service (`address.js`) | Live, one request per whole address | County service |
+| Road names and Nearby's street lines | Census TIGER/Line, stored on this site (`road_names.py`) | By hand when the Census publishes a new year | GPS spots never leave the browser, so Nearby can't use outside map tiles |
 | Public meetings | City calendar service, checked against `city_calendar.json` | Every publishing run | The hand-checked list needs a look every 45 days |
 | Planning layers, plans on vacant land | Private planning records | Held at the dates in `held_findings.json` | Needs the count feed in FINDINGS_INTERFACE.md |
 | Impact mentions | Private permit descriptions | Held | Same |

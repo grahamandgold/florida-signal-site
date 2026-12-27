@@ -223,6 +223,8 @@
       const area = L.latLngBounds([[25.981, -80.48], [26.315, -80.06]]); let failed = false;
       const pick = () => { const near = !failed && map.getZoom() < 14 && area.contains(map.getCenter()); for (const [layer, on] of [[land, near], [street, !near]]) if (on !== map.hasLayer(layer)) on ? layer.addTo(map) : layer.remove(); };
       land.on('error', () => { failed = true; pick(); }); map.on('moveend zoomend', pick); pick();
+      // The street layer has its own names. The county drawing gets the main roads.
+      if (window.FloridaSignalRoads) window.FloridaSignalRoads.attach(map, { file: 'road-names-main', kinds: z => map.hasLayer(land) && z >= 12 ? 1 : -1, size: 11, limit: 12, avoid: '.map-names span,.leaflet-control' });
     }
     function names(map, busiest) {
       const box = make('div', '', { class: 'map-names', 'aria-hidden': 'true' }); map.getContainer().append(box);

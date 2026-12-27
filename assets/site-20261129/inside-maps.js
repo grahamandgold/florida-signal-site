@@ -42,6 +42,8 @@
       labels.className='in-towns';
       labels.setAttribute('aria-hidden','true');
       box.append(labels);
+      // The street layer has its own names. The county drawing gets the main roads.
+      window.FloridaSignalRoads?.attach(map,{file:'road-names-main',kinds:z=>map.hasLayer(overview)&&z>=12?1:-1,size:11,limit:12,avoid:'.in-towns span,.fs-area-labels span,.leaflet-control,.map-key,.map-reset-control'});
       const intersects=([l,t,r,b],[x,y,w,h])=>l<w && r>x && t<h && b>y;
       let pending=false;
       const draw=()=>{
