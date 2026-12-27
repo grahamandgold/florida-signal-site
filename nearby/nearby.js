@@ -274,12 +274,12 @@
       for(const place of found)$('matches').append(action(place.address+(place.zip?' · '+place.zip:''),async()=>{
         const turn=request;msg('Finding the property…');
         try{
-          const spot=await window.FloridaSignalAddress.locate(place.folio);
+          const spot=await window.FloridaSignalAddress.locate(place.folio,place);
           if(turn===request)choose({...spot,address:place.address,county:true});
         }catch{if(turn===request)msg('The county didn’t return that property. Try again, or use GPS.');}
       }));
-      msg(found.length?'Choose a starting point from the county’s property records.':'No Broward address matched. Check the house number, or try the street without its type.');
-      if(found.length===1)$('matches').firstChild.click();
+      msg(found[0]?.nearest?'The county lists no lot at that number. This is the closest on the same block.':found.length?'Choose a starting point.':'No Broward address matched. Check the house number, or try the street without its type.');
+      if(found.length===1&&!found[0].nearest)$('matches').firstChild.click();
     }catch{if(id===request)msg('County address search isn’t answering. Try again in a minute, or use GPS.');}
   }
   $('address').onkeydown=e=>{

@@ -2,7 +2,8 @@
 
 Source: TIGERweb Transportation (layers 2, 6 and 8), public domain, the same roads as broward.svg.
 Usage: python3 road_names.py <folder with l2.json l6.json l8.json> <assets folder>. Each input is [[name, class, paths], ...].
-Every road gets a label point about every 1,200 feet, with the road's direction, so any map can print names
+An optional streets.json, [["N OCEAN BL", lon, lat], ...] from permit addresses, settles stretches the Census gives two names.
+Every road gets a label point about every 1,200 feet, main roads every 500, with the road's direction, so any map can print names
 without asking an outside service for a map of the reader's address.
 """
 import json
@@ -13,7 +14,8 @@ from pathlib import Path
 
 import research_data as D
 
-X0, Y0, STEP = -80.5, 25.95, 360
+X0, Y0 = -80.5, 25.95
+STEP = {0: 360, 1: 150, 2: 360}  # Meters between labels. Main roads are closer, so a close-up always has one.
 KX, KY = 111320 * math.cos(math.radians(26.14)), 110770  # Meters in a degree here.
 KIND = {'S1100': 0, 'S1200': 1, 'S1400': 2}
 
@@ -25,14 +27,14 @@ def label(name):
     return "Florida's Turnpike" if 'Tpke' in name else name
 
 
-def points(path):
+def points(path, step):
     """Label points along one line: (lon, lat, angle on screen)."""
     m = [((x - X0) * KX, (y - Y0) * KY) for x, y in path]
     legs = [math.dist(a, b) for a, b in zip(m, m[1:])]
     total = sum(legs)
     if total < 70:
         return
-    n = max(1, round(total / STEP))
+    n = max(1, round(total / step))
     for k in range(n):
         want = total * (k + .5) / n
         for (a, b), leg in zip(zip(m, m[1:]), legs):
@@ -64,9 +66,23 @@ def pack(pts, unit=1e5):
     return flat
 
 
+def usual(folder):
+    """How often each street name appears in local addresses, by 650-foot square."""
+    file, seen = Path(folder) / 'streets.json', {}
+    for name, lon, lat in json.loads(file.read_text()) if file.is_file() else []:
+        key = name, round((lon - X0) * KX / 200), round((lat - Y0) * KY / 200)
+        seen[key] = seen.get(key, 0) + 1
+
+    def count(name, x, y):
+        words = name.upper().split()
+        start = ' '.join([*words[:-1], words[-1][:2]])
+        return sum(seen.get((start, round(x / 200) + i, round(y / 200) + j), 0) for i in (-1, 0, 1) for j in (-1, 0, 1))
+    return count
+
+
 def main(folder, out):
     line = D.county(Path(__file__).resolve().parents[1])
-    roads, taken = {}, {}
+    roads, taken, shared, address = {}, {}, {}, usual(folder)
     rows = [r for n in (2, 6, 8) for r in json.loads((Path(folder) / f'l{n}.json').read_text()) if r[1] in KIND and not (r[1] == 'S1100' and r[0].startswith('State Hwy'))]  # I-95 is also State Road 9.
     route = lambda name: bool(re.match(r'(SR|US|A1A|I-)', name))
     # A street's own name wins over its route number on the same pavement.
@@ -80,8 +96,10 @@ def main(folder, out):
                 for (ax, ay), (bx, by) in zip(meters, meters[1:]):
                     steps = max(1, int(math.dist((ax, ay), (bx, by)) // 25))
                     for k in range(steps + 1):
-                        taken.setdefault((round((ax + (bx - ax) * k / steps) / 40), round((ay + (by - ay) * k / steps) / 40)), name)
-            for x, y, angle in points(path):
+                        cell = round((ax + (bx - ax) * k / steps) / 40), round((ay + (by - ay) * k / steps) / 40)
+                        taken.setdefault(cell, name)
+                        shared.setdefault(cell, set()).add(name)
+            for x, y, angle in points(path, STEP[kind]):
                 lon, lat = x / KX + X0, y / KY + Y0
                 if not D.inside(lon, lat, line):
                     continue
@@ -89,10 +107,35 @@ def main(folder, out):
                 if route(name) and kind and any(taken.get(c, name) != name for c in cells):
                     continue
                 near = roads.setdefault((name, kind), [])
-                if any(abs(px - x) < 150 and abs(py - y) < 150 for px, py, _ in near[-40:]):
+                gap = 60 if kind == 1 else 150
+                if any(abs(px - x) < gap and abs(py - y) < gap for px, py, _ in near[-40:]):
                     continue
                 near.append((x, y, angle))
                 taken.setdefault(cells[4], name)
+    main = [(k, v) for k, v in list(roads.items()) if k[1] == 1 and not route(k[0])]
+    # The Census gives some stretches a street type nobody there uses: N Ocean Dr, where every address says N Ocean Blvd.
+    for (name, kind), pts in main:
+        for full in ('Blvd', 'Dr', 'Ave', 'St', 'Rd', 'Ln'):
+            other = f"{name.rsplit(' ', 1)[0]} {full}"
+            moved = [p for p in roads[name, kind] if other != name and address(other, *p[:2]) >= 3 and not address(name, *p[:2])]
+            if moved:
+                roads[name, kind] = [p for p in roads[name, kind] if p not in moved]
+                roads.setdefault((other, kind), []).extend(moved)
+                for x, y, _ in moved:
+                    shared.setdefault((round(x / 40), round(y / 40)), set()).add(other)
+    # And some roads several street names. Keep the one local addresses use.
+    for (name, kind), pts in list(roads.items()):
+        if kind == 1 and not route(name):
+            def beaten(x, y):
+                near = {n for i in range(-2, 3) for j in range(-2, 3) for n in shared.get((round(x / 40) + i, round(y / 40) + j), ())} - {name}
+                mine = address(name, x, y)
+                return any(address(n, x, y) > mine and (n.split()[0] == name.split()[0] or not mine and address(n, x, y) > 2) for n in near)
+            kept = []
+            for q in pts:
+                if not beaten(q[0], q[1]) and not any(abs(k[0] - q[0]) < 60 and abs(k[1] - q[1]) < 60 for k in kept):
+                    kept.append(q)
+            roads[name, kind] = kept
+    roads = {k: v for k, v in roads.items() if v}
     head = {'version': 1, 'source': 'U.S. Census Bureau, TIGER/Line', 'west': X0, 'south': Y0}
     data = [[name, kind, pack(pts)] for (name, kind), pts in sorted(roads.items())]
     out = Path(out)

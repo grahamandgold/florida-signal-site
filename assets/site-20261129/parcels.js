@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById('ra-'+id);
-  const {parse,query,label:addr}=window.FloridaSignalAddress;
+  const {parse,query,find,lotAt,label:addr}=window.FloridaSignalAddress;
   const message=(el,text)=>{el.textContent=text};
   if(!window.L){
     $('aerial').textContent='The map service is unavailable. Use county records for property details.';
@@ -86,7 +86,7 @@
     }
   }
   $('radius').onchange=nearby;
-  async function select(id,isExample=false){
+  async function select(id,isExample=false,known=''){
     if(!/^[A-Z0-9]{12}$/.test(id))return;
     const token=++revision;
     const box=$('hits');
@@ -105,13 +105,13 @@
       outline.addTo(polygons);
       point=bounds.getCenter();
       const p=match[0].properties;
-      $('place').textContent=addr(p)||'Selected parcel';
+      $('place').textContent=addr(p)||known||'Selected parcel';
       $('status').textContent='Broward County · matched folio';
-      $('folio').textContent='Folio '+id+(p.SITUS_ZIP_CODE?' · ZIP '+p.SITUS_ZIP_CODE:'');
+      $('folio').textContent='Folio '+id+(p.SITUS_ZIP_CODE?' · ZIP '+String(p.SITUS_ZIP_CODE).slice(0,5):'');
       $('street').hidden=false;
       $('street').href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${point.lat},${point.lng}`;
       $('appraiser').href='https://bcpa.net/RecInfo.asp?URL_Folio='+id;
-      const street=addr(p),city=point.lat>26.07&&point.lat<26.22&&boundaries&&boundaries.getBounds().contains(point);
+      const street=addr(p)||known,city=point.lat>26.07&&point.lat<26.22&&boundaries&&boundaries.getBounds().contains(point);
       $('permits').hidden=!street||!city;
       $('permits').href='/search/?q='+encodeURIComponent(street);
       $('brief').href='/site-brief/'+(street?'?address='+encodeURIComponent(street):'')+'#request';
@@ -155,10 +155,19 @@
       const rows=await query(input.where,false);
       if(token!==revision)return;
       const choices=new Map();
-      for(const {properties:p} of rows)if(/^[A-Z0-9]{12}$/.test(p.FOLIO))choices.set(p.FOLIO,p);
-      if(!choices.size){message(box,'No address matched. Try a shorter street name or enter the county folio.');return}
+      for(const {properties:p} of rows)if(/^[A-Z0-9]{12}$/.test(p.FOLIO)&&(!input.type||!p.SITUS_STREET_TYPE||p.SITUS_STREET_TYPE.startsWith(input.type)))choices.set(p.FOLIO,p);
+      if(!choices.size){
+        const others=await find($('search').querySelector('input').value);
+        if(token!==revision)return;
+        if(!others.length){message(box,'No address matched. Try a shorter street name or enter the county folio.');return}
+        box.textContent=others[0].nearest?'The county lists no lot at that number. Closest on the same block':'Choose a property';
+        for(const o of others)box.append(btn(o.address+(o.zip?' · '+o.zip:''),async()=>{
+          try{select(o.folio||await lotAt(o),false,o.address)}catch{message(box,'The county has no lot outline for that building.')}
+        }));
+        return;
+      }
       box.textContent=choices.size===12?'First matches · choose a property':'Choose a property';
-      for(const [folio,p] of choices)box.append(btn(`${addr(p)} · ${p.SITUS_ZIP_CODE||''} · ${folio}`,()=>select(folio)));
+      for(const [folio,p] of choices)box.append(btn(`${addr(p)} · ${String(p.SITUS_ZIP_CODE||'').slice(0,5)} · ${folio}`,()=>select(folio)));
     }catch{if(token===revision)message(box,'County address search is unavailable. Try a verified folio.')}
   };
 
