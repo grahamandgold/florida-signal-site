@@ -94,7 +94,7 @@ def lead(view, spec, data, land, near, calendar, found):
         days, start, end = span
         rows = sorted(((findings.WORK[k][0], D.tally(data, k, start, end)['applications'], k) for k in data['layers']), key=lambda r: -r[1])
         name, n, k = rows[0]
-        return {'days': days, 'head': f'{name} leads, with {n:,} applications', 'dates': 'Fort Lauderdale, ' + D.dates(start, end), 'counts': D.tally(data, k, start, end)['areas'],
+        return {'ask': {'layer': k, 'from': start.isoformat(), 'to': end.isoformat(), 'applications': n, 'addresses': D.tally(data, k, start, end)['addresses']}, 'days': days, 'head': f'{name} leads, with {n:,} applications', 'dates': 'Fort Lauderdale, ' + D.dates(start, end), 'counts': D.tally(data, k, start, end)['areas'],
                 'body': bars([(a, b, f'layer={c}&days={days}') for a, b, c in rows[:5]], view), 'sub': 'Applications by type of work', 'map': f'Map: {name.lower()} by neighborhood.'}
     layers = HOME if kind == 'home' else ('build', 'demo') if kind == 'paired' else (kind,)
     span = period(data, layers)
@@ -116,7 +116,14 @@ def lead(view, spec, data, land, near, calendar, found):
     else:
         head = f'{findings.names(who)} {"has" if len(who) == 1 else "are tied for"} the most {NOUN.get(kind) or findings.WORK[kind][1]}: {count(top)}{" each" if len(who) > 1 else ""}'
     f = found.get(f'applications.{kind}.{days}')
-    return {'days': days, 'head': head, 'dates': 'Fort Lauderdale, ' + D.dates(start, end), 'counts': got, 'sub': 'Addresses by neighborhood',
+    ask = {'layer': kind, 'from': start.isoformat(), 'to': end.isoformat()}
+    if kind == 'home':
+        ask['applications'] = sum(D.tally(data, k, start, end)['applications'] for k in HOME)
+    elif kind == 'paired':
+        ask['addresses'] = found['both.90']['addresses']
+    elif f:
+        ask |= {'applications': f['applications'], 'addresses': f['addresses']}
+    return {'ask': ask, 'days': days, 'head': head, 'dates': 'Fort Lauderdale, ' + D.dates(start, end), 'counts': got, 'sub': 'Addresses by neighborhood',
             'body': bars([(n, c, f'layer={kind}&days={days}&area=' + snapshots.quote(n)) for n, c in rows[:5]], view), 'note': f'Citywide, {f["applications"]:,} applications. {f["change"]}' if f and f['comparable'] else ''}
 
 
@@ -154,11 +161,16 @@ def section(root, data, near, calendar):
         else:
             body = f'<h4>{E(spec["label"])}</h4>'
         tools = ''.join(f'<li><a href="{E(link(h))}"><b>{E(t)}</b><span>{E(n)}</span></a></li>' for t, h, n in spec['also'])
+        see = ''
+        if got and got.get('ask'):
+            n = got['ask'].get('applications') or got['ask'].get('addresses')
+            word = 'application' if got['ask'].get('applications') else 'address'
+            see = f'<p class="fy-see"><a href="{E(same)}" data-records="{E(json.dumps(got["ask"]))}">See the {n:,} {word}{"" if n == 1 else "s" if word == "application" else "es"} behind this</a></p>'
         cap = f'<figcaption>{E(got["map"])}</figcaption>' if got and got.get('map') else ''
         panels.append(f'''<section role="tabpanel" id="fy-{key}" aria-labelledby="fy-tab-{key}" class="fy-panel"{"" if on else " hidden"}>
 <div class="fy-top"><figure><a href="{E(target)}" tabindex="-1" aria-hidden="true"><img alt="" src="/{snapshots.OUT}{picture}" width="{size[0]}" height="{size[1]}" loading="lazy" decoding="async"/></a>{cap}</figure>
 <div class="fy-find">{body}</div></div>
-<p class="fy-why">{E(spec["why"])}</p>
+{see}<p class="fy-why"><b>{E(spec["promise"])}</b> {E(spec["why"])}</p>
 <ul class="fy-tools">{tools}</ul>
 <p class="fy-open"><a class="btn" href="{E(href)}">{E(text)}</a></p></section>''')
     return f'''<div class="foryou" id="for-you" data-foryou=""><div class="fy-head"><h3 id="fy-title">Explore intelligence for you</h3><p>Free to use, with no account.</p></div>

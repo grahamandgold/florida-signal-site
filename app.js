@@ -50,7 +50,7 @@
     ["meetings", "Meetings + agendas"], ["property", "Property + ownership"],
     ["liens", "Liens + courthouse"], ["storm", "Storm readiness"]
   ];
-  const recordSelect = "permit_number,address,permit_type,permit_category,description,valuation,valuation_usd_clean,applied_date,issued_date,last_seen_at,lat,lon,region,contractor_name,applicant_name,owner_name,status,work_type,is_commercial";
+  const recordSelect = "permit_number,address,permit_type,permit_category,description,valuation,valuation_usd_clean,applied_date,issued_date,last_seen_at,lat,lon,region,contractor_name,status,work_type,is_commercial";
   const numberFormat = new Intl.NumberFormat("en-US");
   const compactFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
   const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -131,7 +131,7 @@
     return /(roof|reroof|re-roof|seawall|sea wall|impact|window|door|generator|drain|flood|elevation|shutter|waterproof|dock|marine)/i.test([record.permit_type, record.permit_category, record.description].join(" "));
   }
   function isAssociationRecord(record) {
-    return /(homeowners association|homeowner association|condominium association|property owners association|\bhoa\b|\bcondo ass|\bassn\b)/i.test([record.owner_name, record.applicant_name, record.description].join(" "));
+    return /(homeowners association|homeowner association|condominium association|property owners association|\bhoa\b|\bcondo ass|\bassn\b)/i.test(String(record.description || ""));
   }
   function recordUrl(record) { return PUBLIC_ROUTES.neighborhoods + "?permit=" + encodeURIComponent(record.permit_number || ""); }
 
@@ -1999,7 +1999,6 @@
         '<h3>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</h3>' +
         placeSignature(record) +
         taxonomyLine(tags) +
-        (isAssociationRecord(record) && record.owner_name ? '<p class="lead-card__association">Association: ' + escapeHtml(titleCase(record.owner_name)) + '</p>' : '') +
         '<dl><div><dt>Scope</dt><dd>' + escapeHtml(record.work_type ? titleCase(record.work_type.replace(/_/g, " ")) : record.permit_type || "Permit") + '</dd></div><div><dt>Value</dt><dd>' + (value > 0 ? dollars(value) : "Not listed") + '</dd></div><div><dt>Contractor</dt><dd>' + escapeHtml(operator) + '</dd></div><div><dt>Status</dt><dd>' + escapeHtml(record.status || "Filed") + '</dd></div></dl>' +
         '<span class="lead-card__id">' + escapeHtml(record.permit_number || "Permit ID pending") + '</span><span class="lead-card__map-cta">Open on map</span></button>' + recordShareMarkup(record) + '</div>';
     }).join("");

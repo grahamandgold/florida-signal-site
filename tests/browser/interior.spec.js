@@ -60,7 +60,9 @@ test('professional views reuse all neighborhoods, match the daily file and share
   const file = R.check(await page.evaluate(() => fetch('/assets/site-20261129/research-data.json').then(r => r.json())));
   const span = R.window(file, 90), of = layer => R.tally(file, layer, span.start, span.end);
   const index = name => file.areas.findIndex(a => a.startsWith(name + ' A') || a === name);
-  await expect(page.locator('#ra-hood option')).toHaveCount(86);
+  await page.locator('#ra-hood').click();
+  await expect(page.locator('#ra-hoods [role=option]')).toHaveCount(86);
+  await page.keyboard.press('Escape');
   await expect(page.locator('.ra-polys path')).toHaveCount(86);
   await expect(page.locator('#ra-layer optgroup')).toHaveCount(4);
   await expect(page.locator('#ra-layer option')).toHaveCount(18);
@@ -71,7 +73,9 @@ test('professional views reuse all neighborhoods, match the daily file and share
   await expect(page.locator('#ra-change')).toContainText('Citywide applications: ' + of('build').applications);
 
   await page.getByRole('button',{name:'Developers',exact:true}).click();
-  await page.locator('#ra-hood').selectOption({label:'Coral Ridge'});
+  await page.locator('#ra-hood').fill('coral ridge');
+  await page.locator('#ra-hoods [role=option]').filter({ hasText: /^Coral Ridge\d+$/ }).click();
+  await expect(page.locator('#ra-question')).toHaveText('New construction in Coral Ridge');
   const ridge = index('Coral Ridge');
   const pair = R.both(file, 'build', 'demo', span.start, span.end).areas[ridge];
   await expect(page.locator('#ra-compare b').nth(0)).toHaveText(String(of('build').areas[ridge]));

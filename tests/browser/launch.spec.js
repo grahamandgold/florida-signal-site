@@ -162,7 +162,9 @@ test('the weekly permit map draws once, fits its frame and says so when records 
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(readerHome);
-    const week = page.locator('[data-week-map]');
+    const week = page.locator('[data-week-map]'), fold = page.getByRole('button', { name: 'Show this week’s map' });
+    // A phone folds the map, and loads it only when the reader opens it.
+    if (process.env.SITE_BASE_URL && width < 640) { await expect(week).toBeHidden(); await expect(week).not.toHaveAttribute('data-state', 'ready'); await fold.click(); }
     await week.scrollIntoViewIfNeeded();
     await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
     await expect(week.locator('.leaflet-container')).toHaveCount(1);
@@ -221,9 +223,10 @@ test('homepage research features use dated records, link to the matching view an
   const heavy = [];
   page.on('request', r => { if (/arcgis\.com|leaflet\.heat/.test(r.url())) heavy.push(r.url()); });
   await page.goto('/');
-  await expect(page.locator('#explore h2')).toHaveText('Florida Signal Intelligence');
+  await expect(page.locator('#explore h2')).toHaveText('See what’s coming. Know what it means for you.');
+  await expect(page.locator('#explore .intro-name')).toHaveText('Florida Signal Intelligence');
   const order = await page.locator('main>section').evaluateAll(all => all.map(s => s.id));
-  expect(order.filter(Boolean)).toEqual(['latest-intelligence', 'explore', 'more', 'spotlight', 'newsletters', 'market', 'site-brief']);
+  expect(order.filter(Boolean)).toEqual(['latest-intelligence', 'explore', 'more', 'spotlight', 'newsletters', 'next-market', 'market', 'site-brief']);
   for (const [promo, href] of [['neighborhoods', '/research/#neighborhoods'], ['map', '/research/?heat=on#data-room-live-map'], ['property', '/research/#parcel'], ['nearby', '/nearby/#view-north-ocean']]) {
     const card = page.locator(`.tool-cards [data-promo=${promo}]`);
     await expect(card).toHaveAttribute('href', href);

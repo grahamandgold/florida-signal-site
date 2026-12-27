@@ -94,5 +94,24 @@ class Refresh(unittest.TestCase):
         self.assertEqual(D.upcoming(datetime(2026, 11, 2, 4, 30, tzinfo=timezone.utc)), '2026-11-02T05:00')
 
 
+class ImpactFinding(unittest.TestCase):
+    """The impact finding follows the same two rules as the rest of Research: one application once, one building once."""
+
+    def test_the_published_figures(self):
+        impact = json.loads((Path(D.__file__).with_name('held_findings.json')).read_text())['impact']
+        self.assertEqual((impact['applications'], impact['described'], impact['mention'], impact['addresses']), (333, 287, 208, 155))
+        self.assertGreaterEqual(impact['mention'], impact['addresses'])
+
+    def test_a_correction_ships_with_the_page_and_a_newer_count_stays(self):
+        old = {'fixed': {'impact': {'from': '2026-09-14', 'through': '2026-12-12', 'applications': 370, 'described': 308, 'mention': 224, 'addresses': 190}}}
+        self.assertEqual(D.settle(old)['fixed']['impact']['addresses'], 155)
+        newer = {'fixed': {'impact': {'through': '2027-01-31', 'addresses': 170, 'areas': {}}}}
+        self.assertEqual(D.settle(newer)['fixed']['impact']['addresses'], 170)
+
+    def test_units_and_two_numbers_do_not_add_to_the_count(self):
+        self.assertEqual(D.street('2000 S OCEAN DR #1404'), D.street('2000 S Ocean Dr UNIT 902, 33316'))
+        self.assertEqual(D.identity('BLD-GEN-26100182'), D.identity('BLD-WIN-26100182'))
+
+
 if __name__ == '__main__':
     unittest.main()

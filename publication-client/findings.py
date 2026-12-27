@@ -140,7 +140,7 @@ def held(data, rows):
         share = D.math.floor(100 * impact['mention'] / impact['described'] + .5)
         out.append({'id': 'impact.mentions', 'label': 'Impact protection in window and door filings', 'basis': 'applications whose description says “impact”', 'from': impact['from'], 'through': impact['through'], 'period': span(impact),
                     **{k: impact[k] for k in ('applications', 'described', 'mention', 'addresses')}, 'area': D.short(top),
-                    'headline': f'Among applications with a description, {share}% mention “impact.”', 'detail': f'They cover {impact["addresses"]:,} addresses.',
+                    'headline': f'{impact["mention"]:,} of {impact["described"]:,} described window and door applications mention impact protection.', 'detail': f'That’s {share}%. The wording alone can’t show what was installed.',
                     'limits': 'The wording alone can’t show what was installed.', 'usable': not old(impact), 'hold': late(impact), 'link': '/research/?layer=impact#neighborhoods'})
     return out
 

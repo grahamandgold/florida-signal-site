@@ -27,7 +27,7 @@ def navigation(doc):
 def fill(doc, out):
     """Every number, name and date on Research, from the shared findings. A finding with no records drops off the page."""
     views = audiences.load()
-    doc.select_one("#ra-profiles").string = json.dumps({k: {f: v[f] for f in ("label", "layer", "why", "also") if f in v} for k, v in views.items()}, ensure_ascii=False, separators=(",", ":"))
+    doc.select_one("#ra-profiles").string = json.dumps({k: {f: v[f] for f in ("label", "layer", "promise", "why", "also") if f in v} for k, v in views.items()}, ensure_ascii=False, separators=(",", ":"))
     for key, view in views.items():
         doc.select_one("#ra-view").append(Soup(f'<option value="{key}">{E(view["label"])}</option>', "html.parser"))
     data = json.loads((out / D.FILE).read_text())
@@ -55,7 +55,8 @@ def fill(doc, out):
             continue
         plans = f["id"] == "planning.vacant"
         card.select_one(".ra-tag").string = f"{f['area'] if plans else 'Citywide'}, {f['period']}"
-        card.select_one("[data-finding-text]").string = f"{f['headline']} {f['detail']}"
+        card.select_one("[data-finding-head]").string = f["headline"].rstrip(".")
+        card.select_one("[data-finding-text]").string = f["detail"]
         card.button["data-place"] = f["area"]
         blocks = card.select_one(".ra-blocks")
         if blocks and f["vacant"] > 77:
@@ -64,7 +65,10 @@ def fill(doc, out):
             blocks.append(Soup("".join(f'<i style="background:{"#ffcf78" if i < f["on_vacant"] else "#29516a"}"></i>' for i in range(f["vacant"])), "html.parser"))
         stack = card.select_one(".ra-stack")
         if stack:
-            stack.append(Soup(f"<span>{f['applications']:,} window and door applications</span><span>{f['described']:,} with a description</span><span>{f['mention']:,} mention impact</span>", "html.parser"))
+            see = card.select_one("[data-records]")
+            see["data-records"] = json.dumps({"layer": "impact", "from": f["from"], "to": f["through"], "applications": f["mention"], "addresses": f["addresses"], **({"sample": True} if (Path(out) / ASSETS.strip("/") / "impact-newest.json").exists() else {})})
+            see.string = f"See the {f['mention']:,} applications"
+            stack.append(Soup(f'<span style="--w:100%">{f["described"]:,} window and door applications with a description</span><span style="--w:{100 * f["mention"] / f["described"]:.0f}%">{f["mention"]:,} mention impact</span>', "html.parser"))
     timelines(doc, single.get("timelines") or [])
 
 
@@ -157,9 +161,11 @@ def build(out, pages, stories=None):
     if not (out / link["href"].strip("/") / "index.html").is_file():
         link.decompose()
     doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "atlas.css"))
+    doc.head.append(doc.new_tag("link", rel="stylesheet", href=ASSETS + "records.css"))
     app = doc.select_one('script[src^="/app.js"]')
     app["src"] = "/app.js"
     app.insert_before(doc.new_tag("script", src=ASSETS + "research-data.js", defer=""))
+    app.insert_before(doc.new_tag("script", src=ASSETS + "records.js", defer=""))
     app.insert_before(doc.new_tag("script", src=ASSETS + "atlas.js", defer=""))
     # Which published story, if any, names a county lot. Only the signed feed can add one.
     doc.select_one("#ra-related")["data-stories"] = json.dumps(stories or {}, separators=(",", ":"))

@@ -1,0 +1,39 @@
+/* The applications behind a count */
+[data-records]{cursor:pointer}
+dialog.rec{box-sizing:border-box;width:min(760px,100vw);max-width:none;height:100dvh;max-height:none;margin:0 0 0 auto;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;color:#0b2534;font:400 16px/1.5 var(--sans);overflow:hidden}
+dialog.rec[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+dialog.rec::backdrop{background:rgba(4,20,34,.62)}
+.rec-head{display:flex;justify-content:space-between;gap:16px;padding:22px 20px 20px 32px;background:#071c2d;color:#fff}
+.rec-head h2{margin:0;color:#fff;font:700 clamp(23px,3vw,30px)/1.12 var(--head);letter-spacing:-.015em}
+.rec-head p{margin:6px 0 0;color:#c4d6e4;font-size:16px}
+.rec-shut{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;cursor:pointer}.rec-shut svg{width:24px;height:24px}
+.rec-body{overflow-y:auto;overscroll-behavior:contain;padding:24px 32px 48px}
+.rec-body p{margin:0 0 14px}
+.rec .rec-count{margin:0 0 4px;color:#0b2534;font:700 22px/1.25 var(--sans);letter-spacing:-.01em}
+.rec .rec-why{max-width:60ch;color:#4a6072;font-size:15px}
+.rec .rec-note{max-width:60ch;margin-top:12px;font-size:17px}
+.rec-body h3{margin:22px 0 2px;font:700 17px/1.3 var(--sans)}
+.rec-list{margin:0;padding:0;list-style:none}
+.rec-list li{display:grid;grid-template-columns:minmax(0,1fr) 178px;gap:4px 24px;padding:14px 0;border-top:1px solid #d5e0e8}
+.rec-list li:first-child{border-top:0}
+.rec-main b{font-weight:650;font-size:17px;line-height:1.3}
+.rec-main p{margin:3px 0 0;color:#33485a;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.rec-side{display:grid;align-content:start;gap:2px;color:#33485a;font-size:15px;line-height:1.4}
+.rec-side a{font-size:14px;overflow-wrap:anywhere}
+.rec-body a{color:#0759ed;text-underline-offset:3px}
+.rec .rec-more{margin-top:18px}
+.rec-acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.rec-acts button,.rec-go{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 16px;border:1px solid #8fa7b8;border-radius:4px;background:#fff;color:#0b2534;font:600 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.rec-body a.rec-go{color:#0b2534}
+.rec-acts button:hover,.rec-go:hover{border-color:#0b2534}
+.rec :focus-visible{outline:3px solid #0a8f7e;outline-offset:2px}.rec-head :focus-visible{outline-color:#6be4d2}
+@media(max-width:639px){
+  .rec-head{padding:16px 10px 16px 20px}.rec-body{padding:20px 20px 40px}
+  .rec-list li{grid-template-columns:minmax(0,1fr)}
+  .rec-side{display:flex;flex-wrap:wrap;gap:0 14px}
+  .rec-acts button{flex:1 1 auto;justify-content:center}
+}
+@media(prefers-reduced-motion:no-preference){dialog.rec[open]{animation:rec-in .18s ease-out}@keyframes rec-in{from{transform:translateX(24px);opacity:.6}}}
+
+.rec-row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rec-acts .ms-inline{min-height:44px}.rec-save{margin-top:16px}

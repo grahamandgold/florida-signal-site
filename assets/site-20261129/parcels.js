@@ -156,6 +156,7 @@
       $('approx').hidden=!typed;
       $('approx').textContent=typed?'Nearest match, not exact. The county’s map has no lot at '+typed+'.':'';
       nearby();facts(id,address,token);
+      if(!isExample||new URLSearchParams(location.search).has('parcel'))document.dispatchEvent(new CustomEvent('fs:property',{detail:{folio:id,name:address?Property.pretty(address):'Folio '+id}}));
     }catch{
       if(token!==revision)return;
       if(!point){

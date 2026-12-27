@@ -50,7 +50,7 @@
     e.preventDefault();if(busy||complete||!form.reportValidity())return;
     if(zipStep.hidden){track('signup_email_step');emailStep.hidden=true;email.required=false;zipStep.hidden=false;zip.required=true;zip.focus();return;}
     let payload;
-    try{payload=C.signupPayload({email:email.value,zip:zip.value,interests:$$('input[name=topic]:checked',form).map(x=>x.value),company_website:form.elements.company_website.value},utm);}
+    try{payload=C.signupPayload({email:email.value,zip:zip.value,interests:$$('input[name=topic]:checked',form).map(x=>x.value),company_website:form.elements.company_website.value,next:$('#signup-next',form)?.value},utm);}
     catch(err){status.textContent=err.message;status.classList.add('status-error');$('details',form).open=true;$('input[name=topic]',form).focus();track('signup_validation_error',{section:'topics',status:'required_topic'});return;}
     busy=true;submit.disabled=true;$('#signup-back').disabled=true;submit.textContent='Saving…';status.classList.remove('status-error');status.textContent='Saving your signup…';track('newsletter_submit');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);

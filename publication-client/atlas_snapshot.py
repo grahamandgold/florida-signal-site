@@ -51,6 +51,8 @@ def compile_snapshot(source, dest=None):
         for item in arr:
             idx = item.pop("id")
             if idx < 0:
+                # The database counts some condo units and ZIP-code spellings as separate addresses. Its 190 is really 155
+                # buildings. The two window columns are recounted with research_data.applications and .street before they ship.
                 assert item["window"] == 310 and item["impact"] == 190
                 continue
             assert all(type(n) is int and n >= 0 for n in item.values())

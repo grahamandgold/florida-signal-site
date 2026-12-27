@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 
 import markets
+import next_market
+import phone
 import reader_edition
 import research_data
 import research_edition
@@ -150,6 +152,12 @@ def prepare(out, feed, shell, coverage):
         else:
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}inside.css?v={VERSION}">'))
         d.head.append(node(f'<link rel="stylesheet" href="{ASSET}front.css?v={VERSION}">'))
+        if page == "home":
+            d.head.append(node(f'<link rel="stylesheet" href="{ASSET}records.css?v={VERSION}">'))
+            d.head.append(node(f'<script src="{ASSET}records.js?v={VERSION}" defer></script>'))
+        next_market.install(d, d.select_one("#newsletters") if page == "home" else d.select("main > section")[-1] if page == "letters" else None)
+        if page == "home":
+            phone.install(d)
         address = "/" + path.relative_to(out).as_posix().removesuffix("index.html")
         reader_edition.mark_section(d, address)
         stamp_assets(d)

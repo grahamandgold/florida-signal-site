@@ -27,7 +27,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid email address.');
     if(!/^\d{5}$/.test(zip))throw new Error('Enter a five-digit ZIP code.');
     if(!interests.length)throw new Error('Choose at least one topic before joining.');
-    return {email,zip,cities:['fort-lauderdale'],interests,source:'florida-lede-public-20261129',...attribution(new URLSearchParams(utm).toString()),company_website:String(input.company_website||'').slice(0,200)};
+    return {email,zip,cities:['fort-lauderdale'],interests,source:'florida-lede-public-20261129'+(MARKETS.includes(input.next)?'-next-'+input.next:''),...attribution(new URLSearchParams(utm).toString()),company_website:String(input.company_website||'').slice(0,200)};
   }
   function signupResult(data) {
     if(!data||data.ok!==true)throw new Error('We could not confirm your signup. Please try again or email desk@thefloridasignal.com.');
@@ -46,7 +46,9 @@
     return signupResult(await jsonRequest(fetcher,base+'/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(payload),signal}));
   }
   const EVENTS = new Set(['page_view','newsletter_cta','signup_email_step','newsletter_submit','newsletter_signup_saved','newsletter_error','signup_validation_error','record_search','map_search','contact_email_click','sample_request','tool_open','share_click','brief_inquiry','coverage_request','intelligence_promo','research_tool','report_start']);
-  const ENUMS={placement:new Set(['header','mobile_menu','main','footer']),status:new Set(['synced','pending','local_only','api_error','required_topic','native_validation','available','unavailable']),section:new Set(['email','zip','topics','map','search','research']),method:new Set(['native','copy','email']),record_type:new Set(['permit']),promo:new Set(['overview','map','neighborhoods','property','nearby','spotlight','market','brief','story'])};
+  // Where readers can ask us to go next. A vote travels in `section`, one of the fields /api/events keeps.
+  const MARKETS=['palm-beach','miami-dade','southwest-florida','tampa-bay','orlando','jacksonville'];
+  const ENUMS={placement:new Set(['header','mobile_menu','main','footer']),status:new Set(['synced','pending','local_only','api_error','required_topic','native_validation','available','unavailable']),section:new Set(['email','zip','topics','map','search','research',...MARKETS]),method:new Set(['native','copy','email']),record_type:new Set(['permit']),promo:new Set(['overview','map','neighborhoods','property','nearby','spotlight','market','brief','story'])};
   function eventPayload(name,properties={},path='/',mobile=false) {
     if(!EVENTS.has(name))return null;
     const safe={device:mobile?'mobile':'desktop',source:'public-site-20261129'};
