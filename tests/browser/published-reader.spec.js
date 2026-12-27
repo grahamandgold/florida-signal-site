@@ -108,11 +108,13 @@ test('homepage leads with approved stories, their dates and any vote we have not
     const vote = votes[source.article_id];
     if (typeof vote === 'string' && vote < today) expect(row.note, row.url).toMatch(/haven’t reported the outcome/);
   }
-  const image = page.locator('.ed-lead img');
+  // On the live site a Street View photo can sit on top of the described picture.
+  const image = page.locator('.ed-lead img:not(.street-photo)'), street = page.locator('.ed-lead img.street-photo');
   if (await image.count()) {
     await expect(image).toHaveAttribute('alt', /.+/);
     await expect(page.locator('.ed-lead .credit')).toHaveText(/\S/);
     await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    for (const photo of await street.all()) expect(await photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   }
 });
 
@@ -237,7 +239,8 @@ test('a missing lead photo leaves the headline, date and link in place', async (
   const lead = page.locator('.ed-lead');
   if (!await lead.locator('img').count()) return;
   const title = await lead.locator('h2').innerText(), href = await lead.locator('a').first().getAttribute('href');
-  await page.route(new URL(await lead.locator('img').getAttribute('src'), page.url()).href, route => route.abort());
+  // Every picture in the lead fails, however the browser chose it, Street View included.
+  await page.route(url => /\/places\/|maps\.googleapis\.com/.test(url.href), route => route.abort());
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.reload();
