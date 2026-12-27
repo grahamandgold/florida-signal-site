@@ -317,7 +317,7 @@ test.describe('Florida Signal public launch',()=>{
     else await expect(page.locator('.preapp-watch')).toBeVisible();
   });
   test('preserves subscriber privacy information with the readable brand',async({page})=>{
-    await page.goto('/privacy/');await expect(page.getByRole('heading',{level:1})).toHaveText('Privacy, in plain English.');await expect(page.getByText('We do not sell your personal information.')).toBeVisible();await expect(page.getByRole('heading',{name:'Privacy-minimized analytics'})).toBeVisible();await expect(page.locator('.ed-head .ed-symbol,.brand img')).toHaveAttribute('src',/compact-transparent-2510.png$|fs-emblem-reverse-color-256.png$/);
+    await page.goto('/privacy/');await expect(page.getByRole('heading',{level:1})).toHaveText('Privacy');await expect(page.getByText('We do not sell your personal information.')).toBeVisible();await expect(page.getByRole('heading',{name:'Privacy-minimized analytics'})).toBeVisible();await expect(page.locator('.ed-head .ed-symbol,.brand img')).toHaveAttribute('src',/compact-transparent-2510.png$|fs-emblem-reverse-color-256.png$/);
   });
 });
 

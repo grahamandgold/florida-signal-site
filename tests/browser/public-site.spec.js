@@ -62,19 +62,18 @@ test("the former briefs desk opens the permanent News index", async ({ page }) =
 
 test("headline counts disclose exact and estimated quality", async ({ page }) => {
   const errors = capturePageErrors(page);
-  await page.goto("/fort-lauderdale/", { waitUntil: "domcontentloaded" });
+  await page.goto("/fort-lauderdale/broward-record/", { waitUntil: "domcontentloaded" });
 
   const permitCount = page.locator('[data-stat="permits"]').first();
   await expect(permitCount).not.toHaveText("—", { timeout: 30_000 });
   await expect(permitCount).toHaveAttribute("data-count-quality", "exact");
   await expect(permitCount).not.toContainText("≈");
 
-  await page.goto("/fort-lauderdale/broward-record/", { waitUntil: "domcontentloaded" });
   const sunbizCount = page.locator('[data-stat="sunbiz"]').first();
   await expect(sunbizCount).not.toHaveText("—", { timeout: 30_000 });
   await expect(sunbizCount).toHaveAttribute("data-count-quality", "estimated");
   await expect(sunbizCount).toContainText("≈");
-  await expect(page.getByText("Sunbiz-linked · estimate")).toBeVisible();
+  await expect(page.getByText("An estimate. Check before you cite it.")).toBeVisible();
 
   expect(errors, errors.join("\n")).toEqual([]);
 });

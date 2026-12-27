@@ -77,9 +77,18 @@ def shell(s,coverage,home=False):
   s.select_one('.ed-find').insert_before(frag(f'<a class="ed-account" aria-label="My Signal" href="/my-signal/">{icon("person")}<span>My Signal</span></a>'))
  for link in s.select('.ed-pages a[href="/nearby/"]'):
   link.insert(0,frag(icon('nearby')))
- f=s.footer.select_one('img')
- if f:f.replace_with(frag(f'<a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="2470" height="540" alt="Florida Signal" loading="lazy"/></a>'))
- if s.footer.nav:s.footer.nav.append(frag(f'<a href="/nearby/">Nearby</a><a href="{portal}">Manage subscription</a>'))
+ footer(s)
+def footer(s):
+ # One footer for every page. The contact address appears once.
+ rss=s.footer.nav.select_one('a[href="/rss.xml"]') if s.footer.nav else None
+ links=[('/newsletters/','Newsletters'),('/research/','Research'),('/about/','About & methodology'),('/privacy/','Privacy'),(portal,'Manage subscription')]
+ current=s.footer.nav.select_one('[aria-current]') if s.footer.nav else None
+ s.footer.replace_with(frag(f'''<footer><a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="2470" height="540" alt="Florida Signal" loading="lazy"/></a>
+<nav aria-label="Footer navigation">{''.join(f'<a href="{url}">{html.escape(label)}</a>' for url,label in links)}<a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></nav>
+<p class="small">A Graham &amp; Gold company. © 2026 Graham &amp; Gold LLC</p></footer>'''))
+ if rss:s.footer.nav.append(rss.extract())
+ for link in s.footer.nav.select('a'):
+  if current and link['href']==current.get('href'):link['aria-current']='page'
 def picture(path,alt,caption,lead=False):
  return f'''<span class="ed-visual"><img src="{path}" alt="{alt}" loading="{'eager' if lead else 'lazy'}" fetchpriority="{'high' if lead else 'auto'}"/><span class="ed-credit">{caption}</span></span>'''
 

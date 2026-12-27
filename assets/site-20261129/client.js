@@ -13,6 +13,14 @@
   const SELECT = 'permit_number,address,permit_type,description,valuation,applied_date,issued_date,contractor_name,status';
   function apiBase(hostname) { return /(^|\.)thefloridasignal\.com$/i.test(hostname) ? 'https://api.thefloridasignal.com' : ''; }
   function cleanQuery(value) { return String(value || '').replace(/[,()*%]/g,' ').replace(/\s+/g,' ').trim().slice(0,80); }
+  // The city stores "1607 SE 13 ST". Readers type "1607 SE 13th Street".
+  const STREET_WORDS={northeast:'NE',northwest:'NW',southeast:'SE',southwest:'SW',street:'ST',avenue:'AVE',boulevard:'BLVD',highway:'HWY',terrace:'TER',court:'CT',place:'PL',drive:'DR',lane:'LN',circle:'CIR',parkway:'PKWY'};
+  function addressQuery(value) {
+    const words=value.replace(/\./g,' ').replace(/\b(\d+)(?:st|nd|rd|th)\b/gi,'$1').replace(/\s+/g,' ').trim().split(' ');
+    // Only the number, direction and street type are abbreviated. "Lane Park" stays as typed.
+    if(!/^\d+[a-z]?$/i.test(words[0])||words.length<3)return words.join(' ');
+    return words.map((word,i)=>i===1&&/^(north|south|east|west)$/i.test(word)&&words.length>3?word[0].toUpperCase():i>1||/^(north|south)(east|west)$/i.test(word)?(STREET_WORDS[word.toLowerCase()]||word):word).join(' ');
+  }
   function mapSearchUrl(value) { const q=String(value||'').trim().slice(0,80);return '/fort-lauderdale/neighborhoods/'+(q?'?q='+encodeURIComponent(q):''); }
   function recordUrl(value, field='address') {
     const q = cleanQuery(value);
@@ -20,7 +28,9 @@
     const url = new URL(RECORDS);
     url.searchParams.set('select', SELECT);
     if(!['address','permit_number','contractor_name','description'].includes(field))throw new Error('Choose a supported search field.');
-    url.searchParams.set(field, field==='permit_number'?'eq.'+q.toUpperCase():'ilike.*'+q+'*');
+    url.searchParams.set(field, field==='permit_number'?'eq.'+q.toUpperCase():'ilike.*'+(field==='address'?addressQuery(q):q)+'*');
+    // Newest first. Without an order the service returns any 24 matches and can leave out the latest filing.
+    url.searchParams.set('order','applied_date.desc.nullslast');
     url.searchParams.set('limit','24');
     return url.toString();
   }

@@ -222,8 +222,6 @@ body[data-inside=research] #main {
    downloaded graphics and long tables, with the same type as the news desk. */
 body[data-inside]:is(.map-embed,.graphic-embed) .ed-head {display:none!important}
 body[data-inside] :is(.skip-link:focus,.skip-link:focus-visible){z-index:1200}
-body[data-inside] footer #share-site {display:flex;align-items:center;min-height:44px;padding:0;background:none;border:none;color:var(--sky);font:600 15px/1.4 var(--sans);cursor:pointer}
-body[data-inside] footer #share-site:hover {text-decoration:underline}
 body[data-inside] #main .section-note {line-height:1.55}
 body[data-inside][data-desk]:not(.map-embed,.graphic-embed) {
  & .ed-head {background:var(--ed-bg)!important;border-color:var(--rule)!important}
@@ -239,13 +237,10 @@ body[data-inside][data-desk]:not(.map-embed,.graphic-embed) {
  & .live-bar {background:var(--panel)!important;border:0;color:var(--copy)!important;min-height:0;padding:6px 0}
  & .live-bar :is(p,strong,.live-bar__time) {color:var(--soft)!important;font:550 13px/1.4 var(--sans);letter-spacing:0;text-transform:none}
  & .live-bar .storm-mode-toggle {background:none!important;border-color:#65839b!important;color:var(--copy)!important;letter-spacing:0;font:600 13px var(--sans);text-transform:none}
- & .fs-research-footer {background:var(--ed-bg);color:white;border-color:var(--rule);padding:44px max(var(--edge),calc((100% - 1200px)/2)) 80px}
- & .fs-research-footer :is(a,p) {font:500 15px/1.55 var(--sans);color:#dce8f2}
- & .fs-research-footer nav {flex-wrap:wrap;gap:12px 28px}
  & #main {background:#f5f8fb;color:var(--ink)}
  & #main :is(h1,h2,h3,.research-secondary-title) {font-family:var(--ed-title)!important;font-stretch:78%;font-weight:740!important;line-height:1.08!important;letter-spacing:-.012em!important;text-wrap:pretty}
  & #main h1 {font-size:clamp(45px,5vw,74px)!important;color:white!important;margin:0;max-width:none;line-height:1.01!important}
- & #main :is(.section-head,.meeting-board__head,.graphic-desk-head,.brand-kit-heading,.map-intro,.brief,.graphic-desk-cta,.record-gold,.cross-page-promo,.storm-archive,.corridor-editorial,.storm-tease,.broward-tease) :is(h2,.research-secondary-title) {font-size:clamp(32px,3.7vw,50px);max-width:26ch;color:var(--ink)}
+ & #main :is(.section-head,.meeting-board__head,.graphic-desk-head,.brand-kit-heading,.map-intro,.brief,.record-gold,.corridor-editorial,.storm-tease,.broward-tease) :is(h2,.research-secondary-title) {font-size:clamp(32px,3.7vw,50px);max-width:26ch;color:var(--ink)}
  & #main :is(.section,.page-section,.brand-kit-section) {padding-block:clamp(30px,4vw,60px)}
  & #main .eyebrow {font-weight:620;font-size:14px;line-height:1.4;letter-spacing:0!important}
  & #main :is(.hero,.page-hero,.page-intro,.data-room-intro,.data-room-map-stage,.live-map-stage,.brand-kit-hero,.public-method,.in-contents) {background:var(--night)!important;color:var(--copy);border-color:var(--rule)}
@@ -295,7 +290,7 @@ body[data-inside][data-desk]:not(.map-embed,.graphic-embed) {
  & #main .hero__live-card {position:relative;margin:0;inset:auto;width:100%;max-width:none;border:0}
  & #main .hero__caption {font:600 13px/1.45 var(--sans);letter-spacing:0;text-transform:none;text-shadow:0 1px 5px #001427;background:#041a2ac7;inset:auto 0 0;padding:9px 14px}
  & #main .hero__copy :is(.signup__fine,.signup__fine a,.hero__updated) {color:var(--soft)}
- & #main :is(.graphic-card,.record-flow__item,.intel-card,.source-card) {border-radius:4px}
+ & #main :is(.graphic-card,.intel-card,.source-card) {border-radius:4px}
  & .mobile-field-test__trigger {background:var(--panel);border-color:var(--rule);color:var(--copy)}
  & .mobile-field-test__trigger :is(strong,span,b,small) {color:var(--copy)}
  & .mobile-live-rail {position:relative;top:auto;background:var(--panel)!important}
@@ -437,11 +432,12 @@ body[data-inside][data-desk]:not(.map-embed,.graphic-embed) {
  & #main .hero__caption {font-size:13px!important;padding:10px 14px 13px}
  & #main .hero-sequence-rail {left:14px;right:14px;bottom:4px;height:2px}
  & #main .hero__caption:before {content:none}
- & #main :is(.data-card__num,.recon-stats strong) {font:730 clamp(33px,3.4vw,52px)/1 var(--ed-title);font-stretch:73%;letter-spacing:0;color:#064953}
+ & #main :is(.data-card__num) {font:730 clamp(33px,3.4vw,52px)/1 var(--ed-title);font-stretch:73%;letter-spacing:0;color:#064953}
  & #main .data-card {padding:clamp(14px,1.65vw,25px)}
  & #main .data-card p {font-size:15px;line-height:1.4}
  & #main .data-card .eyebrow {font-size:14px;font-weight:650}
- & #main .data-grid {background:#d4e1e9;border-radius:4px}
+ & #main .data-grid {border-radius:4px}
+ & #main .storm-tease .storm-tease__copy h2 {color:white}
  & #main .data-grid .data-card {background:white}
  & #main .full-map-sidebar [data-signal-controls] :is(label,small,p,legend,span,select) {font:520 14px/1.45 var(--sans);letter-spacing:0}
  & #main .full-map-sidebar [data-signal-controls] label {padding-block:4px}
@@ -464,7 +460,7 @@ body[data-inside][data-desk]:not(.map-embed,.graphic-embed) {
  & #main .graphic-card__brand {border-color:#b8cbd6}
  & #main .graphic-card__brand img {background:#0a2840;padding:3px;border-radius:4px}
  & #main .graphic-card :is(.graphic-card__brand small,.graphic-card__brand time) {font-size:13px!important;color:#3d596c}
- & #main :is(.lead-standard,.meeting-source-note,.meeting-empty,.meeting-board p,.signal-list p,.recon-standard,.standards p,.intel-card p,.record-flow__item p) {font-size:15px;line-height:1.5}
+ & #main :is(.lead-standard,.meeting-empty,.meeting-board p,.signal-list p,.standards p,.intel-card p) {font-size:15px;line-height:1.5}
  & #main :is(.lead-lenses,.meeting-filters) button {font:620 15px/1.3 var(--sans);min-height:44px;letter-spacing:0;text-transform:none}
 }
 @media(max-width:740px) {

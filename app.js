@@ -46,7 +46,7 @@
     ["tamarac", "Tamarac"], ["west-park", "West Park"], ["weston", "Weston"], ["wilton-manors", "Wilton Manors"]
   ];
   const BRIEF_INTERESTS = [
-    ["development", "Development + permits"], ["neighborhoods", "Neighborhood intelligence"],
+    ["development", "Development + permits"], ["neighborhoods", "Neighborhoods"],
     ["meetings", "Meetings + agendas"], ["property", "Property + ownership"],
     ["liens", "Liens + courthouse"], ["storm", "Storm readiness"]
   ];
@@ -129,7 +129,7 @@
   function recordPlace(record) {
     const matched = findNeighborhoodForRecord(record);
     if (matched && matched !== "Location not mapped" && matched !== "Outside matched City boundary") return matched;
-    return record.region && !/fort lauderdale/i.test(record.region) ? titleCase(record.region) : "Fort Lauderdale";
+    return record.region && !/fort lauderdale/i.test(record.region) ? (/^ftl$/i.test(record.region) ? "Fort Lauderdale" : titleCase(record.region)) : "Fort Lauderdale";
   }
 
   function tagSlug(value) {
@@ -159,15 +159,15 @@
     return escapeHtml(uniqueTags(tags || []).join(" "));
   }
 
-  function taxonomyLine(tags, prefix) {
+  function taxonomyLine(tags) {
     const visible = uniqueTags(tags || []).filter(function (tag) { return /^(topic|urgency|asset):/.test(tag); }).slice(0, 3).map(function (tag) { return titleCase(tag.split(":").slice(1).join(" ").replace(/-/g, " ")); });
-    return visible.length ? '<span class="taxonomy-line"><b>' + escapeHtml(prefix || "Filed under") + ' ·</b>' + escapeHtml(visible.join(" · ")) + '</span>' : "";
+    return visible.length ? '<span class="taxonomy-line">' + escapeHtml(visible.join(", ")) + '</span>' : "";
   }
 
   function initTaxonomyDefaults() {
     const page = tagSlug(document.body.getAttribute("data-page") || "home");
     const base = ["market:broward", "county:broward-county", "city:fort-lauderdale"];
-    const selectors = "main > section, main article, [data-flip-panel], [data-signal-tags], .visual-recon-strip > a, .sponsor-slot, .site-sponsor-rail";
+    const selectors = "main > section, main article, [data-flip-panel], [data-signal-tags]";
     function decorate(node) {
       if (!(node instanceof Element) || !node.matches(selectors)) return;
       const existing = String(node.getAttribute("data-signal-tags") || "").split(/\s+/).filter(Boolean);
@@ -179,8 +179,6 @@
       if (!existing.some(function (tag) { return tag.indexOf("topic:") === 0; })) tags.push("topic:" + page);
       if (!existing.some(function (tag) { return tag.indexOf("format:") === 0; })) {
         if (node.matches("[data-flip-panel]")) tags.push("format:live-panel");
-        else if (node.matches(".visual-recon-strip > a")) tags.push("format:visual-promo");
-        else if (node.matches(".sponsor-slot,.site-sponsor-rail")) tags.push("format:sponsorship");
         else tags.push(node.tagName === "ARTICLE" ? "format:card" : "format:section");
       }
       node.setAttribute("data-signal-tags", uniqueTags(tags).join(" "));
@@ -234,39 +232,14 @@
     };
   }
 
+  // Satellite, city source and share live in the filing's own popup, one click away.
   function recordShareMarkup(record) {
     const url = shareRecordUrl(record);
     const title = "Florida Signal · " + recordPlace(record) + " · " + titleCase(String(record.address || record.permit_number || "development record").replace(/\s+/g, " "));
-    const message = title + " — " + (record.permit_number || "public filing") + " " + url;
     const investigate = recordInvestigationUrls(record);
-    return '<div class="record-share" aria-label="Share this Florida Signal record">' +
+    return '<div class="record-share" aria-label="Actions for this filing">' +
       '<a class="record-action record-action--street" data-action-label="Street View" href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" aria-label="Open nearby Street View">Street view</a>' +
-      '<a class="record-action record-action--satellite" data-action-label="Satellite" href="' + escapeHtml(investigate.satellite) + '" target="_blank" rel="noreferrer" aria-label="Open satellite map">Satellite</a>' +
-      '<a class="record-action record-action--text" data-action-label="Text" href="sms:?&body=' + encodeURIComponent(message) + '" aria-label="Text this record">Text</a>' +
-      '<button class="record-action record-action--share" data-action-label="Share" type="button" data-share-record data-share-url="' + escapeHtml(url) + '" data-share-title="' + escapeHtml(title) + '">Share</button>' +
       '<button class="record-action record-action--brief" data-action-label="Add to report" type="button" data-report-add data-report-id="permit:' + escapeHtml(record.permit_number || url) + '" data-report-title="' + escapeHtml(title) + '" data-report-meta="' + escapeHtml((record.permit_number || "Public filing") + " · applied " + formatDate(record.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(url) + '" data-report-tags="' + taxonomyAttribute(recordTaxonomy(record)) + '">Add to report</button></div>';
-  }
-
-  function bindRecordSharing(root) {
-    els("[data-share-record]", root).forEach(function (button) {
-      button.addEventListener("click", async function () {
-        const url = button.getAttribute("data-share-url") || window.location.href;
-        const title = button.getAttribute("data-share-title") || "Florida Signal record";
-        if (navigator.share) {
-          try { await navigator.share({ title: title, url: url }); return; }
-          catch (error) { if (error && error.name === "AbortError") return; }
-        }
-        try { await navigator.clipboard.writeText(url); button.textContent = "Copied"; }
-        catch (error) { window.prompt("Copy this Florida Signal record", url); }
-      });
-    });
-    els("[data-copy-record]", root).forEach(function (button) {
-      button.addEventListener("click", async function () {
-        const url = button.getAttribute("data-share-url") || window.location.href;
-        try { await navigator.clipboard.writeText(url); button.textContent = "Copied"; }
-        catch (error) { window.prompt("Copy this Florida Signal record", url); }
-      });
-    });
   }
 
   async function supabase(path, params, options) {
@@ -361,41 +334,16 @@
     const permitTimestamp = state.records.map(function (record) { return record.last_seen_at; }).filter(Boolean).sort(function (a, b) { return new Date(b) - new Date(a); })[0];
     const applicationThrough = state.records.map(function (record) { return record.applied_date; }).filter(Boolean).sort().slice(-1)[0] || stats.permits_fresh;
     const dashboardTimestamp = state.dashboard && state.dashboard.updated_at;
-    const permitClock = permitTimestamp ? "Permit mirror synced " + formatDate(permitTimestamp, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "Permit mirror unavailable";
+    const permitClock = permitTimestamp ? "Permits updated " + formatDate(permitTimestamp, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "Permit updates unavailable";
     const applicationClock = applicationThrough ? "applications through " + formatDate(applicationThrough, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "application date pending";
-    const dashboardClock = dashboardTimestamp ? "aggregate snapshot refreshed " + formatDate(dashboardTimestamp, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "aggregate snapshot unavailable";
+    const dashboardClock = dashboardTimestamp ? "totals updated " + formatDate(dashboardTimestamp, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "totals unavailable";
     const pageName = document.body.getAttribute("data-page") || "home";
     let freshness = permitClock + " · " + applicationClock;
     if (pageName === "broward") freshness = "Broward instruments through " + (stats.broward_fresh ? formatDate(stats.broward_fresh, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "date pending") + " · " + dashboardClock;
-    else if (pageName === "graphics" || pageName === "method") freshness = permitClock + " · " + dashboardClock + " · cards name their event clocks";
+    else if (pageName === "graphics" || pageName === "method") freshness = permitClock + " · " + dashboardClock;
     els("[data-updated]").forEach(function (node) { node.textContent = freshness; });
     const barTime = el("#live-bar-time");
     if (barTime) barTime.textContent = applicationThrough ? "Applications through " + formatDate(applicationThrough, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "Application clock unavailable";
-    const mobileApplicationClock = el("[data-mobile-application-clock]");
-    if (mobileApplicationClock) mobileApplicationClock.textContent = applicationThrough ? "Loaded applications through " + formatDate(applicationThrough, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "Application date unavailable";
-
-    const railLine = el("#rail-signal-line");
-    if (railLine && state.featured.length) {
-      const railMoney = function (v) {
-        const n = Number(v);
-        if (!Number.isFinite(n) || n <= 0) return null;
-        return n >= 1000000 ? "$" + (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M" : "$" + Math.round(n / 1000) + "K";
-      };
-      const railItems = state.featured.slice(0, 8).map(function (r) {
-        const money = railMoney(permitDeclaredValue(r));
-        const place = r.address || r.permit_number || "Fort Lauderdale";
-        const kind = r.work_type || r.permit_type || "application";
-        return (money ? money + " " : "") + String(kind).toLowerCase() + " · applied " + formatDate(r.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + " · " + place;
-      }).filter(Boolean);
-      if (railItems.length) {
-        let railIndex = 0;
-        railLine.textContent = railItems[0];
-        window.setInterval(function () {
-          railIndex = (railIndex + 1) % railItems.length;
-          railLine.textContent = railItems[railIndex];
-        }, 6200);
-      }
-    }
 
     if (state.records.length && (el("#signal-list") || el("#lead-list") || el("#graphic-desk"))) await Promise.allSettled([loadNeighborhoods()]);
     if (el("#graphic-desk") && !window.fsResearch) await Promise.allSettled([loadZipBoundaries()]);
@@ -462,7 +410,7 @@
       reader.hidden = false;
       reader.innerHTML = '<a class="story-reader__back" href="' + PUBLIC_ROUTES.briefs + '">← All approved briefs</a>' +
         (selected.hero_image ? '<figure><img src="' + escapeHtml(selected.hero_image) + '" alt=""><figcaption>Florida Signal story image · source and licensing retained by the desk</figcaption></figure>' : '') +
-        '<header>' + taxonomyLine(tags, "Filed under") + '<p class="story-reader__date">Event date ' + escapeHtml(formatDate(selected.event_date || selected.published_at, { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + ' · approved ' + escapeHtml(formatDate(selected.published_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })) + ' ET</p><h1>' + escapeHtml(selected.title) + '</h1><p class="story-reader__dek">' + escapeHtml(selected.summary || "") + '</p><span>By ' + escapeHtml(selected.byline || "Florida Signal Desk") + '</span><button class="story-report-add" type="button" data-report-add data-report-id="story:' + escapeHtml(selected.slug || selected.id || publicStoryUrl(selected)) + '" data-report-title="' + escapeHtml(selected.title) + '" data-report-meta="Approved Florida Signal brief · ' + escapeHtml(formatDate(selected.event_date || selected.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(publicStoryUrl(selected)) + '" data-report-tags="' + taxonomyAttribute(tags) + '">＋ Add to report</button></header><div class="story-reader__body">' + body + '</div><footer><strong>Sources</strong>' + sourceLinks.filter(Boolean).map(function (url, index) { return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noreferrer">Open cited source ' + (index + 1) + ' ↗</a>'; }).join("") + '<small>Florida Signal separates event dates from pull, enrichment and publication times.</small></footer>';
+        '<header>' + taxonomyLine(tags) + '<p class="story-reader__date">Event date ' + escapeHtml(formatDate(selected.event_date || selected.published_at, { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + ' · approved ' + escapeHtml(formatDate(selected.published_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })) + ' ET</p><h1>' + escapeHtml(selected.title) + '</h1><p class="story-reader__dek">' + escapeHtml(selected.summary || "") + '</p><span>By ' + escapeHtml(selected.byline || "Florida Signal Desk") + '</span><button class="story-report-add" type="button" data-report-add data-report-id="story:' + escapeHtml(selected.slug || selected.id || publicStoryUrl(selected)) + '" data-report-title="' + escapeHtml(selected.title) + '" data-report-meta="Approved Florida Signal brief · ' + escapeHtml(formatDate(selected.event_date || selected.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(publicStoryUrl(selected)) + '" data-report-tags="' + taxonomyAttribute(tags) + '">＋ Add to report</button></header><div class="story-reader__body">' + body + '</div><footer><strong>Sources</strong>' + sourceLinks.filter(Boolean).map(function (url, index) { return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noreferrer">Open cited source ' + (index + 1) + ' ↗</a>'; }).join("") + '<small>Florida Signal separates event dates from pull, enrichment and publication times.</small></footer>';
       grid.hidden = true;
       document.title = selected.title + " — Florida Signal";
       return;
@@ -477,20 +425,16 @@
       const tags = Array.isArray(story.tags) ? story.tags : [];
       return '<article class="story-card ' + (index === 0 ? "story-card--lead" : "") + '">' +
         (story.hero_image ? '<a class="story-card__image" href="' + publicStoryUrl(story) + '"><img src="' + escapeHtml(story.hero_image) + '" alt=""></a>' : '<a class="story-card__mark" href="' + publicStoryUrl(story) + '" aria-label="Open ' + escapeHtml(story.title) + '"><img src="/assets/mark-full-color.png" alt=""></a>') +
-        '<div>' + taxonomyLine(tags, "Filed under") + '<p class="story-card__date">' + escapeHtml(formatDate(story.event_date || story.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</p><h2><a href="' + publicStoryUrl(story) + '">' + escapeHtml(story.title) + '</a></h2><p>' + escapeHtml(story.summary || "Approved Florida Desk report") + '</p><footer><span>' + escapeHtml(story.byline || "Florida Signal Desk") + '</span><a href="' + publicStoryUrl(story) + '">Read + sources →</a><button type="button" data-report-add data-report-id="story:' + escapeHtml(story.slug || story.id || publicStoryUrl(story)) + '" data-report-title="' + escapeHtml(story.title) + '" data-report-meta="Approved Florida Signal brief · ' + escapeHtml(formatDate(story.event_date || story.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(publicStoryUrl(story)) + '" data-report-tags="' + taxonomyAttribute(tags) + '">＋ Add to report</button></footer></div></article>';
+        '<div>' + taxonomyLine(tags) + '<p class="story-card__date">' + escapeHtml(formatDate(story.event_date || story.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</p><h2><a href="' + publicStoryUrl(story) + '">' + escapeHtml(story.title) + '</a></h2><p>' + escapeHtml(story.summary || "Approved Florida Desk report") + '</p><footer><span>' + escapeHtml(story.byline || "Florida Signal Desk") + '</span><a href="' + publicStoryUrl(story) + '">Read + sources →</a><button type="button" data-report-add data-report-id="story:' + escapeHtml(story.slug || story.id || publicStoryUrl(story)) + '" data-report-title="' + escapeHtml(story.title) + '" data-report-meta="Approved Florida Signal brief · ' + escapeHtml(formatDate(story.event_date || story.published_at, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(publicStoryUrl(story)) + '" data-report-tags="' + taxonomyAttribute(tags) + '">＋ Add to report</button></footer></div></article>';
     }).join("");
   }
 
   function renderSignals() {
     const list = el("#signal-list");
     const ticker = el("#live-bar-story");
-    const mobileTicker = el("#mobile-live-story");
     const cmsStories = state.cms && state.cms.connected && Array.isArray(state.cms.stories) ? state.cms.stories.slice(0, 4) : [];
-    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "Explore the latest intelligence in News.");
-    const mobileRail = el(".mobile-live-rail");
-    if (mobileRail) mobileRail.hidden = !cmsStories.length && !state.records.length;
+    const liveHeadline = cmsStories[0] ? cmsStories[0].title : (state.records[0] ? recordHeadline(state.records[0]) : "Read the latest reporting in News.");
     if (ticker) ticker.textContent = liveHeadline;
-    if (mobileTicker) mobileTicker.textContent = liveHeadline;
     startSignalTicker((cmsStories.length ? cmsStories.map(function (story) { return story.title; }) : state.records.slice(0, 8).map(recordHeadline)).filter(Boolean));
     if (document.body.classList.contains("storm-mode")) startStormTicker(state.storms[0] || null);
     if (!list) return;
@@ -515,17 +459,16 @@
     }
     list.innerHTML = candidates.map(function (record) {
       const value = permitDeclaredValue(record);
-      const contractor = record.contractor_name ? titleCase(record.contractor_name) : "Contractor not yet listed";
+      const contractor = record.contractor_name ? titleCase(record.contractor_name) : "no contractor listed";
       const tags = recordTaxonomy(record);
       const address = titleCase(String(record.address || "Address pending").replace(/\s+/g, " ").trim());
       const scope = titleCase(record.permit_type || record.permit_category || record.description || "Permit application");
       return '<div class="signal-row-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><a class="signal-row" href="' + recordUrl(record) + '">' +
         '<div class="signal-row__date">' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", timeZone: "America/New_York" })) + '</div>' +
-        '<div>' + placeSignature(record) + taxonomyLine(tags, "Record lens") + '<h3>' + escapeHtml(address) + '</h3><p class="signal-row__meta"><strong>Raw filing</strong> · ' + escapeHtml(scope) + ' · ' + escapeHtml(record.permit_number || "Record ID pending") + ' · ' + escapeHtml(contractor) + '</p></div>' +
+        '<div>' + placeSignature(record) + taxonomyLine(tags) + '<h3>' + escapeHtml(address) + '</h3><p class="signal-row__meta">' + escapeHtml(scope) + ', ' + escapeHtml(contractor) + '</p><p class="signal-row__meta">' + escapeHtml(record.permit_number || "No permit number yet") + '</p></div>' +
         '<div class="signal-row__value"><strong>' + (Number.isFinite(value) && value > 0 ? escapeHtml(moneyFormat.format(value)) : "Filed") + '</strong><span>' + (Number.isFinite(value) && value > 0 ? "declared value" : "public record") + '</span></div>' +
         '<span class="signal-row__arrow" aria-hidden="true">→</span></a>' + recordShareMarkup(record) + '</div>';
     }).join("");
-    bindRecordSharing(list);
     const note = el("#signal-source-note");
     if (note && candidates[0]) note.textContent = "Latest displayed application date " + formatDate(candidates[0].applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + " · City of Fort Lauderdale";
   }
@@ -535,11 +478,10 @@
     if (signalTickerTimer) window.clearInterval(signalTickerTimer);
     if (!headlines || !headlines.length || document.body.classList.contains("storm-mode")) return;
     const ticker = el("#live-bar-story");
-    const mobileTicker = el("#mobile-live-story");
     let index = 0;
     function flip() {
       const headline = headlines[index % headlines.length];
-      [ticker, mobileTicker].forEach(function (node) {
+      [ticker].forEach(function (node) {
         if (!node) return;
         node.classList.remove("is-flipping");
         window.requestAnimationFrame(function () {
@@ -574,14 +516,11 @@
           '<div class="activity-day__bars"><i class="activity-day__bar activity-day__bar--intake activity-day__bar--single" style="--bar-height:' + height + '%"></i></div>' +
           '<span>' + escapeHtml(day.label) + '</span></div>';
       }).join("");
-      const pipeline = payload && Array.isArray(payload.activity) ? payload.activity : [];
-      const pulled = pipeline.reduce(function (sum, day) { return sum + Number(day.intake || 0); }, 0);
-      const enriched = pipeline.reduce(function (sum, day) { return sum + Number(day.enriched || 0); }, 0);
       const source = el("#activity-source");
-      if (source) source.textContent = "City of Fort Lauderdale permit records · grouped by applied_date · live query · pipeline processing is separate: " + formatNumber(pulled) + " pulled / " + formatNumber(enriched) + " enriched in the latest verified run";
+      if (source) source.textContent = "City of Fort Lauderdale permit records, by application date.";
     } else if (chart) {
-      chart.innerHTML = '<p class="muted">Application-date activity is temporarily unavailable. Batch-ingestion dates are not being substituted.</p>';
-      if (totalNode) totalNode.textContent = "Permit application-date feed unavailable";
+      chart.innerHTML = '<p class="muted">Permit activity is temporarily unavailable.</p>';
+      if (totalNode) totalNode.textContent = "Permit count unavailable";
     }
 
     const values = payload && Array.isArray(payload.valdist) ? payload.valdist : [];
@@ -613,8 +552,8 @@
           return result;
         }, {});
         const target = Object.keys(places).sort(function (a, b) { return places[b] - places[a] || a.localeCompare(b); })[0];
-        const footprint = (verified ? 'Based: ' + verified.base + ' · ' : '') + (target ? 'Newest mapped footprint: ' + target + ' · ' + formatNumber(filings.length) + ' exact-name filing' + (filings.length === 1 ? '' : 's') : 'Target footprint not resolved in the newest mapped sample');
-        return '<li><span>' + String(index + 1).padStart(2, "0") + '</span><div><strong>' + escapeHtml(titleCase(name)) + '</strong><small>' + escapeHtml(footprint) + '</small></div><em>' + formatNumber(operator.n) + ' records</em><div class="operator-list__links"><a href="' + PUBLIC_ROUTES.neighborhoods + '?q=' + encodeURIComponent(name) + '">Filings ↗</a>' + (verified ? '<a href="' + escapeHtml(verified.url) + '" target="_blank" rel="noopener">' + escapeHtml(verified.label) + ' ↗</a>' : '') + '</div></li>';
+        const footprint = (verified ? 'Based in ' + verified.base + '. ' : '') + (target ? 'Recent filings in ' + target + '.' : '');
+        return '<li><span>' + String(index + 1) + '</span><div><strong>' + escapeHtml(titleCase(name)) + '</strong><small>' + escapeHtml(footprint) + '</small></div><em>' + formatNumber(operator.n) + ' records</em><div class="operator-list__links"><a href="' + PUBLIC_ROUTES.neighborhoods + '?q=' + encodeURIComponent(name) + '">Filings ↗</a>' + (verified ? '<a href="' + escapeHtml(verified.url) + '" target="_blank" rel="noopener">' + escapeHtml(verified.label) + ' ↗</a>' : '') + '</div></li>';
       }).join("");
     }
   }
@@ -1114,7 +1053,7 @@
         return '<circle class="neighborhood-profile__dot" cx="' + plotted[0].toFixed(1) + '" cy="' + plotted[1].toFixed(1) + '" r="' + (dotIndex < 8 ? "4.2" : "3.1") + '"></circle>';
       }).join("");
       const grid = [80, 160, 240, 320, 400, 480].map(function (x) { return '<path d="M' + x + ' 0V360"></path>'; }).join("") + [60, 120, 180, 240, 300].map(function (y) { return '<path d="M0 ' + y + 'H520"></path>'; }).join("");
-      return '<div class="neighborhood-profile__map" aria-hidden="true"><svg viewBox="0 0 520 360" preserveAspectRatio="xMidYMid slice"><g class="neighborhood-profile__grid">' + grid + '</g><path class="neighborhood-profile__boundary" d="' + paths + '"></path><g>' + dots + '</g></svg><span class="neighborhood-profile__map-label"><i></i> Official boundary · live filings</span><strong class="neighborhood-profile__map-count">' + formatNumber(item.count) + '</strong></div>';
+      return '<div class="neighborhood-profile__map" aria-hidden="true"><svg viewBox="0 0 520 360" preserveAspectRatio="xMidYMid slice"><g class="neighborhood-profile__grid">' + grid + '</g><path class="neighborhood-profile__boundary" d="' + paths + '"></path><g>' + dots + '</g></svg><strong class="neighborhood-profile__map-count">' + formatNumber(item.count) + '</strong></div>';
     }
     profiles.innerHTML = items.slice(0, 6).map(function (item, index) {
       const declared = item.records.reduce(function (sum, record) { return sum + Number(permitDeclaredValue(record) || 0); }, 0);
@@ -1127,9 +1066,9 @@
       const template = tags.includes("topic:association-condo") ? "association" : tags.includes("topic:waterfront") ? "waterfront" : tags.includes("topic:storm-readiness") && storm >= 3 ? "storm" : tags.includes("topic:corridor-transit") ? "corridor" : tags.includes("urgency:high-value") ? "high-value" : "development";
       tags.push("template:" + template);
       return '<a class="neighborhood-profile neighborhood-profile--' + (index % 3) + ' neighborhood-profile--' + template + '" data-signal-tags="' + taxonomyAttribute(tags) + '" href="' + PUBLIC_ROUTES.neighborhoods + '?area=' + encodeURIComponent(item.name) + '">' + fieldMap(item, index) + '<div class="neighborhood-profile__content">' +
-        '<div><span class="neighborhood-profile__rank">0' + (index + 1) + ' · ' + escapeHtml(dateSpan) + '</span><h3>' + escapeHtml(item.name) + '</h3>' + taxonomyLine(tags, "Lens") + '</div>' +
-        '<dl><div><dt>Mapped filings</dt><dd>' + formatNumber(item.count) + '</dd></div><div><dt>Declared value</dt><dd>' + (declared > 0 ? escapeHtml(moneyFormat.format(declared)) : 'Not listed') + '</dd></div><div><dt>Storm-relevant</dt><dd>' + formatNumber(storm) + '</dd></div><div><dt>Operators</dt><dd>' + formatNumber(operators) + '</dd></div></dl>' +
-        '<span class="neighborhood-profile__link"><i aria-hidden="true"></i> Open field brief →</span></div></a>';
+        '<div><span class="neighborhood-profile__rank">' + escapeHtml(dateSpan) + '</span><h3>' + escapeHtml(item.name) + '</h3>' + taxonomyLine(tags) + '</div>' +
+        '<dl><div><dt>Mapped filings</dt><dd>' + formatNumber(item.count) + '</dd></div><div><dt>Declared value</dt><dd>' + (declared > 0 ? escapeHtml(moneyFormat.format(declared)) : 'Not listed') + '</dd></div><div><dt>Storm-related</dt><dd>' + formatNumber(storm) + '</dd></div><div><dt>Contractors</dt><dd>' + formatNumber(operators) + '</dd></div></dl>' +
+        '<span class="neighborhood-profile__link">See filings</span></div></a>';
     }).join("");
   }
 
@@ -1278,7 +1217,7 @@
       delete state.spotlightMaps[name];
     }
     if (!valid.length) {
-      node.innerHTML = '<div class="spyglass__empty">No source-located points are available. No substitute pins are being drawn.</div>';
+      node.innerHTML = '<div class="spyglass__empty">No locations to show yet.</div>';
       return;
     }
     const map = L.map(node, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, preferCanvas: true }).setView(settings.center || [26.129, -80.144], settings.zoom || 12);
@@ -1302,7 +1241,7 @@
       const point = [Number(item.lat), Number(item.lon)];
       bounds.push(point);
       const marker = L.circleMarker(point, { radius: Math.min(12, 6 + Number(item.weight || 0)), color: "#fff", weight: 2, fillColor: item.color || settings.color || "#009f91", fillOpacity: .94 }).addTo(map);
-      marker.bindPopup(item.record ? mapPopup(item.record) : '<div class="popup-kicker">' + escapeHtml(settings.popupKicker || "Signal Spyglass") + '</div><div class="popup-title">' + escapeHtml(item.title) + '</div><div class="popup-meta">' + escapeHtml(item.meta) + '<br><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.linkLabel || "Open the connected map") + '</a></div>');
+      marker.bindPopup(item.record ? mapPopup(item.record) : '<div class="popup-kicker">' + escapeHtml(settings.popupKicker || "Public record") + '</div><div class="popup-title">' + escapeHtml(item.title) + '</div><div class="popup-meta">' + escapeHtml(item.meta) + '<br><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.linkLabel || "Open the connected map") + '</a></div>');
       marker.on("click", function () { select(item); });
       if (index === 0) select(item);
     });
@@ -1335,11 +1274,14 @@
     const windowNode = el("#signals-window");
     if (windowNode) {
       const dates = signalRecords.map(function (record) { return record.applied_date; }).filter(Boolean).sort();
-      windowNode.textContent = dates.length ? "Application window · " + formatDate(dates[0], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + "–" + formatDate(dates[dates.length - 1], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + " · " + formatNumber(signalRecords.length) + " mapped filings" : "Application-date window unavailable; batch time not substituted.";
+      const day = function (value) { return formatDate(value, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }); };
+      const first = dates[0];
+      const last = dates[dates.length - 1];
+      windowNode.textContent = dates.length ? "Filed " + (first === last ? day(first) : day(first) + "–" + day(last)) + ". " + formatNumber(signalRecords.length) + " on the map." : "Filing dates unavailable.";
     }
     renderSpyglass("signal", signalRecords.map(recordSpotlightItem), { color: "#009f91", popupKicker: "New permit filing" });
     const stormRecords = state.records.filter(isStormRecord);
-    renderSpyglass("storm", stormRecords.map(recordSpotlightItem), { color: "#a81920", popupKicker: "Storm Readiness Spotlight", maxZoom: 13 });
+    renderSpyglass("storm", stormRecords.map(recordSpotlightItem), { color: "#a81920", popupKicker: "Storm-related filing", maxZoom: 13 });
   }
 
   function renderMeetingSpotlight(meetings) {
@@ -1353,9 +1295,9 @@
       } else rooms.set(key, { lat: meeting.lat, lon: meeting.lon, count: 1, date: meeting.date, time: meeting.time, title: meeting.title, location: meeting.location, url: meeting.agenda_url || meeting.details_url, coordinateSource: meeting.coordinate_source, category: meeting.category });
     });
     const items = Array.from(rooms.values()).map(function (room) {
-      return { lat: room.lat, lon: room.lon, weight: Math.min(4, room.count), color: room.category === "industry" ? "#ff6d3a" : "#1767ff", title: room.location.split(" · ")[0], meta: room.count + " upcoming meeting" + (room.count === 1 ? "" : "s") + " here · next " + formatDate(room.date, { month: "short", day: "numeric", year: "numeric" }) + " at " + room.time + " · source-matched room address", url: room.url, linkLabel: "Open the official meeting source ↗" };
+      return { lat: room.lat, lon: room.lon, weight: Math.min(4, room.count), color: room.category === "industry" ? "#ff6d3a" : "#1767ff", title: room.location.split(/ · | - /)[0], meta: room.count + " upcoming meeting" + (room.count === 1 ? "" : "s") + " here · next " + formatDate(room.date, { month: "short", day: "numeric", year: "numeric" }) + " at " + room.time, url: room.url, linkLabel: "Open the official meeting source ↗" };
     });
-    renderSpyglass("meeting", items, { color: "#ff6d3a", popupKicker: "Rooms Watched Spotlight", maxZoom: 12 });
+    renderSpyglass("meeting", items, { color: "#ff6d3a", popupKicker: "Meeting location", maxZoom: 12 });
   }
 
   async function buildMap(node) {
@@ -1605,8 +1547,8 @@
         return signalState.filters.sources[k] !== false && signalState.counts[k] && signalState.counts[k].failed;
       });
       emptyEl.textContent = failedActive
-        ? "No Signals are shown. Some enabled sources are unavailable; see source errors."
-        : "No Signals match these filters. Widen the window or re-enable a source.";
+        ? "No records to show. Some sources are unavailable."
+        : "No records match. Choose a longer period or turn a source back on.";
     }
     renderSignalCounts();
   }
@@ -1644,7 +1586,7 @@
       '<div class="signal-controls__row"><p class="signal-readout" id="signal-count-readout">Loading…</p></div>' +
       '<form class="signal-search" data-signal-search>' +
         '<label class="signal-field signal-field--grow"><span>Search</span>' +
-          '<input type="search" data-signal-query placeholder="Address, folio, instrument, permit, owner" value="' + escapeHtml(signalState.search.query) + '"></label>' +
+          '<input type="search" data-signal-query placeholder="Address, owner or permit number" value="' + escapeHtml(signalState.search.query) + '"></label>' +
         '<button type="submit">Search</button>' +
       '</form>' +
       '<div class="signal-results" id="signal-search-results" hidden></div>' +
@@ -1672,8 +1614,8 @@
       '<ul class="signal-legend">' + Object.keys(V.LAYER_LABEL).map(function (k) {
         return '<li><i style="background:' + V.LAYER_COLOR[k] + '"></i>' + escapeHtml(V.LAYER_LABEL[k]) + '</li>';
       }).join("") + '</ul>' +
-      '<p class="signal-empty" id="signal-empty-state" hidden>No Signals match these filters. Widen the window or re-enable a source.</p>' +
-      ((signalState.errors && signalState.errors.length) ? '<p class="signal-error">Temporarily unavailable: ' + escapeHtml(signalState.errors.map(function (e) { return e.source; }).join(', ')) + ' — this is a source error, not zero records.</p>' : '');
+      '<p class="signal-empty" id="signal-empty-state" hidden>No records match. Choose a longer period or turn a source back on.</p>' +
+      ((signalState.errors && signalState.errors.length) ? '<p class="signal-error">Temporarily unavailable: ' + escapeHtml(signalState.errors.map(function (e) { return e.source; }).join(', ')) + '. Records from these sources are missing, not zero.</p>' : '');
 
     els("[data-signal-source]", host).forEach(function (box) {
       box.addEventListener("change", function () { signalState.filters.sources[box.dataset.signalSource] = box.checked; loadSignalsForView(); });
@@ -1808,15 +1750,11 @@
     // Report only on sources the reader currently has switched on. Counts left over from a previous
     // load must never be added in — a stale number is worse than no number.
     var active = SIGNAL_SOURCE_KEYS.filter(function (k) { return f.sources[k] !== false; });
-    var loaded = signalState.all.filter(function (s) {
-      return s.public_eligibility && active.indexOf(signalSourceKey(s)) > -1;
-    }).length;
     var visible = visibleSignals().length;
     var filteredTotal = active.reduce(function (sum, k) {
       var v = c[k] && c[k].filteredTotal; return v == null ? sum : sum + v;
     }, 0);
     var anyUnknown = active.some(function (k) { return !c[k] || c[k].filteredTotal == null; });
-    var eligTotal = signalState.totals && signalState.totals.all;
     // A source that returned a full page has more records behind it. Say so plainly rather than
     // presenting a capped page as if it were the complete set for this view.
     var capped = active.filter(function (k) { return c[k] && c[k].hasMore; });
@@ -1824,21 +1762,17 @@
     var allUnavailable = active.length > 0 && failed.length === active.length;
     host.innerHTML =
       (allUnavailable
-        ? '<strong>Signals unavailable</strong>'
-        : '<strong>' + formatNumber(visible) + '</strong> Signals shown' +
-          (failed.length ? ' from available sources' : '') + ' · ' +
-          formatNumber(loaded) + ' loaded in this view') +
-      (failed.length ? '<small>Unavailable sources: ' + escapeHtml(failed.join(", ")) + '; their rows are not shown.</small>' : '') +
+        ? '<strong>Records unavailable</strong>'
+        : '<strong>' + formatNumber(visible) + '</strong> records shown' +
+          (failed.length ? ' from available sources' : '')) +
+      (failed.length ? '<small>Unavailable sources: ' + escapeHtml(failed.join(", ")) + '.</small>' : '') +
       (capped.length
-        ? '<small class="signal-readout__cap">Results may be limited (' +
-          escapeHtml(capped.join(", ")) + ' reached the per-request cap of ' +
-          formatNumber(signalState.service ? signalState.service.PAGE_CAP : 600) +
-          '). Zoom in or narrow the window to inspect a smaller sample; results can still be capped.</small>'
+        ? '<small class="signal-readout__cap">There may be more. We show the first ' + formatNumber(signalState.service ? signalState.service.PAGE_CAP : 600) +
+          ' of each type (' + escapeHtml(capped.join(", ")) + '). Zoom in or filter to see others.</small>'
         : '') +
       (filteredTotal && !anyUnknown
-        ? '<small>≈' + formatNumber(filteredTotal) + ' match these filters countywide (planner estimate)</small>'
-        : '') +
-      (eligTotal ? '<small>' + formatNumber(eligTotal) + ' eligible Signals across Broward (all dates)</small>' : '');
+        ? '<small>About ' + formatNumber(filteredTotal) + ' match these filters countywide.</small>'
+        : '');
   }
 
   var signalLoadTimer = 0;
@@ -1882,7 +1816,7 @@
     } catch (error) {
       reportAvailability({});
       document.dispatchEvent(new CustomEvent('fs-coverage',{detail:['Sources unavailable. Loaded records may be out of date.']}));
-      if (host) host.innerHTML = '<p class="signal-error">Signals are temporarily unavailable. No substitute data is shown.</p>';
+      if (host) host.innerHTML = '<p class="signal-error">Records are temporarily unavailable. Try again later.</p>';
     } finally {
       if (host) host.removeAttribute("data-loading");
     }
@@ -1899,7 +1833,7 @@
   async function initSignalLayer() {
     if (!state.map || !window.FloridaSignalV1 || !el("[data-signal-controls]")) return;
     var host = el("[data-signal-controls]");
-    host.innerHTML = '<p class="signal-loading">Loading Signals…</p>';
+    host.innerHTML = '<p class="signal-loading">Loading records…</p>';
     signalState.service = window.FloridaSignalV1.createService({ supabaseUrl: SUPABASE_URL, key: SUPABASE_KEY });
     // Unbounded eligible totals first (server-side counts only — no rows transferred).
     if (new URLSearchParams(location.search).get("embed")!=="map") signalState.service.totals({}).then(function (t) { signalState.totals = t; renderSignalCounts(); }).catch(function () {});
@@ -1990,18 +1924,17 @@
     }
     list.innerHTML = candidates.map(function (record, index) {
       const value = Number(permitDeclaredValue(record) || 0);
-      const operator = record.contractor_name ? titleCase(record.contractor_name) : "Operator not listed";
+      const operator = record.contractor_name ? titleCase(record.contractor_name) : "Not listed";
       const tags = recordTaxonomy(record).concat(["format:lead-card", "qualification:" + state.leadLens]);
       return '<div class="lead-card-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><button class="lead-card" type="button" data-lead-index="' + index + '">' +
         '<span class="lead-card__date">Applied ' + escapeHtml(formatDate(record.applied_date, { month: "short", day: "numeric", timeZone: "America/New_York" })) + '</span>' +
         '<h3>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</h3>' +
         placeSignature(record) +
-        taxonomyLine(tags, "Field lens") +
-        (isAssociationRecord(record) && record.owner_name ? '<p class="lead-card__association">Association record · ' + escapeHtml(titleCase(record.owner_name)) + '</p>' : '') +
-        '<dl><div><dt>Scope</dt><dd>' + escapeHtml(record.work_type ? titleCase(record.work_type.replace(/_/g, " ")) : record.permit_type || "Permit") + '</dd></div><div><dt>Value</dt><dd>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Not listed") + '</dd></div><div><dt>Operator</dt><dd>' + escapeHtml(operator) + '</dd></div><div><dt>Status</dt><dd>' + escapeHtml(record.status || "Filed") + '</dd></div></dl>' +
-        '<span class="lead-card__id">' + escapeHtml(record.permit_number || "Permit ID pending") + '</span><span class="lead-card__map-cta"><i aria-hidden="true"></i>Open exact filing on map <b>→</b></span></button>' + recordShareMarkup(record) + '</div>';
+        taxonomyLine(tags) +
+        (isAssociationRecord(record) && record.owner_name ? '<p class="lead-card__association">Association: ' + escapeHtml(titleCase(record.owner_name)) + '</p>' : '') +
+        '<dl><div><dt>Scope</dt><dd>' + escapeHtml(record.work_type ? titleCase(record.work_type.replace(/_/g, " ")) : record.permit_type || "Permit") + '</dd></div><div><dt>Value</dt><dd>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Not listed") + '</dd></div><div><dt>Contractor</dt><dd>' + escapeHtml(operator) + '</dd></div><div><dt>Status</dt><dd>' + escapeHtml(record.status || "Filed") + '</dd></div></dl>' +
+        '<span class="lead-card__id">' + escapeHtml(record.permit_number || "Permit ID pending") + '</span><span class="lead-card__map-cta">Open on map</span></button>' + recordShareMarkup(record) + '</div>';
     }).join("");
-    bindRecordSharing(list);
     els("[data-lead-index]", list).forEach(function (button) {
       button.addEventListener("click", function () { focusRecordOnMap(state.leadResults[Number(button.dataset.leadIndex)]); });
     });
@@ -2065,14 +1998,13 @@
     matches.sort(function (a, b) { return String(b.applied_date || "").localeCompare(String(a.applied_date || "")) || String(b.last_seen_at || "").localeCompare(String(a.last_seen_at || "")); });
     state.searchResults = matches;
     const status = matches.length ? (matches.length === 24 ? "Showing the first 24 matching records" : formatNumber(matches.length) + " matching record" + (matches.length === 1 ? "" : "s")) : "No matching public records found";
-    const scope = "live permit table · limited to 24 results" + (workType ? " · work type only; contractor names excluded" : "");
+    const scope = "Fort Lauderdale permits" + (workType ? ". Contractor names are not searched." : "");
     resultsNode.innerHTML = '<div class="record-search-results__head"><p><strong>' + escapeHtml(status) + '</strong><span>“' + escapeHtml(query) + '” · ' + escapeHtml(scope) + '</span></p><button type="button" data-close-search aria-label="Close search results">×</button></div>' +
       (matches.length ? '<div class="record-result-list">' + matches.map(function (record, index) {
         const value = Number(permitDeclaredValue(record) || 0);
         const tags = recordTaxonomy(record).concat(["format:search-result"]);
-        return '<div class="record-result-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><button class="record-result" type="button" data-record-result="' + index + '"><span class="record-result__type">' + escapeHtml(record.permit_type || record.permit_category || "Permit") + '</span><strong>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</strong>' + placeSignature(record) + taxonomyLine(tags, "Filed under") + '<span>' + escapeHtml(record.contractor_name ? titleCase(record.contractor_name) : "Contractor not listed") + '</span><em>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Value not listed") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</em></button>' + recordShareMarkup(record) + '</div>';
+        return '<div class="record-result-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><button class="record-result" type="button" data-record-result="' + index + '"><span class="record-result__type">' + escapeHtml(record.permit_type || record.permit_category || "Permit") + '</span><strong>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</strong>' + placeSignature(record) + taxonomyLine(tags) + '<span>' + escapeHtml(record.contractor_name ? titleCase(record.contractor_name) : "Contractor not listed") + '</span><em>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Value not listed") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</em></button>' + recordShareMarkup(record) + '</div>';
       }).join("") + '</div>' : '<p class="record-search__empty">Try a street name, permit number, company, or work type such as roof, seawall or demolition.</p>');
-    bindRecordSharing(resultsNode);
     els("[data-record-result]", resultsNode).forEach(function (button) {
       button.addEventListener("click", function () {
         const record = state.searchResults[Number(button.dataset.recordResult)];
@@ -2125,11 +2057,11 @@
       state.stormPayload = data;
       if (status) status.textContent = storms.length ? storms.map(function (storm) { return storm.name + " · " + storm.classification + " " + storm.intensity + " kt"; }).join(" · ") : "No named Atlantic storms active";
       const promiseStatus = el("#promise-storm-status");
-      if (promiseStatus) promiseStatus.textContent = storms.length ? formatNumber(storms.length) + " Atlantic system" + (storms.length === 1 ? "" : "s") + " active · NHC live" : "NHC outlook live · standing by";
+      if (promiseStatus) promiseStatus.textContent = storms.length ? formatNumber(storms.length) + " Atlantic system" + (storms.length === 1 ? "" : "s") + " active" : "No named storms";
       const responseState = el("#storm-response-state");
-      if (responseState) responseState.textContent = storms.length ? formatNumber(storms.length) + " Atlantic system" + (storms.length === 1 ? "" : "s") : "Standby";
+      if (responseState) responseState.textContent = storms.length ? formatNumber(storms.length) + " Atlantic system" + (storms.length === 1 ? "" : "s") : "No named storms";
       const newest = storms[0];
-      if (updated) updated.textContent = newest && newest.lastUpdate ? "NHC " + formatDate(newest.lastUpdate, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "NHC live";
+      if (updated) updated.textContent = newest && newest.lastUpdate ? "NHC " + formatDate(newest.lastUpdate, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "";
       renderStormOperations(data);
       renderGraphicDesk();
       renderStormPromo();
@@ -2138,7 +2070,7 @@
       const promiseStatus = el("#promise-storm-status");
       if (promiseStatus) promiseStatus.textContent = "Official NHC outlook · open source";
       const responseState = el("#storm-response-state");
-      if (responseState) responseState.textContent = "Source check needed";
+      if (responseState) responseState.textContent = "Unavailable";
       if (updated) updated.textContent = "Source link active";
       renderStormOperations(null);
       renderGraphicDesk();
@@ -2199,8 +2131,6 @@
           } else {
             video.hidden = true;
           }
-          els("[data-mobile-meeting-title]").forEach(function (node) { node.textContent = meeting.title; });
-          els("[data-mobile-meeting-date]").forEach(function (node) { node.textContent = date.textContent + " · " + meeting.location; });
           meetingIndex += 1;
         }
         renderMeeting();
@@ -2213,21 +2143,17 @@
         agenda.href = payload.calendar_url;
         agenda.textContent = "Official calendar ↗";
         video.hidden = true;
-        els("[data-mobile-meeting-title]").forEach(node => { node.textContent = NO_WATCHED_MEETINGS; });
-        els("[data-mobile-meeting-date]").forEach(node => { node.textContent = "Fort Lauderdale Legistar"; });
       }
       renderMeetingPage(meetings, payload);
       renderGraphicDesk();
     } catch (error) {
       if (date && title && meta && agenda && video) {
-        date.textContent = "Source check needed";
+        date.textContent = "Unavailable";
         title.textContent = "Open the official meeting calendar";
         meta.textContent = "No meeting is being inferred from stale data";
         agenda.href = "https://fortlauderdale.legistar.com/Calendar.aspx";
         agenda.textContent = "Official calendar ↗";
         video.hidden = true;
-        els("[data-mobile-meeting-title]").forEach(node => { node.textContent = "Official calendar data is unavailable."; });
-        els("[data-mobile-meeting-date]").forEach(node => { node.textContent = "Source check needed"; });
       }
       state.meetings = [];
       state.calendarStatus = "unavailable";
@@ -2241,8 +2167,8 @@
     if (!list) return;
     const count = el("#meeting-count");
     const updated = el("#meeting-feed-updated");
-    if (count) count.textContent = formatNumber(meetings.length) + (payload.partial ? " meetings verified · partial calendar" : " upcoming meetings watched");
-    if (updated) updated.textContent = "Official calendar checked " + formatDate(payload.updated_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET · refreshed every 15 minutes";
+    if (count) count.textContent = formatNumber(meetings.length) + (payload.partial ? " meetings confirmed so far" : meetings.length === 1 ? " upcoming meeting" : " upcoming meetings");
+    if (updated) updated.textContent = "Official calendar checked " + formatDate(payload.updated_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET";
 
     function meetingType(meeting) {
       const value = meeting.title.toLowerCase();
@@ -2256,7 +2182,7 @@
       const emptyLabel = state.calendarStatus === "verified-empty" ? NO_WATCHED_MEETINGS : "No published meetings match this view.";
       list.innerHTML = visible.map(function (meeting) {
         const meetingDate = new Date(meeting.date + "T12:00:00");
-        const daysAway = Math.max(0, Math.ceil((meetingDate.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000));
+        const daysAway = Math.max(0, Math.floor((meetingDate.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000));
         const agendaLabel = (meeting.link_label || (meeting.agenda_available ? "Agenda" : "Agenda source")) + " ↗";
         const type = meetingType(meeting);
         const tags = ["format:meeting", "market:" + tagSlug(meeting.market || "broward"), "county:" + tagSlug(meeting.county || "broward-county"), "city:" + tagSlug(meeting.city || "fort-lauderdale"), "topic:" + type, "source:" + tagSlug(meeting.source), "geography:" + tagSlug(meeting.location || meeting.city || "broward"), meeting.agenda_available ? "urgency:agenda-posted" : "urgency:agenda-watch"];
@@ -2264,7 +2190,7 @@
         const watchLabel = type === "industry" ? "Industry" : type === "development" ? "Development review" : type === "commission" ? "Commission" : "Public board";
         return '<article class="meeting-row" data-signal-tags="' + taxonomyAttribute(tags) + '">' +
           '<div class="meeting-row__date"><span>' + escapeHtml(formatDate(meetingDate, { weekday: "short" })) + '</span><strong>' + escapeHtml(formatDate(meetingDate, { day: "numeric" })) + '</strong><small>' + escapeHtml(formatDate(meetingDate, { month: "short" })) + ' · ' + escapeHtml(meeting.time || "Time pending") + '</small></div>' +
-          '<div class="meeting-row__body"><p>' + escapeHtml(watchLabel) + ' · ' + escapeHtml(daysAway ? "in " + daysAway + " days" : "today") + '</p><h2>' + escapeHtml(meeting.title) + '</h2><span>' + escapeHtml(meeting.location || "Location pending") + '</span><small>' + escapeHtml(meeting.source) + '</small></div>' +
+          '<div class="meeting-row__body"><p><span>' + escapeHtml(watchLabel) + ', ' + escapeHtml(daysAway > 1 ? "in " + daysAway + " days" : daysAway ? "tomorrow" : "today") + '</span></p><h2>' + escapeHtml(meeting.title) + '</h2><span>' + escapeHtml(meeting.location || "Location pending") + '</span><small>' + escapeHtml(meeting.source) + '</small></div>' +
           '<div class="meeting-row__actions"><a class="meeting-row__details" href="' + escapeHtml(meetingUrl) + '" target="_blank" rel="noreferrer">' + agendaLabel + '</a>' +
           (meeting.watch_url ? '<a class="meeting-row__watch" href="' + escapeHtml(meeting.watch_url) + '" target="_blank" rel="noreferrer"><span class="meeting-tv" aria-hidden="true"></span>Watch live</a>' : '') +
           (meeting.ical_url ? '<a class="meeting-row__calendar" href="' + escapeHtml(meeting.ical_url) + '" target="_blank" rel="noreferrer" aria-label="Add ' + escapeHtml(meeting.title) + ' to calendar">＋ Calendar</a>' : '') +
@@ -2290,14 +2216,10 @@
       if (!response.ok) throw new Error("Agenda recon unavailable");
       const payload = await response.json();
       const items = Array.isArray(payload.items) ? payload.items : [];
-      const rooms = el("#recon-rooms");
-      const packets = el("#recon-packets");
-      const properties = el("#recon-properties");
       const status = el("#recon-map-status");
-      if (rooms) rooms.textContent = formatNumber(payload.rooms_watched);
-      if (packets) packets.textContent = formatNumber(payload.packets_posted);
-      if (properties) properties.textContent = formatNumber(payload.properties_cleared);
-      if (window.L) {
+      const workbench = mapNode.closest(".recon-workbench");
+      if (workbench) workbench.hidden = !items.length;
+      if (window.L && items.length) {
         const reconMap = L.map(mapNode, { zoomControl: true, scrollWheelZoom: false, attributionControl: true }).setView([26.129, -80.144], 12);
         addBasemap(reconMap);
         addMapBrand(reconMap);
@@ -2308,19 +2230,19 @@
           const street = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + point.join(",");
           const satellite = "https://www.google.com/maps/@?api=1&map_action=map&center=" + point.join(",") + "&zoom=19&basemap=satellite";
           const reconTags = uniqueTags(["format:agenda-recon", "market:" + tagSlug(item.market || "broward"), "county:" + tagSlug(item.county || "broward-county"), "city:" + tagSlug(item.city || "fort-lauderdale"), "topic:agenda-recon", "source:official-agenda"].concat(item.neighborhood ? ["neighborhood:" + tagSlug(item.neighborhood)] : []).concat(item.zip ? ["zip:" + tagSlug(item.zip)] : []));
-          L.circleMarker(point, { radius: 8, color: "#071b32", weight: 2, fillColor: "#ffcf4a", fillOpacity: .95 }).addTo(reconMap).bindPopup('<div class="popup-kicker">Agenda Recon · item ' + escapeHtml(item.item_number) + '</div><div class="popup-title">' + escapeHtml(item.property_address) + '</div><div class="popup-meta">' + escapeHtml(item.meeting_title) + '</div><div class="popup-actions"><a href="' + escapeHtml(street) + '" target="_blank" rel="noreferrer"><span>◉</span>Street</a><a href="' + escapeHtml(satellite) + '" target="_blank" rel="noreferrer"><span>◇</span>Satellite</a><a href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noreferrer"><span>↗</span>Packet</a><button type="button" data-report-add data-report-id="agenda:' + escapeHtml(item.source_hash || item.source_url) + '" data-report-title="' + escapeHtml(item.property_address + " · " + item.meeting_title) + '" data-report-meta="' + escapeHtml(item.meeting_date + " · item " + item.item_number) + '" data-report-url="' + escapeHtml(item.source_url) + '" data-report-tags="' + taxonomyAttribute(reconTags) + '"><span>＋</span>Add to report</button></div>');
+          L.circleMarker(point, { radius: 8, color: "#071b32", weight: 2, fillColor: "#ffcf4a", fillOpacity: .95 }).addTo(reconMap).bindPopup('<div class="popup-kicker">Agenda item ' + escapeHtml(item.item_number) + '</div><div class="popup-title">' + escapeHtml(item.property_address) + '</div><div class="popup-meta">' + escapeHtml(item.meeting_title) + '</div><div class="popup-actions"><a href="' + escapeHtml(street) + '" target="_blank" rel="noreferrer"><span>◉</span>Street</a><a href="' + escapeHtml(satellite) + '" target="_blank" rel="noreferrer"><span>◇</span>Satellite</a><a href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noreferrer"><span>↗</span>Packet</a><button type="button" data-report-add data-report-id="agenda:' + escapeHtml(item.source_hash || item.source_url) + '" data-report-title="' + escapeHtml(item.property_address + " · " + item.meeting_title) + '" data-report-meta="' + escapeHtml(item.meeting_date + " · item " + item.item_number) + '" data-report-url="' + escapeHtml(item.source_url) + '" data-report-tags="' + taxonomyAttribute(reconTags) + '"><span>＋</span>Add to report</button></div>');
         });
         if (bounds.length) reconMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 15 });
       }
-      if (status) status.textContent = items.length ? formatNumber(items.length) + " source-cleared agenda propert" + (items.length === 1 ? "y" : "ies") : "No future property item has cleared the source gate yet";
+      if (status) status.textContent = items.length ? formatNumber(items.length) + " propert" + (items.length === 1 ? "y" : "ies") + " mapped" : "No properties mapped yet";
       results.innerHTML = items.length ? items.map(function (item) {
         const tags = uniqueTags(["format:agenda-recon", "market:" + tagSlug(item.market || "broward"), "county:" + tagSlug(item.county || "broward-county"), "city:" + tagSlug(item.city || "fort-lauderdale"), "topic:agenda-recon", "source:official-agenda"].concat(item.neighborhood ? ["neighborhood:" + tagSlug(item.neighborhood)] : []).concat(item.zip ? ["zip:" + tagSlug(item.zip)] : []));
         return '<article class="recon-result" data-signal-tags="' + taxonomyAttribute(tags) + '"><p>' + escapeHtml(item.meeting_date) + ' · item ' + escapeHtml(item.item_number) + '</p><h3>' + escapeHtml(item.property_address) + '</h3><span>' + escapeHtml(item.proposed_action || item.meeting_title) + '</span><div><a href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noreferrer">Open cited packet ↗</a><a href="' + PUBLIC_ROUTES.neighborhoods + '?q=' + encodeURIComponent(item.property_address) + '">Open field map →</a><button type="button" data-report-add data-report-id="agenda:' + escapeHtml(item.source_hash || item.source_url) + '" data-report-title="' + escapeHtml(item.property_address + " · " + item.meeting_title) + '" data-report-meta="' + escapeHtml(item.meeting_date + " · item " + item.item_number) + '" data-report-url="' + escapeHtml(item.source_url) + '" data-report-tags="' + taxonomyAttribute(tags) + '">＋ Add to report</button></div></article>';
-      }).join("") : '<p class="meeting-empty"><strong>Watching, not guessing.</strong> No upcoming official packet currently contains a property item that has completed extraction, coordinate resolution and editorial clearance.</p>';
+      }).join("") : '<p class="meeting-empty">No properties from upcoming agendas are ready to map.</p>';
     } catch (error) {
-      results.innerHTML = '<p class="meeting-empty">Agenda sweep is temporarily unavailable. No older or inferred property pins are being substituted.</p>';
+      results.innerHTML = '<p class="meeting-empty">Agendas are temporarily unavailable. Try again later.</p>';
       const status = el("#recon-map-status");
-      if (status) status.textContent = "Source check needed";
+      if (status) status.textContent = "Unavailable";
     }
   }
 
@@ -2331,7 +2253,7 @@
     const mapWindow = el("#storm-map-window");
     if (mapWindow) {
       const dates = records.map(function (record) { return record.applied_date; }).filter(Boolean).sort();
-      mapWindow.textContent = dates.length ? "Application window · " + formatDate(dates[0], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + "–" + formatDate(dates[dates.length - 1], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + " · mapped points only" : "Application-date window unavailable; no batch-pull date substituted.";
+      mapWindow.textContent = dates.length ? "Filed " + formatDate(dates[0], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + "–" + formatDate(dates[dates.length - 1], { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) + "" : "Filing dates unavailable.";
     }
     const preparation = state.records.filter(function (record) { return /(roof|impact|shutter|generator|seawall|sea wall|drain|flood|elevation|window|door)/i.test([record.permit_type, record.permit_category, record.description].join(" ")); });
     const openings = state.records.filter(function (record) { return /(impact|shutter|window|door|glazing|opening)/i.test([record.permit_type, record.permit_category, record.description, record.work_type].join(" ")); });
@@ -2346,8 +2268,8 @@
     if (!list) return;
     list.innerHTML = records.slice(0, 7).map(function (record) {
       const tags = recordTaxonomy(record).concat(["format:storm-spotlight"]);
-      return '<a class="storm-record" data-signal-tags="' + taxonomyAttribute(tags) + '" href="' + recordUrl(record) + '">' + taxonomyLine(tags, "Readiness lens") + '<strong>' + escapeHtml(recordHeadline(record)) + '</strong><span>' + escapeHtml(record.permit_number || "Public record") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", timeZone: "America/New_York" })) + '</span></a>';
-    }).join("") || '<p class="muted">No storm-relevant filings are present in the current map sample.</p>';
+      return '<a class="storm-record" data-signal-tags="' + taxonomyAttribute(tags) + '" href="' + recordUrl(record) + '">' + taxonomyLine(tags) + '<strong>' + escapeHtml(recordHeadline(record)) + '</strong><span>' + escapeHtml(record.permit_number || "Public record") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", timeZone: "America/New_York" })) + '</span></a>';
+    }).join("") || '<p class="muted">No storm-related filings on the map right now.</p>';
   }
 
   function renderGraphicDesk() {
@@ -2481,7 +2403,7 @@
         '<div class="graphic-card__top"><p>' + escapeHtml(kicker) + '</p><span>' + escapeHtml(settings.status || "REAL RECORD") + '</span></div>' +
         '<span class="graphic-card__crest" aria-hidden="true"><img src="/assets/mark-full-color.png" alt=""></span>' +
         '<h2>' + title + '</h2><p class="graphic-card__dek">' + dek + '</p>' + openLink + '<div class="graphic-card__body">' + body + '</div>' +
-        '<p class="graphic-card__clock">' + escapeHtml(settings.clock || "Public event date · data update shown") + '</p><a class="graphic-card__sponsor" href="mailto:desk@thefloridasignal.com?subject=' + encodeURIComponent("Sponsor Florida Signal graphic: " + slug) + '"><span>Present this intelligence</span><strong>Your logo here ↗</strong></a>' +
+        '<p class="graphic-card__clock">' + escapeHtml(settings.clock || "Public event date · data update shown") + '</p>' +
         '<div class="graphic-card__brand"><span><img src="/assets/' + (settings.tone === "navy" ? "mark-white.png" : "mark-full-color.png") + '" alt=""><b>Florida Signal</b><small>Development intelligence</small></span><time>' + escapeHtml(settings.stamp || applicationWindowStamp) + '</time><div>' +
         '<a class="publish-social publish-social--x" data-network="X" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareTitle) + '&url=' + encodeURIComponent(pageUrl) + '" target="_blank" rel="noreferrer" aria-label="Share on X">X</a>' +
         '<a class="publish-social publish-social--linkedin" data-network="LinkedIn" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(pageUrl) + '" target="_blank" rel="noreferrer" aria-label="Share on LinkedIn">in</a>' +
@@ -2616,7 +2538,7 @@
     if (day) day.textContent = "Diagram of the day · " + new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "America/New_York" }).format(new Date());
     if (title) title.textContent = "What Fort Lauderdale is building";
     if (detail) detail.textContent = dates.length ? "Mapped permits · applied " + formatDate(dates[0], { month: "short", day: "numeric" }) + "–" + formatDate(dates[dates.length - 1], { month: "short", day: "numeric" }) : "Current mapped application window";
-    if (insight) insight.textContent = leader && leader.value ? leader.label + " leads: " + formatNumber(leader.value) + " records · " + formatNumber(share) + "% of the categories shown. We connect trade mix, place and filing time to uncover momentum intelligence." : "No classified permit mix is available in the current mapped sample.";
+    if (insight) insight.textContent = leader && leader.value ? leader.label + " leads: " + formatNumber(leader.value) + " records · " + formatNumber(share) + "% of the categories shown." : "No classified permit mix is available in the current mapped sample.";
     chart.setAttribute("aria-label", categories.map(function (category) { return category.label + " " + formatNumber(category.value); }).join(", ") + ". Current mapped permit application sample.");
   }
 
@@ -2644,7 +2566,7 @@
       if (dayDate) dayDate.textContent = "Application-date feed unavailable";
       if (weekCount) weekCount.textContent = "—";
       if (weekTrend) weekTrend.textContent = "Comparison unavailable";
-      if (weekDates) weekDates.textContent = "No system time substituted";
+      if (weekDates) weekDates.textContent = "Dates unavailable";
       return;
     }
     const latestKey = dates[dates.length - 1];
@@ -2666,6 +2588,7 @@
       trend = change === 0 ? "Flat" : (change > 0 ? "+" + formatNumber(change) + "%" : formatNumber(change) + "%");
     }
     if (dayCount) dayCount.textContent = formatNumber(latestDayCount);
+    if (dayCount && dayCount.nextSibling) dayCount.nextSibling.textContent = latestDayCount === 1 ? " permit application" : " permit applications";
     if (dayDate) dayDate.textContent = "Applied " + formatDate(latestKey, { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
     if (weekCount) weekCount.textContent = formatNumber(currentTotal);
     if (weekTrend) weekTrend.textContent = trend;
@@ -2679,10 +2602,8 @@
     const diagramIndex = panels.findIndex(function (panel) { return panel.classList.contains("diagram-watch"); });
     if (diagramIndex > 1) panels.splice(1, 0, panels.splice(diagramIndex, 1)[0]);
     const indexLabel = el("[data-flip-index]", flipper);
-    const progress = el(".data-flipper__progress span", flipper);
     let index = 0;
-    let timer;
-    function show(next, manual) {
+    function show(next) {
       index = (next + panels.length) % panels.length;
       panels.forEach(function (panel, panelIndex) {
         const active = panelIndex === index;
@@ -2690,92 +2611,12 @@
         panel.classList.toggle("is-active", active);
       });
       if (indexLabel) indexLabel.textContent = (index + 1) + " / " + panels.length;
-      if (progress) {
-        progress.style.animation = "none";
-        void progress.offsetWidth;
-        progress.style.animation = "";
-      }
-      window.clearInterval(timer);
-      timer = window.setInterval(function () { show(index + 1, false); }, 6000);
-      if (manual) flipper.classList.add("was-manual");
     }
     const prev = el("[data-flip-prev]", flipper);
     const next = el("[data-flip-next]", flipper);
-    if (prev) prev.addEventListener("click", function () { show(index - 1, true); });
-    if (next) next.addEventListener("click", function () { show(index + 1, true); });
-    flipper.addEventListener("mouseenter", function () { window.clearInterval(timer); flipper.classList.add("is-paused"); });
-    flipper.addEventListener("mouseleave", function () { flipper.classList.remove("is-paused"); show(index, false); });
-    flipper.addEventListener("focusin", function () { window.clearInterval(timer); flipper.classList.add("is-paused"); });
-    flipper.addEventListener("focusout", function () { flipper.classList.remove("is-paused"); show(index, false); });
-    show(0, false);
-  }
-
-  function initHeroSequence() {
-    const sequence = el("[data-hero-sequence]");
-    if (!sequence) return;
-    const photos = els("[data-hero-photo]", sequence);
-    const caption = el("[data-hero-caption]", sequence);
-    const counter = el("[data-hero-photo-index]", sequence);
-    const rails = els(".hero-sequence-rail i", sequence);
-    if (photos.length < 2) return;
-    let index = 0;
-    let timer = null;
-    function show(next) {
-      index = (next + photos.length) % photos.length;
-      photos.forEach(function (photo, photoIndex) { photo.classList.toggle("is-active", photoIndex === index); });
-      rails.forEach(function (rail, railIndex) { rail.classList.toggle("is-active", railIndex === index); });
-      if (caption) caption.textContent = photos[index].getAttribute("data-caption") || "Fort Lauderdale field view";
-      if (counter) counter.textContent = String(index + 1).padStart(2, "0") + " / " + String(photos.length).padStart(2, "0");
-    }
-    function start() {
-      window.clearInterval(timer);
-      timer = window.setInterval(function () { if (!document.hidden) show(index + 1); }, 5200);
-    }
-    sequence.addEventListener("mouseenter", function () { window.clearInterval(timer); });
-    sequence.addEventListener("mouseleave", start);
-    sequence.addEventListener("focusin", function () { window.clearInterval(timer); });
-    sequence.addEventListener("focusout", start);
+    if (prev) prev.addEventListener("click", function () { show(index - 1); });
+    if (next) next.addEventListener("click", function () { show(index + 1); });
     show(0);
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) start();
-  }
-
-  function initMobileLiveRail() {
-    const viewport = el("[data-mobile-live-rail]");
-    if (!viewport) return;
-    const cards = els("[data-mobile-live-card]", viewport);
-    const position = el("[data-mobile-live-position]");
-    if (cards.length < 2) return;
-    let index = 0;
-    let pauseUntil = 0;
-    let scrollFrame = 0;
-    function updatePosition() {
-      if (position) position.textContent = "Auto · " + (index + 1) + " / " + cards.length;
-    }
-    function syncIndex() {
-      let nearest = 0;
-      let distance = Infinity;
-      cards.forEach(function (card, cardIndex) {
-        const delta = Math.abs(card.offsetLeft - 14 - viewport.scrollLeft);
-        if (delta < distance) { distance = delta; nearest = cardIndex; }
-      });
-      index = nearest;
-      updatePosition();
-    }
-    function advance() {
-      if (window.innerWidth > 620 || document.hidden || Date.now() < pauseUntil) return;
-      index = (index + 1) % cards.length;
-      viewport.scrollTo({ left: Math.max(0, cards[index].offsetLeft - 14), behavior: "smooth" });
-      updatePosition();
-    }
-    viewport.addEventListener("pointerdown", function () { pauseUntil = Date.now() + 15000; });
-    viewport.addEventListener("focusin", function () { pauseUntil = Date.now() + 15000; });
-    viewport.addEventListener("scroll", function () {
-      window.cancelAnimationFrame(scrollFrame);
-      scrollFrame = window.requestAnimationFrame(syncIndex);
-    }, { passive: true });
-    updatePosition();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    window.setInterval(advance, 4600);
   }
 
   function initHomepagePriority() {
@@ -2835,7 +2676,7 @@
         '<span>' + escapeHtml(recordPlace(record)) + (Number.isFinite(distance) ? ' · ' + distance.toFixed(1) + ' mi' : '') + '</span>' +
         '<strong>' + escapeHtml(recordHeadline(record)) + '</strong>' +
         '<small>' + escapeHtml(record.permit_number || "Public filing") + ' · applied ' + escapeHtml(formatDate(record.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</small>' +
-        taxonomyLine(tags, "Field lens") + '<b>Open exact filing →</b></a>';
+        taxonomyLine(tags) + '<b>Open exact filing →</b></a>';
     }
 
     function plotRecords(records, origin, label) {
@@ -2871,7 +2712,7 @@
       const ranked = records.map(function (record) { return { record: record, distance: recordDistanceMiles(origin, record) }; }).sort(function (a, b) { return a.distance - b.distance; }).slice(0, 5);
       const nearby = ranked.filter(function (item) { return item.distance <= 5; });
       const shown = nearby.length ? nearby : ranked.slice(0, 3);
-      status.textContent = (nearby.length ? formatNumber(nearby.length) + " nearest mapped filings within five miles." : "No mapped filing is within five miles; showing the nearest current signals.") + " Application dates—not batch arrival dates.";
+      status.textContent = (nearby.length ? formatNumber(nearby.length) + " nearest mapped filings within five miles." : "No mapped filing is within five miles; showing the closest ones.") + "";
       results.innerHTML = shown.map(function (item) { return resultMarkup(item.record, item.distance); }).join("");
       plotRecords(shown.map(function (item) { return item.record; }), origin, "Your current location");
     }
@@ -2891,7 +2732,7 @@
         results.innerHTML = "";
         return;
       }
-      status.textContent = formatNumber(matches.length) + " current mapped filing" + (matches.length === 1 ? "" : "s") + " match this field point. Application dates—not batch arrival dates.";
+      status.textContent = formatNumber(matches.length) + " current mapped filing" + (matches.length === 1 ? "" : "s") + " match.";
       results.innerHTML = matches.slice(0, 5).map(function (record) { return resultMarkup(record, NaN); }).join("");
       plotRecords(matches.slice(0, 5), null, query);
     }
@@ -2929,7 +2770,7 @@
     if (el(".city-interests", form)) return;
     const preferences = document.createElement("details");
     preferences.className = "signup-preferences";
-    preferences.innerHTML = '<summary><span>Personalize your brief</span><strong>Fort Lauderdale · All intel</strong></summary><div class="signup-preferences__body"></div>';
+    preferences.innerHTML = '<summary><span>Choose cities and topics</span><strong>Fort Lauderdale, all topics</strong></summary><div class="signup-preferences__body"></div>';
     const preferenceBody = el(".signup-preferences__body", preferences);
     const fieldset = document.createElement("fieldset");
     fieldset.className = "city-interests";
@@ -2942,7 +2783,7 @@
     preferenceBody.appendChild(fieldset);
     const summary = el("summary strong", preferences);
     let selectedCityLabel = "Fort Lauderdale";
-    let selectedInterestLabel = "All intel";
+    let selectedInterestLabel = "All topics";
     function updatePreferenceSummary() { summary.textContent = selectedCityLabel + " · " + selectedInterestLabel; }
     function updateSummary() {
       const selected = els('input[name="cities"]:checked', fieldset).map(function (input) {
@@ -2969,7 +2810,7 @@
     form.insertBefore(preferences, message || null);
     function updateInterestSummary() {
       const selected = els('input[name="interests"]:checked', interestSet);
-      selectedInterestLabel = selected.length === BRIEF_INTERESTS.length ? "All intel" : selected.length ? selected.length + " topics" : "Choose topics";
+      selectedInterestLabel = selected.length === BRIEF_INTERESTS.length ? "All topics" : selected.length ? selected.length + " topics" : "Choose topics";
       updatePreferenceSummary();
     }
     interestSet.addEventListener("change", updateInterestSummary);
@@ -3013,7 +2854,7 @@
           els('input[name="cities"]', form).forEach(function (checkbox) { checkbox.checked = checkbox.value === ACTIVE_CITY; });
           els('input[name="interests"]', form).forEach(function (checkbox) { checkbox.checked = true; });
           const preferenceSummary = el(".signup-preferences summary strong", form);
-          if (preferenceSummary) preferenceSummary.textContent = "Fort Lauderdale · All intel";
+          if (preferenceSummary) preferenceSummary.textContent = "Fort Lauderdale, all topics";
           const prompt = form.closest(".brief-prompt");
           if (prompt) window.setTimeout(function () { const close = el("[data-brief-prompt-close]", prompt); if (close) close.click(); }, 900);
         } catch (error) {
@@ -3076,44 +2917,6 @@
     }, 300);
   }
 
-  function initSponsorInventory() {
-    const footer = el(".site-footer");
-    if (!footer || el(".site-sponsor-rail")) return;
-    const pageName = titleCase(document.body.getAttribute("data-page") || "Florida Signal");
-    const rail = document.createElement("aside");
-    rail.className = "site-sponsor-rail";
-    rail.setAttribute("aria-label", "Florida Signal sponsorship availability");
-    rail.innerHTML = '<div class="shell"><i class="site-sponsor-rail__signal" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Presented intelligence · ' + escapeHtml(pageName) + '</span><strong>Put your brand beside the data people use.</strong><a href="mailto:desk@thefloridasignal.com?subject=' + encodeURIComponent("Florida Signal " + pageName + " sponsorship") + '">Sponsor this desk →</a></div>';
-    footer.parentNode.insertBefore(rail, footer);
-  }
-
-  function initCrossPagePromo() {
-    const page = document.body.getAttribute("data-page") || "home";
-    if (page === "home" || document.body.hasAttribute("data-inside") || el(".cross-page-promo")) return;
-    const promos = {
-      neighborhoods: { image: "/social/graphic-desk/place-lens.png", alt: "Florida Signal neighborhood and ZIP intelligence diagram", kicker: "From the field to the pattern", title: "See what the mapped filings add up to.", copy: "Live diagrams turn block-level records into neighborhood momentum.", label: "Open the Data Room", url: PUBLIC_ROUTES.graphics + "#place-lens", target: ".live-map-stage" },
-      meetings: { image: "/assets/photos/fort-lauderdale-barrier-island-skyline-adobe-257427799.jpg", alt: "Fort Lauderdale skyline and waterways", kicker: "From agenda to address", title: "Take the meeting into the field.", copy: "Open cited properties, nearby filings and neighborhood context on the live map.", label: "Open the live map", url: PUBLIC_ROUTES.neighborhoods + "#full-map", target: ".meeting-board" },
-      storm: { image: "/assets/photos/fort-lauderdale-construction-cranes-adobe-490952530.jpg", alt: "Tower cranes above Fort Lauderdale construction", kicker: "Beyond the weather window", title: "See the development pipeline still moving.", copy: "Switch from readiness records to the wider live permit and neighborhood map.", label: "Open the live map", url: PUBLIC_ROUTES.neighborhoods + "#full-map", target: ".storm-map-focus" },
-      graphics: { image: "/assets/photos/fort-lauderdale-waterfront-neighborhoods-aerial-adobe-428926084.jpg", alt: "Aerial view of Fort Lauderdale waterfront neighborhoods", kicker: "Take the diagram outside", title: "Move from pattern to parcel.", copy: "Search the block, inspect the filing and cross-check Street View or satellite.", label: "Open field intelligence", url: PUBLIC_ROUTES.neighborhoods + "#full-map", target: ".graphic-desk-section" },
-      broward: { image: "/assets/photos/las-olas-boulevard-street-scene-adobe-861811982.jpg", alt: "Las Olas Boulevard street scene", kicker: "The record enters the room", title: "Watch what is discussed before it moves.", copy: "Official meetings, agendas and source-cleared property intelligence.", label: "Open Meetings", url: PUBLIC_ROUTES.meetings, target: "main > section:nth-of-type(2)" },
-      method: { image: "/social/graphic-desk/application-pulse.png", alt: "Florida Signal application-date pulse diagram", kicker: "See the method working", title: "Open the live diagrams.", copy: "Every visual carries its event window, update time and source note.", label: "Enter the Data Room", url: PUBLIC_ROUTES.graphics, target: "main > section:nth-of-type(2)" },
-      stories: { image: "/assets/photos/fort-lauderdale-skyline-panorama-adobe-125666941.jpg", alt: "Fort Lauderdale skyline panorama", kicker: "Reporting meets reconnaissance", title: "Investigate the place behind the story.", copy: "Move from an approved brief to the cited map and public-record surface.", label: "Open the live map", url: PUBLIC_ROUTES.neighborhoods + "#full-map", target: "main > section:first-of-type" },
-      "brand-kit": { image: "/social/graphic-desk/place-lens.png", alt: "Florida Signal branded Place Lens diagram", kicker: "The brand in motion", title: "See Florida Signal on live intelligence.", copy: "Embeddable diagrams and maps carry the source, window and emblem with them.", label: "Open the Data Room", url: PUBLIC_ROUTES.graphics, target: "main > section:first-of-type" }
-    };
-    const promo = promos[page];
-    if (!promo) return;
-    const section = document.createElement("aside");
-    section.className = "cross-page-promo";
-    section.setAttribute("data-signal-tags", "format:visual-promo city:fort-lauderdale county:broward-county");
-    section.innerHTML = '<div class="shell cross-page-promo__grid"><a class="cross-page-promo__image" href="' + escapeHtml(promo.url) + '"><img src="' + escapeHtml(promo.image) + '" alt="' + escapeHtml(promo.alt) + '" loading="lazy"><span>Florida Signal · Live intelligence</span></a><div class="cross-page-promo__copy"><p>' + escapeHtml(promo.kicker) + '</p><h2>' + escapeHtml(promo.title) + '</h2><span>' + escapeHtml(promo.copy) + '</span><div><a href="' + escapeHtml(promo.url) + '">' + escapeHtml(promo.label) + ' →</a><button type="button" data-report-add data-report-id="promo:' + escapeHtml(page) + '" data-report-title="' + escapeHtml(promo.title) + '" data-report-meta="Florida Signal cross-desk intelligence" data-report-url="' + escapeHtml(promo.url) + '" data-report-tags="format:visual-promo city:fort-lauderdale county:broward-county">＋ Add to report</button></div></div></div>';
-    const target = el(promo.target);
-    if (target) target.insertAdjacentElement("afterend", section);
-    else {
-      const main = el("main");
-      if (main) main.appendChild(section);
-    }
-  }
-
   function sourceReaderState(source) {
     const row = source || {};
     const status = String(row.status || "unavailable");
@@ -3163,8 +2966,7 @@
     document.addEventListener("click", function (event) {
       const target = event.target && event.target.closest ? event.target.closest("a,button") : null;
       if (!target) return;
-      if (target.matches(".sponsor-slot,.site-sponsor-rail a,.graphic-card__sponsor")) trackEvent("sponsor_interest", { placement: target.closest(".graphic-card") ? "graphic-card" : target.closest(".site-sponsor-rail") ? "site-rail" : "module" });
-      else if (target.matches("[data-share-record]")) trackEvent("record_share", { share_type: "native" });
+      if (target.matches("[data-share-record]")) trackEvent("record_share", { share_type: "native" });
       else if (target.matches("[data-copy-record]")) trackEvent("record_share", { share_type: "copy-link" });
       else if (target.matches("[data-share-card]")) trackEvent("graphic_share", { share_type: "native" });
       else if (target.matches("[data-copy-embed]")) trackEvent("graphic_embed", { action: "copy" });
@@ -3189,19 +2991,19 @@
   function initCitySwitcher() {
     const header = el(".fs-research-nav .shell") || el(".site-header__inner");
     if (!header || el(".city-switcher", header)) return;
+    // List only cities that lead somewhere. One city is not a choice.
+    const cities = BROWARD_CITIES.filter(function (city) { return releasedCities ? city[2] : city[0] === ACTIVE_CITY; });
+    if (cities.length < 2) return;
     const current = currentCitySlug();
     const currentLabel = (BROWARD_CITIES.find(function (city) { return city[0] === current; }) || [ACTIVE_CITY, "Fort Lauderdale"])[1];
     const switcher = document.createElement("details");
     switcher.className = "city-switcher";
-    switcher.innerHTML = '<summary aria-label="Choose a Broward city desk"><span>City desk</span><strong>' + escapeHtml(currentLabel) + '</strong><i aria-hidden="true"></i></summary>' +
-      '<div class="city-switcher__panel"><div class="city-switcher__head"><span>Broward city desks</span><small>Launching city by city</small></div><div class="city-switcher__list">' +
-      BROWARD_CITIES.map(function (city) {
-        const live = releasedCities ? city[3] : city[0] === ACTIVE_CITY;
-        const route = releasedCities ? city[2] : live ? '/' + city[0] + '/' : '';
-        const attrs = route ? ' href="' + escapeHtml(route) + '"' : ' aria-disabled="true"';
-        const state = live ? 'Live' : route ? 'News' : 'Coming soon';
-        return '<a' + attrs + (live && city[0] === current ? ' aria-current="page"' : '') + '><span>' + escapeHtml(city[1]) + '</span><small class="' + (live ? 'is-live' : '') + '">' + state + '</small></a>';
-      }).join("") + '</div><p>No dates. No coverage promises. A desk goes live only when its source chain is ready.</p></div>';
+    switcher.innerHTML = '<summary aria-label="Choose a city"><strong>' + escapeHtml(currentLabel) + '</strong><i aria-hidden="true"></i></summary>' +
+      '<div class="city-switcher__panel"><div class="city-switcher__list">' +
+      cities.map(function (city) {
+        const route = releasedCities ? city[2] : '/' + city[0] + '/';
+        return '<a href="' + escapeHtml(route) + '"' + (city[0] === current ? ' aria-current="page"' : '') + '><span>' + escapeHtml(city[1]) + '</span><small>' + (city[3] ? 'Maps and records' : 'News') + '</small></a>';
+      }).join("") + '</div></div>';
     const menu = el(".menu-button", header);
     if (header.closest(".fs-research-nav")) header.appendChild(switcher);
     else header.insertBefore(switcher, menu || header.children[1] || null);
@@ -3364,18 +3166,6 @@
     })();
   }
 
-  function initMethodologyToggle() {
-    const toggle = el("[data-method-toggle]");
-    const panel = el("[data-method-panel]");
-    if (!toggle || !panel) return;
-    toggle.addEventListener("click", function () {
-      const open = toggle.getAttribute("aria-expanded") !== "true";
-      toggle.setAttribute("aria-expanded", String(open));
-      panel.hidden = !open;
-      toggle.innerHTML = (open ? "Close methodology " : "Flip to methodology ") + '<span aria-hidden="true">↻</span>';
-    });
-  }
-
   function easternParts(date) {
     return new Intl.DateTimeFormat("en-US", {
       timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric",
@@ -3441,20 +3231,9 @@
     function absolute(path) { return window.location.origin + path; }
     const graphicsEmbed = function (slug) { return absolute(PUBLIC_ROUTES.graphics + "?embed=" + encodeURIComponent(slug)); };
     const surfaces = [
-      { selector: "#signal-spotlight-map", title: "Florida Signal · Newest signals map", url: absolute(PUBLIC_ROUTES.home + "#signals"), overlay: true },
       { selector: "#mobile-field-map", title: "Florida Signal · Live field map", url: absolute(PUBLIC_ROUTES.neighborhoods + "#full-map"), map: true },
-      { selector: "#activity-chart", title: "Florida Signal · Application Pulse", url: absolute(CITY_ROOT + "/share/application-pulse.html"), embed: graphicsEmbed("application-pulse") },
-      { selector: "#value-bars", title: "Florida Signal · Value Ladder", url: absolute(CITY_ROOT + "/share/value-universe.html"), embed: graphicsEmbed("value-universe") },
-      { selector: "#operator-list", title: "Florida Signal · Operator Board", url: absolute(CITY_ROOT + "/share/operator-board.html"), embed: graphicsEmbed("operator-board") },
       { selector: "#home-map", title: "Florida Signal · Live Broward field map", url: absolute(PUBLIC_ROUTES.neighborhoods + "#full-map"), embed: absolute(PUBLIC_ROUTES.neighborhoods + "?embed=map#full-map"), map: true },
-      { selector: "#data-room-map", title: "Florida Signal · Live Broward field map", url: absolute(PUBLIC_ROUTES.neighborhoods + "#full-map"), embed: absolute(PUBLIC_ROUTES.neighborhoods + "?embed=map#full-map"), map: true },
-      { selector: ".method-flow", title: "Florida Signal · Public-record methodology", url: absolute(PUBLIC_ROUTES.method + "#method-flow") },
-      { selector: "#meeting-spotlight-map", title: "Florida Signal · Rooms Watched map", url: absolute(PUBLIC_ROUTES.meetings + "#meeting-board"), overlay: true },
-      { selector: "#agenda-recon-map", title: "Florida Signal · Agenda Recon map", url: absolute(PUBLIC_ROUTES.meetings + "#agenda-recon-title"), map: true },
-      { selector: ".recon-process ol", title: "Florida Signal · Agenda Recon clearance chain", url: absolute(PUBLIC_ROUTES.meetings + "#agenda-recon-title") },
-      { selector: ".storm-page-card img", title: "Florida Signal · Storm Window", url: absolute(CITY_ROOT + "/share/storm-window.html"), embed: graphicsEmbed("storm-window") },
-      { selector: ".storm-phases", title: "Florida Signal · Storm operating picture", url: absolute(PUBLIC_ROUTES.storm + "#storm-operating-picture") },
-      { selector: "#storm-spotlight-map", title: "Florida Signal · Storm Readiness map", url: absolute(PUBLIC_ROUTES.storm + "#storm-readiness"), overlay: true }
+      { selector: "#data-room-map", title: "Florida Signal · Live Broward field map", url: absolute(PUBLIC_ROUTES.neighborhoods + "#full-map"), embed: absolute(PUBLIC_ROUTES.neighborhoods + "?embed=map#full-map"), map: true }
     ];
 
     function railFor(settings) {
@@ -3463,7 +3242,7 @@
       rail.setAttribute("aria-label", "Share " + settings.title);
       const embedCode = settings.embed ? '<iframe src="' + settings.embed + '" width="100%" height="720" loading="lazy" title="' + settings.title + '"></iframe>' : "";
       const compactTools = settings.map || settings.overlay;
-      rail.innerHTML = '<span>Share this intelligence</span>' +
+      rail.innerHTML = '<span>Share this map</span>' +
         '<a class="publish-social publish-social--x" data-network="X" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(settings.title) + '&url=' + encodeURIComponent(settings.url) + '" target="_blank" rel="noreferrer" aria-label="Share on X">X</a>' +
         '<a class="publish-social publish-social--linkedin" data-network="LinkedIn" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(settings.url) + '" target="_blank" rel="noreferrer" aria-label="Share on LinkedIn">in</a>' +
         '<a class="publish-social publish-social--facebook" data-network="Facebook" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(settings.url) + '" target="_blank" rel="noreferrer" aria-label="Share on Facebook">f</a>' +
@@ -3641,36 +3420,12 @@
     initPublishingSurfaces();
     initFieldBrief();
     initDataHealth();
-    initMethodologyToggle();
     initCitySwitcher();
     initNavigation();
     initBriefPrompt();
     initSignupForms();
-    initCrossPagePromo();
-    initSponsorInventory();
-    initHeroSequence();
     initDataFlipper();
-    (function applyDiagramOfDay() {
-      if (document.body.hasAttribute("data-inside")) return;
-      var picks = [
-        { slug: "place-lens", title: "Neighborhood + ZIP Place Lens", img: "place-lens" },
-        { slug: "application-pulse", title: "Application Pulse \u00b7 14-day window", img: "application-pulse" },
-        { slug: "trades-pulse", title: "Live Work Mix \u00b7 what\u2019s being built", img: "trades-pulse" },
-        { slug: "value-universe", title: "Value Universe \u00b7 declared dollars", img: "value-universe" },
-        { slug: "operator-board", title: "Operator Board \u00b7 who\u2019s filing", img: "operator-board" },
-        { slug: "records-desk", title: "Records Desk \u00b7 Broward instruments", img: "records-desk" },
-        { slug: "high-value", title: "High-Value Queue \u00b7 $100K+", img: "high-value" }
-      ];
-      var now = new Date();
-      var start = Date.UTC(now.getUTCFullYear(), 0, 0);
-      var day = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - start) / 86400000);
-      var pick = picks[day % picks.length];
-      els("[data-dod-link]").forEach(function (a) { a.href = "/fort-lauderdale/graphics/#" + pick.slug; });
-      els("[data-dod-title]").forEach(function (t) { t.textContent = pick.title; });
-      els("[data-dod-img]").forEach(function (i) { i.src = "/social/graphic-desk/" + pick.img + ".png"; i.alt = "Florida Signal diagram of the day: " + pick.title; });
-    })();
     initLockups();
-    initMobileLiveRail();
     initHomepagePriority();
     initMobileFieldTest();
     initLensSwitch();
@@ -3683,7 +3438,7 @@
     loadCmsContent();
     loadPublicRecord().catch(function () {
       const ticker = el("#live-bar-story");
-      if (ticker) ticker.textContent = "The public feed is temporarily unavailable; no fallback data is being substituted.";
+      if (ticker) ticker.textContent = "Permit records are temporarily unavailable. Try again later.";
       renderSignals();
     });
   }

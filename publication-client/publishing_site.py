@@ -49,8 +49,8 @@ def coverage():
     return markets.load()
 
 def labels(a):
-    return ' · '.join(E(x) for x in [markets.place_label(a, coverage()),
-                     a.get('topic_display',{}).get('label'),a['stage_label'].replace('_',' ')] if x)
+    # Place only. The stage recorded at publication ("scheduled vote") goes stale once the vote happens.
+    return E(markets.place_label(a, coverage()) or a.get('topic_display',{}).get('label') or '')
 
 def block(b):
     kind=b['type']
@@ -114,9 +114,9 @@ def article_page(template,a,rows):
         content+=block(b)
         if i==0:content+=''.join(photo_figure(m) for m in photos)
     if media: content+='<figure class="article-data-graphic"><img src="'+E(asset_url(media['source_url']),quote=True)+'" alt="'+E(media['alt'],quote=True)+'">'+('<figcaption>'+E(media['caption'])+'</figcaption>' if media.get('caption') else '')+'</figure>'
-    content+='<section class="source-trail"><h2>The source documents.</h2><ul>'+source_links+'</ul>'+tool_links+'</section>'
-    content+='<p class="small editorial-disclosure">'+E(a['disclosure_policy']['approved_text'])+'</p><section class="article-signup"><p class="eyebrow">'+E(FREE_WEEKLY_DISPLAY_NAME)+'</p><h2>Keep the bigger picture.</h2><p>Our free weekly briefing. No member account required.</p><button class="button primary" data-signup="The Florida Lede">Get the free newsletter →</button></section>'
-    if related: content+='<section class="related-stories"><h2>Related intelligence.</h2><ul>'+''.join('<li><a href="'+E(x['canonical_path'],quote=True)+'">'+E(title(x))+'</a></li>' for x in related)+'</ul></section>'
+    content+='<section class="source-trail"><h2>Sources</h2><ul>'+source_links+'</ul>'+tool_links+'</section>'
+    content+='<p class="small editorial-disclosure">'+E(a['disclosure_policy']['approved_text'])+'</p><section class="article-signup"><h2>Get '+E(FREE_WEEKLY_DISPLAY_NAME)+'</h2><p>Our free weekly briefing.</p><button class="button primary" data-signup="The Florida Lede">Get the free newsletter</button></section>'
+    if related: content+='<section class="related-stories"><h2>Related stories</h2><ul>'+''.join('<li><a href="'+E(x['canonical_path'],quote=True)+'">'+E(title(x))+'</a></li>' for x in related)+'</ul></section>'
     content+='</article>';main.append(fragment(content));return str(s)
 
 def feed_files(rows,now):
@@ -203,7 +203,7 @@ def build_site(store, shell, destination, *, featured_article_id=None, asset_fil
                 if empty and rows:empty['hidden']=''
             (stage/'index.html').write_text(str(home))
             index=BeautifulSoup(template,'html.parser');main=index.select_one('main');main.clear()
-            main.append(fragment('<section class="page-intro"><p class="eyebrow">News & intelligence</p><h1>The record.<br>The bigger picture.</h1><p class="dek">Reporting on the places, projects and decisions shaping Broward County.</p><a href="/rss.xml">Follow our RSS feed →</a></section><section class="story-list">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
+            main.append(fragment('<section class="page-intro"><h1>Local reporting</h1><p class="dek">Reporting on the places, projects and decisions shaping Broward County.</p><a href="/rss.xml">RSS feed</a></section><section class="story-list">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
             (stage/'news/index.html').write_text(str(index))
             for name,data in feed_files(manifest['articles'],now).items():(stage/name).write_bytes(data)
             sitemap=stage/'sitemap.xml'

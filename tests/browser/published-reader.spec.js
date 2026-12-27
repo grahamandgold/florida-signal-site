@@ -62,7 +62,7 @@ test('published news and article details match the approved publication', async 
   await expect(doc).toHaveAttribute('data-public-context-hash', article.public_context_hash);
   await expect(doc.getByRole('heading', { level: 1 })).toHaveText(article.headline);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://thefloridasignal.com' + article.canonical_path);
-  await expect(doc.getByRole('heading', { name: 'The source documents.', exact: true })).toBeVisible();
+  await expect(doc.getByRole('heading', { name: 'Sources', exact: true })).toBeVisible();
   const sourceLinks = doc.locator('.source-trail li a');
   expect(article.source_refs.length).toBeGreaterThan(0);
   await expect(sourceLinks).toHaveCount(article.source_refs.length);
@@ -78,7 +78,7 @@ test('published news and article details match the approved publication', async 
     await expect(figure.locator('img')).toHaveAttribute('alt', photo.alt);
     if (photo.caption) await expect(figure.locator('figcaption')).toHaveText(photo.caption);
   }
-  await expect(doc.getByRole('button', { name: 'Get the free newsletter →', exact: true })).toBeVisible();
+  await expect(doc.getByRole('button', { name: 'Get the free newsletter', exact: true })).toBeVisible();
 });
 
 test('mobile homepage shows approved stories, dates, media and reader tools', async ({ page, request }) => {

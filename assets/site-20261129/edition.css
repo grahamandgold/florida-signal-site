@@ -20,7 +20,20 @@ body[data-edition] .bottom-nav a{color:#c7d9ea;font-size:13px;line-height:1.25}
 body[data-edition] .bottom-nav a[aria-current]{color:var(--ed-aqua)}
 body[data-edition] footer{background:var(--ed-bg);color:#fff}
 body[data-edition] footer :is(a,p){color:#e0ecf8}
-body[data-edition] footer a.ed-footer-logo{display:block;width:215px;max-width:100%;padding:0}
+body[data-edition] footer a.ed-footer-logo{display:block;width:200px;max-width:100%;padding:0}
+/* One compact footer for every page. */
+body[data-edition] footer{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 48px;margin:0;padding:28px max(4.2vw,calc((100% - 1200px)/2));border-top:1px solid var(--ed-line,#2a4961)}
+body[data-edition] footer nav{display:flex;flex-flow:row wrap;justify-content:flex-end;gap:0 24px;margin:0}
+body[data-edition] footer nav a{display:flex;align-items:center;min-height:44px;font:500 15px/1.3 var(--sans);text-decoration:none}
+body[data-edition] footer nav a:hover{text-decoration:underline}
+body[data-edition] footer p.small{margin:0;font:400 14px/1.4 var(--sans);color:#b9cddf}
+body[data-edition] footer .fs-analytics-settings{justify-self:end;min-height:44px;margin:0;padding:0;border:0;background:none;font:400 14px/1.4 var(--sans);text-decoration:underline}
+@media(max-width:899px){
+ body[data-edition] footer{grid-template-columns:minmax(0,1fr);gap:12px;padding:28px max(20px,4.2vw) calc(96px + env(safe-area-inset-bottom))}
+ body[data-edition] footer nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+ body[data-edition] footer nav a[href^="mailto:"]{grid-column:1/-1}
+ body[data-edition] footer .fs-analytics-settings{justify-self:start}
+}
 .ed-footer-logo img{width:100%;height:auto;display:block;filter:none}
 html:has(#ed-menu[open]){overflow:hidden}
 body[data-edition] #ed-menu{position:fixed;inset:0;border:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;padding:0;margin:0;background:var(--ed-bg);color:#fff;overflow-y:auto;overscroll-behavior:contain;border-radius:0}
@@ -276,7 +289,7 @@ body[data-edition] footer .fs-analytics-settings{color:#add4ff}
 #ed-scroll .sr-only{white-space:normal}
 @media(max-width:739px){.ed-title p{padding-right:0}.ed-title{padding-right:0;width:calc(100% + var(--gutter))}}
 #ed-records #broward-map,#broward-map .fs-atlas:not(.is-expanded){scroll-margin-top:0}
-.ed-historical{display:block;font:580 15px/1.4 var(--sans);color:#305269;border-left:3px solid #0a847b;padding-left:12px}
+.ed-historical{display:block;font:500 15px/1.4 var(--sans);color:#305269}
 .ed-lead .ed-visual img{object-position:center 46%}
 .ed-key {display:block;padding:15px 0 4px;order:initial;font:500 15px/1.32 var(--sans);color:#f5faff}
 .ed-key>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;margin-bottom:10px}

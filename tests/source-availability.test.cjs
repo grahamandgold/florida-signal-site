@@ -66,21 +66,21 @@ test('a failed source is unavailable, even when its independent count query retu
   assert.match(html.controls,/Permits, demolition &amp; storm work \(unavailable\)/);
   assert.doesNotMatch(html.controls,/Permits, demolition &amp; storm work \(0\)/);
   assert.match(html.controls,/Temporarily unavailable: permits/);
-  assert.match(html.readout,/27 match these filters countywide \(planner estimate\)/);
-  assert.match(html.readout,/their rows are not shown/);
+  assert.match(html.readout,/About 27 match these filters countywide/);
+  assert.match(html.readout,/Unavailable sources: permits/);
   assert.doesNotMatch(html.readout,/their records are not counted/);
 });
 
 test('all failed active sources show unavailable rather than a zero-record result', () => {
   const html = render({failed:keys});
-  assert.match(html.readout,/<strong>Signals unavailable<\/strong>/);
-  assert.doesNotMatch(html.readout,/<strong>0<\/strong> Signals shown/);
+  assert.match(html.readout,/<strong>Records unavailable<\/strong>/);
+  assert.doesNotMatch(html.readout,/<strong>0<\/strong> records shown/);
   for (const key of keys) assert.ok(html.controls.includes('data-signal-source="'+key+'"'));
 });
 
 test('partial failure preserves successful records and identifies the unavailable contribution', () => {
   const html = render({failed:['permits'],records:[{source:'faa',public_eligibility:true}],active:['permits','faa']});
-  assert.match(html.readout,/<strong>1<\/strong> Signals shown from available sources/);
+  assert.match(html.readout,/<strong>1<\/strong> records shown from available sources/);
   assert.match(html.readout,/Unavailable sources: permits/);
   assert.match(html.controls,/FAA cases &amp; cranes \(1\)/);
 });
@@ -88,18 +88,18 @@ test('partial failure preserves successful records and identifies the unavailabl
 test('a successful empty source remains a genuine zero and disabled failures do not taint active counts', () => {
   const empty = render({active:['permits']});
   assert.match(empty.controls,/Permits, demolition &amp; storm work \(0\)/);
-  assert.match(empty.readout,/<strong>0<\/strong> Signals shown/);
+  assert.match(empty.readout,/<strong>0<\/strong> records shown/);
   assert.doesNotMatch(empty.readout,/unavailable/i);
   const disabled = render({failed:['permits'],active:['faa']});
-  assert.match(disabled.readout,/<strong>0<\/strong> Signals shown/);
+  assert.match(disabled.readout,/<strong>0<\/strong> records shown/);
   assert.doesNotMatch(disabled.readout,/Unavailable sources/);
 });
 
 test('capped results retain the cap disclosure without promising complete coverage after zoom', () => {
   const html = render({capped:['faa'],active:['faa']});
-  assert.match(html.readout,/per-request cap of 600/);
-  assert.match(html.readout,/results can still be capped/);
-  assert.match(html.readout,/Results may be limited/);
+  assert.match(html.readout,/We show the first 600 of each type/);
+  assert.match(html.readout,/Zoom in or filter to see others/);
+  assert.match(html.readout,/There may be more/);
   assert.doesNotMatch(html.readout,/More records exist/);
   assert.doesNotMatch(html.readout,/complete coverage/);
 });
@@ -107,10 +107,10 @@ test('capped results retain the cap disclosure without promising complete covera
 test('an empty map with a failed enabled source does not claim a complete no-match result', () => {
   const result = render({failed:['permits'],active:['permits','faa']});
   assert.equal(result.empty.hidden,false);
-  assert.match(result.empty.textContent,/enabled sources are unavailable/);
-  assert.doesNotMatch(result.empty.textContent,/match these filters/);
+  assert.match(result.empty.textContent,/Some sources are unavailable/);
+  assert.doesNotMatch(result.empty.textContent,/No records match/);
   const healthy = render({failed:['permits'],active:['faa']});
-  assert.match(healthy.empty.textContent,/No Signals match these filters/);
+  assert.match(healthy.empty.textContent,/No records match/);
 });
 
 if (process.env.SAVE_RENDER_FIXTURES) {

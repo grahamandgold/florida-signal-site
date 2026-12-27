@@ -29,9 +29,9 @@ test('news links to approved permanent articles and ignores unsolicited CMS draf
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://thefloridasignal.com/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/');
   await expect(article.locator('.article-photo img')).toHaveAttribute('src','/assets/editorial/97c8d3a2b3d22ecb9d89b5bf2df88a2d512f24e90d6aeb4d95c2cc4dbed3535c.jpg');
   await expect(article.locator('.article-photo figcaption')).toContainText('Photo: City of Fort Lauderdale');
-  await expect(article.getByRole('heading',{name:'The source documents.',exact:true})).toBeVisible();
+  await expect(article.getByRole('heading',{name:'Sources',exact:true})).toBeVisible();
   await expect(article.locator('.source-trail a[href="https://legistar.granicus.com/FortLauderdale/attachments/0ec5bb78-c2ae-4da5-94f1-a5cd8348249f.docx"]')).toBeVisible();
-  await expect(article.getByRole('button',{name:'Get the free newsletter →',exact:true})).toBeVisible();
+  await expect(article.getByRole('button',{name:'Get the free newsletter',exact:true})).toBeVisible();
 });
 
 test('homepage uses approved article links, dates and reader tools without private draft UI',async({page})=>{

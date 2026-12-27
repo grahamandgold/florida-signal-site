@@ -46,7 +46,7 @@ test("missing coordinates do not create zero-point pins or inflate mapped counts
     located
   ] });
   await page.goto("/fort-lauderdale/", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("#signals-window")).toContainText("1 mapped filings");
+  await expect(page.locator("#signals-window")).toContainText(". 1 on the map.");
   await expect(page.locator("#signal-spotlight-title")).toHaveText("100 Test Street");
   const tile = page.locator("#signal-spotlight-map .leaflet-tile-loaded").first();
   await expect(tile).toBeAttached();
@@ -60,7 +60,7 @@ test("unlocated featured filings fall back to the real mapped sample", async ({ 
   await mockMapSources(page, { featuredRecords: [{ ...located, address: "UNMAPPED FEATURE", lat: null, lon: null }] });
   await page.goto("/fort-lauderdale/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#signal-spotlight-title")).toHaveText("100 Test Street");
-  await expect(page.locator("#signals-window")).toContainText("1 mapped filings");
+  await expect(page.locator("#signals-window")).toContainText(". 1 on the map.");
 });
 
 const cases = [
@@ -74,6 +74,8 @@ for (const scenario of cases) {
   test(`${scenario.name} renders a usable keyless basemap with attribution`, async ({ page }) => {
     if (scenario.mobile) await page.setViewportSize({ width: 390, height: 844 });
     await mockMapSources(page);
+    // The agenda map appears only when a checked property is ready to show.
+    if (scenario.map === "#agenda-recon-map") await page.route("**/api/agenda-recon*", route => route.fulfill({ json: { items: [{ lat: 26.129, lon: -80.144, item_number: "1", property_address: "100 Test Street", meeting_title: "Test board", meeting_date: "2026-12-26", source_url: "https://fortlauderdale.legistar.com/" }] } }));
     await page.goto(scenario.route, { waitUntil: "domcontentloaded" });
     if (scenario.mobile) await page.locator("[data-mobile-field-toggle]").click();
     const map = page.locator(scenario.map);
@@ -106,8 +108,7 @@ test("the field map initializes before the first current-month permit arrives", 
 test("an empty current-month sample does not leave a connecting carousel",async({page})=>{
   await mockMapSources(page,{mappedRecords:[],featuredRecords:[]});
   await page.setViewportSize({width:390,height:844});await page.goto("/fort-lauderdale/");
-  await expect(page.locator('[data-stat="permits"]').first()).toHaveText("1");
-  await expect(page.locator(".mobile-live-rail")).toBeHidden();
+  await expect(page.locator(".mobile-live-rail")).toHaveCount(0);
   await expect(page.locator("#live-bar-story")).not.toContainText("connecting");
   await expect(page.locator("#signal-list")).toContainText("Read the latest reporting");
 });

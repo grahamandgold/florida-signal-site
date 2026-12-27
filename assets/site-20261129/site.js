@@ -67,25 +67,25 @@
   async function searchRecords(){
     const current=++version;recordController?.abort();recordController=null;results.replaceChildren();
     const q=C.cleanQuery(query.value);
-    if(q.length<2){resultStatus.textContent='Enter at least two characters to search the public record.';return;}
+    if(q.length<2){resultStatus.textContent='Enter at least two characters.';return;}
     recordController=new AbortController();const controller=recordController,timer=setTimeout(()=>controller.abort(),8000);
-    resultStatus.textContent='Searching the public record…';resultStatus.classList.remove('status-error');
+    resultStatus.textContent='Searching…';resultStatus.classList.remove('status-error');
     $('#full-map-link').href='/fort-lauderdale/neighborhoods/?q='+encodeURIComponent(q);
     try{
       const rows=await C.search(fetch,q,controller.signal,$('#search-field').value);if(current!==version)return;
       for(const r of rows){
-        const article=el('article','','record-item'),body=el('div',''),label=el('p','Permit application · '+date(r.applied_date),'eyebrow'),h=el('h2','');
+        const article=el('article','','record-item'),body=el('div',''),label=el('p','Filed '+date(r.applied_date),'eyebrow'),h=el('h2','');
         const link=el('a',r.address||r.permit_number);link.href='/fort-lauderdale/neighborhoods/?permit='+encodeURIComponent(r.permit_number);h.append(link);
         const summary=el('p',r.description||r.permit_type||'Open the source record for scope.');
-        const meta=el('p',[r.permit_number,r.contractor_name,r.status].filter(Boolean).join(' · '),'meta');
-        const stage=el('p',r.issued_date?'Issue date recorded: '+date(r.issued_date)+'. Check the city record for subsequent status.':'No issue date in this result. Check the city record for current status.','small');
-        const actions=el('div','','record-actions'),source=el('a','Open in the field map →','text-link');source.href=link.href;const city=el('a','City permit portal ↗','text-link');city.href='https://aca3.accela.com/FTL';city.target='_blank';city.rel='noopener';actions.append(source,city);body.append(label,h,summary,meta,stage,actions);article.append(body);
+        const meta=el('p',[r.contractor_name,r.status,r.permit_number].filter(Boolean).join(', '),'meta');
+        const actions=el('div','','record-actions'),source=el('a','Open on the map','text-link');source.href=link.href;actions.append(source);body.append(label,h,summary,meta);if(r.issued_date)body.append(el('p','Issued '+date(r.issued_date),'small'));body.append(actions);article.append(body);
         if(r.valuation!==null&&r.valuation!==''&&Number.isFinite(Number(r.valuation))){const value=el('div',new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(r.valuation)),'record-value');value.append(el('p','Declared job value'));article.append(value);}
         results.append(article);
       }
-      resultStatus.textContent=rows.length?(rows.length===24?'Showing up to 24 matching records. Narrow your search for more specific results.':rows.length+' matching '+(rows.length===1?'record.':'records.')):'No matches returned by the available record service. This does not establish that no filing exists.';
+      if(rows.length){const note=el('p','Status can change. Check the ','small'),city=el('a','city permit portal');city.href='https://aca3.accela.com/FTL';city.target='_blank';city.rel='noopener';note.append(city,' for the latest.');results.append(note);}
+      resultStatus.textContent=rows.length?(rows.length===24?'Showing the 24 newest matches.':rows.length+' matching '+(rows.length===1?'record.':'records.')):'No matching permits in our copy of the city records. A filing may still exist.';
       track('record_search',{record_type:'permit',result_count:rows.length,status:'available'});
-    }catch(err){if(current!==version)return;resultStatus.textContent='The public record search is temporarily unavailable. Please try again or use the full field map below.';resultStatus.classList.add('status-error');track('record_search',{record_type:'permit',status:'unavailable'});}
+    }catch(err){if(current!==version)return;resultStatus.textContent='Search is temporarily unavailable. Try again, or use the field map below.';resultStatus.classList.add('status-error');track('record_search',{record_type:'permit',status:'unavailable'});}
     finally{clearTimeout(timer);}
   }
   recordForm?.addEventListener('submit',e=>{e.preventDefault();searchRecords();});
@@ -105,10 +105,5 @@
   }
   const clock=$('[data-source-clock]');
   if(clock)clock.textContent='Dates describe the filing or public decision. An application is not an approval. Details appear with each record.';
-  $('#share-site')?.addEventListener('click',async()=>{
-    const payload={title:'Florida Signal',text:'Development intelligence for Broward County. Join The Broward Lede.',url:'https://thefloridasignal.com/?utm_source=share&utm_medium=referral&utm_campaign=reader'};
-    try{if(navigator.share){await navigator.share(payload);track('share_click',{method:'native'});$('#share-status').textContent='Thanks for sharing Florida Signal.';}else{await navigator.clipboard.writeText(payload.url);track('share_click',{method:'copy'});$('#share-status').textContent='Florida Signal link copied.';}}
-    catch(err){if(err.name!=='AbortError')$('#share-status').textContent='Share thefloridasignal.com with someone who follows Broward.';}
-  });
   track('page_view');
 })();

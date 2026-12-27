@@ -107,8 +107,6 @@ def story(doc):
 
 def magazine(doc, page):
     if page == "letters":
-        doc.select_one(".page-intro h1").string = "Newsletters"
-        doc.select_one(".page-intro .eyebrow").string = "Florida Signal"
         doc.select_one(
             ".page-intro .dek"
         ).string = "Weekly reporting and professional research, delivered by email."
@@ -139,29 +137,19 @@ def magazine(doc, page):
                 continue
             item.insert(0, node(f'<div class="in-date" aria-hidden="true">{day:%b}<b>{day.day}</b></div>'))
     if page == "search":
-        doc.select_one("h1").string = "Search the records"
         doc.select_one(".page-intro").append(node('<a class="text-link" href="/nearby/">Explore nearby deeds, plans and more →</a>'))
-        doc.select_one(".page-intro .eyebrow").string = "Fort Lauderdale"
     if page == "map":
         dlink = doc.select_one(".map-frame ~ a.text-link")
         dlink.string = "Open the full field map ↗"
         dlink.insert_after(node('<a class="text-link in-nearby" href="/nearby/">What’s nearby? →</a>'))
         doc.select_one("#live-map")["src"] = doc.select_one("#live-map")["src"].partition("#")[0]
-        doc.select_one("h1").string = "Records map"
     if page == "news":
-        doc.select_one("h1").string = "Local reporting"
         rss = doc.select_one('.page-intro a[href="/rss.xml"]')
         if rss and doc.footer.nav:
             doc.footer.nav.append(rss.extract())
-        doc.select_one(".page-intro .eyebrow").string = "Broward County"
-    if page == "calendar":
-        doc.select_one("h1").string = "Public meetings"
-        doc.select_one(".page-intro .eyebrow").string = "Fort Lauderdale"
     if page == "research":
         for frame in doc.select(".research-map-feature iframe"):
             frame["id"] = "in-research-map"
-        doc.select_one("h1").string = "Broward research"
-        doc.select_one(".research-lead .eyebrow").string = "Data & maps"
     art = {
         "about": (STREET, "Las Olas Boulevard in Fort Lauderdale"),
         "search": (WATER, "Waterfront neighborhoods in Fort Lauderdale"),
@@ -236,8 +224,6 @@ def prepare(out, feed, shell, coverage):
                 ).string = "Explore applications, property records and activity by neighborhood."
                 d.select_one(".data-room-map-stage__head h2").string = "Permit applications"
                 d.select_one(".data-room-map-panel h3").string = "Where filings cluster"
-            if page == "field":
-                d.select_one(".live-map-stage__head .eyebrow").string = "Fort Lauderdale"
             if page in ("property", "civic"):
                 hero = d.select_one(".page-hero__grid")
                 copy, detail = hero.find_all("div", recursive=False)[:2]
@@ -266,16 +252,12 @@ def prepare(out, feed, shell, coverage):
                     links.append(ref)
         if page == "desk":
             d.select_one("#activity-chart")["role"] = "group"
-            d.select_one(".hero .eyebrow").string = "Broward County research desk"
             d.select_one(
                 ".hero__dek"
             ).string = "Trace permits, property records and public meetings across Fort Lauderdale."
             d.select_one("#hero-zip")["placeholder"] = "ZIP code"
             d.select_one(".mobile-field-test__trigger small").string = "Field map"
             d.select_one(".mobile-field-test__trigger strong").string = "Find records near me"
-            mobile = d.select_one(".mobile-live-rail")
-            if mobile:
-                d.select_one(".hero").insert_after(mobile.extract())
         if page == "field":
             d.select_one(".live-map-stage__head").append(node('<a class="text-link in-nearby" href="/nearby/">What’s nearby? →</a>'))
             d.select_one(
@@ -289,14 +271,6 @@ def prepare(out, feed, shell, coverage):
                 "Choose a point to see the filing. Switch to heat to compare activity across the city."
             )
             d.select_one(".data-room-map-panel .eyebrow").string = "Map tools"
-        if page in ("property", "civic", "storm", "brand"):
-            d.select_one(".page-hero .eyebrow").string = {
-                "property": "Broward County",
-                "civic": "Fort Lauderdale",
-                "storm": "Atlantic basin",
-                "brand": "Florida Signal",
-            }[page]
-
         magazine(d, page)
         pages[path] = (d, page)
     research_edition.build(out, pages)

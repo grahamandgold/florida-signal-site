@@ -30,6 +30,19 @@ test('API failure and rate limits remain errors, not captured or subscribed stat
   await assert.rejects(C.subscribe(async()=>({ok:false,status:429}),'',C.signupPayload(valid)),/wait a few minutes/);
   await assert.rejects(C.subscribe(async()=>({ok:false,status:500}),'',C.signupPayload(valid)),/temporarily unavailable/);
 });
+test('search asks for the newest filings first',()=>{
+  for(const field of ['address','permit_number','contractor_name','description'])assert.equal(new URL(C.recordUrl('San Marco',field)).searchParams.get('order'),'applied_date.desc.nullslast');
+});
+test('address search matches the city\'s street abbreviations',()=>{
+  const typed=(v,field)=>new URL(C.recordUrl(v,field)).searchParams.get(field||'address');
+  assert.equal(typed('1607 SE 13th Street'),'ilike.*1607 SE 13 ST*');
+  assert.equal(typed('1607 Southeast 13th St.'),'ilike.*1607 SE 13 St*');
+  assert.equal(typed('6000 North Federal Highway'),'ilike.*6000 N Federal HWY*');
+  assert.equal(typed('2070 SW 31 Avenue'),'ilike.*2070 SW 31 AVE*');
+  assert.equal(typed('Lane'),'ilike.*Lane*');
+  assert.equal(typed('North Beach Village'),'ilike.*North Beach Village*');
+  assert.equal(typed('13th Street Roofing','contractor_name'),'ilike.*13th Street Roofing*');
+});
 test('public search is bounded, sanitizes filter syntax and uses the existing permit table',()=>{
   const u=new URL(C.recordUrl('San Marco,(roof)*%'));
   assert.equal(u.hostname,'jrjewmzkyluxdywyusrw.supabase.co');assert.equal(u.pathname,'/rest/v1/permits');

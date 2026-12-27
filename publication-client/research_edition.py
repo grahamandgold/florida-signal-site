@@ -25,10 +25,6 @@ def navigation(doc):
                     "html.parser",
                 )
             )
-    for item in doc.select(".graphic-desk-cta"):
-        item.select_one("p").string = "Florida Signal Research"
-        item.select_one("h3").string = "Where are homes changing hands?"
-        item.select_one("a").string = "Compare neighborhoods →"
     for a in doc.select("a[href]"):
         if a.get("href", "").startswith(OLD) and "?embed=" not in a["href"]:
             a["href"] = NEW + a["href"][len(OLD) :]
@@ -128,14 +124,10 @@ def build(out, pages):
             )
         if key in ("field", "desk"):
             mount = d.select_one(
-                ".live-map-stage__head" if key == "field" else "#home-map"
+                ".live-map-stage__head" if key == "field" else ".map-toolbar"
             )
             if mount:
-                label = Soup(toggle, "html.parser")
-                if key == "field":
-                    mount.append(label)
-                else:
-                    mount.parent.insert_before(label)
+                mount.append(Soup(toggle, "html.parser"))
             script = d.select_one('script[src^="/app.js"]')
             if script:
                 script["src"] = "/app.js?v=20261213e"

@@ -156,7 +156,7 @@ main#main {max-width:none;padding:0}
 .fs-reader .search-form input::placeholder {color:#51667a}
 .fs-reader .home-live-map iframe {display:block}
 .fs-reader .eyebrow {color:var(--detail)}
-footer #share-site,footer .fs-analytics-settings {background:transparent;border:0;padding-inline:0;color:var(--blue)}
+footer .fs-analytics-settings {background:transparent;border:0;padding-inline:0;color:var(--blue)}
 footer .fs-analytics-settings:focus-visible {outline-color:var(--blue)}
 .fs-reader .search-form>svg {color:#50697b}
 .fs-reader .search-form:focus-within {outline:3px solid var(--blue);outline-offset:3px}
@@ -489,17 +489,6 @@ footer .fs-analytics-settings:focus-visible {outline-color:var(--blue)}
   #latest-intelligence .home-news-photo img {max-height:300px}
 }
 @media(max-width:700px){#latest-intelligence .home-news-row:nth-child(n+3) {display:none}}
-@media(min-width:900px){
-  body[data-page=home] footer {display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px 35px;padding:32px max(var(--gutter),calc((100% - var(--measure))/2))}
-  body[data-page=home] footer>img {margin:0;width:203px}
-  body[data-page=home] footer nav {grid-column:2;grid-row:1;justify-content:end;margin:0;gap:4px 21px}
-  body[data-page=home] footer nav a {font-size:14px}
-  body[data-page=home] footer p {grid-column:1;margin:0}
-  body[data-page=home] footer #share-site {grid-column:2;grid-row:2;justify-self:end}
-  body[data-page=home] footer .fs-analytics-settings {grid-column:2;grid-row:3;justify-self:end;margin:0}
-  body[data-page=home] footer #share-status:not(:empty) {grid-column:2;grid-row:4;text-align:right}
-  body[data-page=home] footer #share-status:empty {display:none}
-}
 
 /* Type and field credits for the dark front page. */
 [data-design=dark] .fs-title {
