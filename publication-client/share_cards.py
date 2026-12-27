@@ -67,6 +67,7 @@ ALIASES = {
     "fort-lauderdale": "search", "fort-lauderdale/graphics": "research", "fort-lauderdale/briefs": "news",
     "fort-lauderdale/meetings": "meetings", "fort-lauderdale/method": "about", "fort-lauderdale/broward-record": "research",
     "fort-lauderdale/storm": "fort-lauderdale/neighborhoods",
+    "intelligence": "research",
 }
 
 def article_card(a):
