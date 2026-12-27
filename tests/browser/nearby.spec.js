@@ -143,7 +143,9 @@ test('any Broward address opens a map with streets and road names, even with no 
     await page.locator('#address').pressSequentially('1500 East Las Olas');
     await expect(page.locator('#map')).toBeVisible();
     await expect(page.locator('#map-key')).toContainText('1500 E LAS OLAS BLVD');
-    await expect(page.locator('.nb-roads')).toContainText('E Broward Blvd');
+    // Record markers go first, so which streets get a name depends on the day's filings.
+    await expect.poll(()=>page.locator('.nb-roads text').count()).toBeGreaterThan(5);
+    await expect(page.locator('.nb-roads')).toContainText(/(NE|SE) \d+(st|nd|rd|th) (Ave|St)/);
     expect(await page.locator('#map svg>path').first().evaluate(p=>p.getTotalLength())).toBeGreaterThan(1000);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
