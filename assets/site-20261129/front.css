@@ -393,7 +393,7 @@ body[data-tone=light] main .pulse a:hover b{text-decoration:underline;text-under
   .pulse .wrap{grid-template-columns:minmax(0,1fr) 116px}
   .pulse a:nth-child(n+3){display:none!important}.pulse a:nth-child(2):not([data-week]){display:none!important}.pulse a[data-week]{display:block!important}
   body[data-tone=light] main .pulse a{padding:7px 14px 8px}body[data-tone=light] main .pulse a[data-week]{padding-right:0}
-  .pulse b{font-size:14px;line-height:1.3}.pulse a>b{white-space:normal}.pulse a:not([data-live]) i{display:none}.pulse .wrap{grid-template-columns:minmax(0,1fr) 104px}
+  .pulse b{font-size:14px;line-height:1.3}.pulse a>b{white-space:normal}.pulse a:not([data-live]) i{display:none}.pulse .wrap{grid-template-columns:minmax(0,1fr) 122px}
 }
 
 /* ---- place names inside meeting listings ---- */
@@ -473,7 +473,7 @@ body[data-tone=light] main .brief-price b{font-size:36px;line-height:1;color:#ff
 .trail-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 32px}
 body[data-tone=light] main .navy .trail-span{max-width:none;font-size:17px;color:#ffe7b8}
 .trail-span b{font:750 clamp(21px,2vw,27px)/1.15 var(--head);letter-spacing:-.015em;color:#ffcf70}
-.trail-line{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:26px 0 0;padding:0;list-style:none}
+.trail-line{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,.95fr) minmax(0,1fr);gap:0;margin:26px 0 0;padding:0;list-style:none}
 .trail-line li{position:relative;padding:30px 24px 0 0}
 .trail-line li:before{content:"";position:absolute;top:7px;left:0;right:0;height:3px;background:#ffcf70}
 .trail-line li:last-child:before{right:auto;width:0}
