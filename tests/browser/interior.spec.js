@@ -162,7 +162,7 @@ test('trends hold back a change when records are missing or start too late', asy
   const row = name => page.locator('#ra-trend-rows tr', { hasText: name });
   await expect(row('Re-roofing')).toContainText('Records missing');
   await expect(row('Re-roofing')).not.toContainText('%');
-  await expect(page.locator('#ra-trend-gaps')).toContainText('never reached us');
+  await expect(page.locator('#ra-trend-gaps')).toContainText(/“Records missing” covers [A-Z]/);
   await page.locator('#ra-trend-period').selectOption('180');
   await expect(row('Demolition')).toContainText('No comparison');
   await expect(page.locator('#ra-trend-note')).toContainText('too early for a fair comparison');
@@ -177,29 +177,21 @@ test('research keeps an older, dated view when today’s file fails, and never r
   await expect(page.locator('#ra-trend-rows')).toContainText('isn’t a report of zero activity');
 });
 
-test('property and heat maps can hide city lines without hiding lot outlines', async ({page})=>{
+test('the lot stays clear up close, and the heat map can hide city lines', async ({page})=>{
   await page.goto('/research/#parcel');
   const lot=page.locator('#ra-aerial');
   await lot.scrollIntoViewIfNeeded();
-  await expect(page.locator('#ra-place')).toContainText('1769 & 1841');
-  await expect(lot.locator('path.ra-outline')).toHaveCount(86);
+  await expect(page.locator('#ra-place')).toHaveText('1769 SW 29th Avenue');
+  await expect(lot.locator('.ra-lot')).toHaveText(['1769','1841']);
+  // Up close there is only the lot. Neighborhood lines and names come with the wider view, clear of the controls.
   const names=lot.locator('.fs-area-labels span');
-  await expect(names).toHaveText(['Chula Vista Isles']);
-  await expect(page.locator('#ra-status')).toContainText('Chula Vista Isles');
-  expect(await names.first().evaluate(tag => {
-    const name=tag.getBoundingClientRect();
-    const controls=document.querySelector('#ra-bases').getBoundingClientRect();
-    return name.top>=controls.bottom || name.left>=controls.right;
-  })).toBe(true);
-  await page.locator('#ra-parcel-lines').uncheck();
-  await expect(names).toHaveCount(0);
   await expect(lot.locator('path.ra-outline')).toHaveCount(0);
   await expect(lot.locator('.leaflet-overlay-pane path')).toHaveCount(3);
-  await page.locator('#ra-parcel-lines').check();
-  await expect(names).toHaveText(['Chula Vista Isles']);
   await page.locator('#ra-fit').click();
   await expect(lot.locator('path.ra-outline')).toHaveCount(86);
-  await expect(page.locator('#ra-street')).toHaveAttribute('href',/map_action=pano/);
+  await expect(names.first()).toBeVisible();
+  await page.locator('#ra-fit').click();
+  await expect(lot.locator('path.ra-outline')).toHaveCount(0);
   await page.locator('.ra-nav').getByRole('link',{name:'Activity map'}).click();
   // The field map uses Leaflet's canvas renderer. Check the actual strokes before and
   // after switching the overlay, independent of the presence of points or raster tiles.
@@ -296,4 +288,42 @@ test('no picture is stretched on a phone', async ({ page }) => {
       && Math.abs(i.offsetWidth / i.offsetHeight / (i.naturalWidth / i.naturalHeight) - 1) > .04).map(i => i.currentSrc));
     expect(bent, path).toEqual([]);
   }
+});
+
+test('an address gets facts about the place, and says nothing it can’t support', async ({ page }) => {
+  const headers = { 'access-control-allow-origin': '*' }, day = s => Date.parse(s + 'T00:00:00Z'), asked = [];
+  const ring = [[-80.2899, 26.1469], [-80.2882, 26.1467], [-80.2882, 26.1462], [-80.2896, 26.1461], [-80.2899, 26.1469]];
+  let stateUp = true;
+  await page.route('https://services.arcgis.com/**/query?*', r => {
+    const q = new URL(r.request().url()).searchParams; asked.push(q.get('outFields'));
+    const lot = { FOLIO: '494131060250', SITUS_STREET_NUMBER: '10500', SITUS_STREET_DIRECTION: 'NW', SITUS_STREET_NAME: '18', SITUS_STREET_TYPE: 'CT', SITUS_CITY: 'PL', SITUS_ZIP_CODE: 333223553, BEDS: 4, BATHS: 2,
+      SALE_DATE_1: day('2024-02-28'), STAMP_AMOUNT_1: 5740, SALE1_QUAL_CODE: '01', SALE_DATE_2: day('2015-11-29'), STAMP_AMOUNT_2: .7, SALE2_QUAL_CODE: '11', SALE_DATE_3: day('2018-08-10'), STAMP_AMOUNT_3: 3115, SALE3_QUAL_CODE: '01' };
+    return r.fulfill({ headers, json: q.get('f') === 'json' ? { features: [{ attributes: lot }] } : { type: 'FeatureCollection', features: [{ type: 'Feature', properties: lot, geometry: q.get('returnGeometry') === 'false' ? null : { type: 'Polygon', coordinates: [ring] } }] } });
+  });
+  await page.route('https://services9.arcgis.com/**', r => { asked.push(new URL(r.request().url()).searchParams.get('outFields'));
+    return stateUp ? r.fulfill({ headers, json: { features: [{ attributes: { DOR_UC: '001', JV: 681920, ASMNT_YR: 2026, ACT_YR_BLT: 1989, TOT_LVG_AR: 2580, LND_SQFOOT: 20284, NO_RES_UNT: 1, SALE_PRC1: 100, SALE_YR1: 2025, SALE_MO1: '03', QUAL_CD1: '11' } }] } }) : r.abort(); });
+  for (const width of [390, 1280]) {
+    stateUp = true;
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/research/#parcel');
+    await page.locator('#ra-search input').fill('10500 nw 18th court');
+    await page.locator('#ra-search button').click();
+    // One match opens by itself.
+    await expect(page.locator('#ra-place')).toHaveText('10500 NW 18th Court');
+    await expect(page.locator('#ra-where')).toHaveText('Plantation, FL 33322');
+    await expect(page.locator('#ra-status')).toHaveText('Four-bedroom, two-bath house, built in 1989.');
+    await expect(page.locator('#ra-facts')).toContainText('$681,920');
+    // A $100 family transfer is not a sale.
+    await expect(page.locator('#ra-sales li')).toHaveText(['Feb. 2024$820,000', 'Aug. 2018$445,000']);
+    await expect(page.locator('#ra-around')).toBeHidden();
+    // The address opens in Google Maps. The middle of the lot can put Street View on the road behind it.
+    await expect(page.locator('#ra-street')).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=10500%20NW%2018th%20Court%2C%20Plantation%2C%20FL%2033322');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    stateUp = false;
+    await page.locator('#ra-search button').click();
+    await expect(page.locator('#ra-status')).toHaveText('Some details aren’t available right now.');
+    await expect(page.locator('#ra-facts')).toContainText('Last sale before Oct. 2024');
+    await expect(page.locator('#ra-facts')).not.toContainText(/county value|\$0|NaN|undefined/);
+  }
+  expect(asked.join()).not.toMatch(/OWN|NAME_LINE|EXEMPT|HMSTD|HOMESTEAD/);
 });

@@ -38,7 +38,8 @@ def fill(doc, out):
     doc.select_one("#ra-finding").string = lead["headline"]
     doc.select_one("#ra-change").string = f"Citywide applications: {lead['applications']:,}. {lead['change']}"
     fixed = data["fixed"]
-    doc.select_one("[data-plans-through]").string = D.ap(day(fixed["plans"]["through"]))
+    for node in doc.select("[data-plans-through]"):
+        node.string = D.ap(day(fixed["plans"]["through"]))
     for slot in doc.select("[data-fixed]"):
         part = fixed[slot["data-fixed"]]
         slot.string = (D.ap(day(part["from"])) + " through " if part.get("from") else "") + D.ap(day(part["through"]))
@@ -49,7 +50,7 @@ def fill(doc, out):
             continue
         plans = f["id"] == "planning.vacant"
         card.select_one(".ra-tag").string = f"{f['area'] if plans else 'Citywide'}, {f['period']}"
-        card.select_one("[data-finding-text]").string = f"{f['headline']} {f['detail']} {f['limits']}"
+        card.select_one("[data-finding-text]").string = f"{f['headline']} {f['detail']}"
         card.button["data-place"] = f["area"]
         blocks = card.select_one(".ra-blocks")
         if blocks and f["vacant"] > 77:
@@ -133,7 +134,7 @@ def build(out, pages, stories=None):
     heat.insert_after(Soup('<label class="fs-lines ra-pins"><input type="checkbox" checked data-pins> Individual filings</label>', "html.parser"))
     small = live.select_one(".data-room-map-panel small")
     small["data-heat-note"] = ""
-    small.string = "Pins show up to 700 of the most recent filings with a location."
+    small.string = "The newest 700 filings with a location."
     small.insert_before(Soup('<div class="ra-heat-key" data-heat-legend hidden><span>Fewer filings</span><i aria-hidden="true"></i><span>More</span></div>', "html.parser"))
     live.select_one(".data-room-map-panel__actions a")["href"] = (
         "/fort-lauderdale/neighborhoods/"
@@ -158,6 +159,7 @@ def build(out, pages, stories=None):
     # Which published story, if any, names a county lot. Only the signed feed can add one.
     doc.select_one("#ra-related")["data-stories"] = json.dumps(stories or {}, separators=(",", ":"))
     app.insert_after(doc.new_tag("script", src=ASSETS + "parcels.js", defer=""))
+    app.insert_after(doc.new_tag("script", src=ASSETS + "property.js", defer=""))
     app.insert_after(doc.new_tag("script", src=ASSETS + "address.js", defer=""))
     pages[path] = (doc, "research")
     for d, key in pages.values():

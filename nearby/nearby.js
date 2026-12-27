@@ -328,7 +328,7 @@
       for(const note of data.notes)$('dates').append(text('li',note));
       if(!records.length)throw Error('No verified layers');
       checkedAt=Date.now();expiry=setTimeout(expire,30*60*1000);
-      $('coverage').textContent=issues.length?issues.join(' · '):'Dates vary by source.';
+      $('coverage').textContent=issues.join('. ');
       if(issues.some(note=>note.includes('unavailable')))$('coverage').append(' ',action('Refresh',()=>{reset();$('controls').hidden=$('context').hidden=true;start();}));
       settled();$('controls').hidden=false;example();reset();
       if(pendingView){

@@ -4,6 +4,7 @@ The page layout lives in index.html and development/index.html. This file only p
 approved stories into it, so a new story, correction or withdrawal never needs a design change.
 """
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape as E
 from pathlib import Path
@@ -44,7 +45,7 @@ def stage(article):
 
 
 def note(article, today):
-    """A vote that was ahead when the story ran is never shown as upcoming after its date."""
+    """What the desk still has to follow up. It ranks older votes lower and stays off the page."""
     known = PASSED.get(article['article_id'])
     if isinstance(known, dict):
         return known['note'] if date.fromisoformat(known['date']) < today else ''
@@ -73,11 +74,10 @@ class Cards:
     def meta(self, a):
         when = published(a)
         topic = (a.get('topic_display') or {}).get('label') or ''
-        place = markets.place_label(a, self.coverage)
+        # The street is enough on a card. The story page names the city.
+        place = re.sub(r'(?<=\S), Fort Lauderdale$', '', markets.place_label(a, self.coverage) or '')
         day = f'<time datetime="{E(a["published_at"], quote=True)}">{ap(when)}, {when.year}</time>'
-        status = note(a, self.today)
-        return ('<p class="meta">' + ''.join(f'<span class="{c}">{E(t)}</span>' for c, t in (('topic', topic), ('place', place)) if t) + day + '</p>'
-                + (f'<p class="story-note">{status}</p>' if status else ''))
+        return ('<p class="meta">' + ''.join(f'<span class="{c}">{E(t)}</span>' for c, t in (('topic', topic), ('place', place)) if t) + day + '</p>')
 
     def title(self, a):
         return E(a.get('display_headline') or a['headline'])
@@ -90,12 +90,12 @@ class Cards:
             src, alt, credit = view
         else:
             place = self.places.get(k)
-            src, alt, credit = place['src'], place['alt'], ('Regional view. ' if place['context'] else 'Aerial: ') + place['credit']
+            src, alt, credit = place['src'], place['alt'], ('Regional view. ' if place['context'] else '') + place['credit']
             sizes = place['sizes']
             if place.get('street'):
                 s = place['street']
                 walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}" data-street-auto=""' + (f' data-street-photo="{s["photo"]}"' if s['photo'] else '')
-                credit = f'Google Street View, {s["captured"]}. ' + credit
+                walk += f' data-street-credit="Google Street View, {s["captured"]}"'
         node = fragment(f'''<article class="ed-lead" data-revision-id="{a['revision_id']}"><div class="street"{walk}><a href="{E(a['canonical_path'], quote=True)}" tabindex="-1"><img alt="{alt}" fetchpriority="high" height="660" src="{src}"{sizes} width="1200"/></a></div>
 <a href="{E(a['canonical_path'], quote=True)}"><h2>{self.title(a)}</h2></a>
 <p class="dek">{E(a.get('dek') or '')}</p>{self.meta(a)}<p class="credit">{credit}</p></article>''').article
@@ -154,17 +154,6 @@ def development(doc, articles, cards):
         for a in groups[name]:
             section.div.append(cards.row(a, dek=True))
         slot.append(section)
-
-
-def story(doc, article, today):
-    status = note(article, today)
-    meta = doc.select_one('main article p.meta')
-    if meta:
-        name = stage(article)
-        if name and name != 'Scheduled for consideration':
-            meta.insert_after(fragment(f'<p class="story-stage">Last confirmed stage: {name}</p>'))
-        if status:
-            meta.insert_after(fragment(f'<p class="story-note">{status} The story below reflects the records available when it ran.</p>'))
 
 
 def today():

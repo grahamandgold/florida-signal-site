@@ -127,8 +127,8 @@ def spotlight(root, articles):
     lines = ''.join(f'<path d="{d}" fill="none" stroke="#061524" stroke-width="9"/><path d="{d}" fill="{c}" fill-opacity=".14" stroke="{c}" stroke-width="4"/>' for d, c, *_ in lots)
     tags = ''.join(f'<span style="left:{x / 12:.1f}%;top:{y / 6.6:.1f}%">{E(name.split()[0])}</span>' for *_, x, y, name in lots)
     when = front_page.published(article)
-    return f'''<div class="wrap spot"><figure class="spot-pic"><div class="spot-view"><img src="/{ASSETS}places/{cfg['image']}.jpg"{story_visuals.smaller('/' + ASSETS + 'places/' + cfg['image'] + '.jpg')} width="1200" height="660" loading="lazy" decoding="async" alt="Aerial of two neighboring lots, outlined in gold and turquoise: {E(' and '.join(cfg['lots'].values()))}"/><svg viewBox="0 0 1200 660" aria-hidden="true">{lines}</svg>{tags}</div><figcaption>Aerial: <a href="{story_visuals.SOURCES[view['year']]}">Broward County Property Appraiser, {view['year']}</a>. County parcel lines are approximate.</figcaption></figure>
-<div><h2>{E(cfg['headline'])}</h2><p class="dek">{E(cfg['text'])}</p><p class="fine">Last confirmed stage: {front_page.stage(article) or 'Filed'}, as of {D.ap(when.date())}. A request isn’t an approval.</p>
+    return f'''<div class="wrap spot"><figure class="spot-pic"><div class="spot-view"><img src="/{ASSETS}places/{cfg['image']}.jpg"{story_visuals.smaller('/' + ASSETS + 'places/' + cfg['image'] + '.jpg')} width="1200" height="660" loading="lazy" decoding="async" alt="Aerial of two neighboring lots, outlined in gold and turquoise: {E(' and '.join(cfg['lots'].values()))}"/><svg viewBox="0 0 1200 660" aria-hidden="true">{lines}</svg>{tags}</div><figcaption>Aerial: <a href="{story_visuals.SOURCES[view['year']]}">Broward County Property Appraiser, {view['year']}</a>.</figcaption></figure>
+<div><h2>{E(cfg['headline'])}</h2><p class="dek">{E(cfg['text'])}</p>
 <div class="actions"><a class="btn" href="{cfg['explore']}" data-promo="spotlight">Explore the properties</a><a class="btn ghost" href="{E(article['canonical_path'], quote=True)}">Read the reporting</a></div></div></div>'''
 
 
@@ -143,7 +143,7 @@ def market(found, days=30):
     return f'''<div><h2>{found['headline']}</h2><p class="dek">Fort Lauderdale building permit applications over {days} days, next to the {days} days before.</p>
 <p class="bar-key"><span class="now">{dates(day(found['from']), day(found['through']))}</span><span class="was">{dates(day(found['before_from']), day(found['before_through']))}</span></p>
 <ul class="bars" aria-label="Applications by type of work, this period then the one before">{bars}</ul>
-<p class="fine">Applications, not permits issued or work started. Each is counted once. Source: City of Fort Lauderdale permit records.</p>
+
 <p><a class="more-link" href="/research/#today" data-promo="market">Explore filing trends</a></p></div>'''
 
 

@@ -166,7 +166,7 @@ test('the weekly permit map draws once, fits its frame and says so when records 
     await week.scrollIntoViewIfNeeded();
     await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
     await expect(week.locator('.leaflet-container')).toHaveCount(1);
-    await expect(week.locator('figcaption')).toContainText('3 of 5 filings in Fort Lauderdale’s permit system have a location to map. Most of the rest are contractor paperwork');
+    await expect(week.locator('figcaption')).toContainText('3 permit filings on the map');
     // The homepage uses the same navy county map as Research, not raw street tiles.
     await expect(week.locator('img[src*="broward.svg"]')).toBeVisible();
     await expect(week.locator('.leaflet-tile')).toHaveCount(0);
@@ -231,11 +231,10 @@ test('homepage research features use dated records, link to the matching view an
     await expect.poll(() => card.locator('img').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
   }
   await expect(page.locator('[data-snapshot=neighborhoods]')).toContainText(/\d+, [A-Z][a-z]+\.? \d+.*20\d\d\.$/);
-  await expect(page.locator('#spotlight')).toContainText('A request isn’t an approval.');
   await expect(page.locator('#spotlight [data-promo=spotlight]')).toHaveAttribute('href', '/research/?parcel=504217100130#parcel');
   const bars = page.locator('#market .bars li');
   expect(await bars.count()).toBeGreaterThanOrEqual(3);
-  await expect(page.locator('#market')).toContainText('Applications, not permits issued or work started.');
+  await expect(page.locator('#market')).toContainText('applications');
   expect(heavy).toEqual([]);
 });
 

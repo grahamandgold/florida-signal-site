@@ -7,20 +7,19 @@
 <section id="overview" data-tool="overview" aria-labelledby="ra-can">
   <h2 id="ra-can">What you can research</h2>
   <ul class="ra-index">
-    <li><a href="#neighborhoods"><img src="/assets/site-20261129/snapshots/neighborhoods.svg" width="640" height="400" alt="" loading="lazy"><b>Compare neighborhoods</b></a><p>Where building work is being proposed, by type.</p><small>Fort Lauderdale, 86 areas. Applications through <span data-research-through>the last full day</span>.</small></li>
-    <li><a href="#data-room-live-map"><img src="/assets/site-20261129/snapshots/heat.svg" width="640" height="400" alt="" loading="lazy"><b>Activity map</b></a><p>Where filings cluster, and what each one says.</p><small>Fort Lauderdale. The latest seven full days.</small></li>
-    <li><a href="#parcel"><img src="/assets/site-20261129/snapshots/property.jpg" width="1056" height="660" alt="" loading="lazy"><b>Property lookup</b></a><p>Lot lines, aerials and nearby records for an address.</p><small>Broward County. County parcel map and 2025 aerials.</small></li>
-    <li><a href="/nearby/"><img src="/assets/site-20261129/snapshots/nearby.svg" width="640" height="400" alt="" loading="lazy"><b>What’s nearby</b></a><p>Permits, plans and FAA cases within a mile of a spot.</p><small>Permits in Fort Lauderdale. FAA cases countywide.</small></li>
-    <li><a href="#today"><b>Filing trends</b></a><p>What’s being filed, and whether it’s rising or falling.</p><small>Fort Lauderdale. Applications through <span data-research-through>the last full day</span>.</small></li>
-    <li><a href="/search/"><b>Permit search</b></a><p>Applications by address, contractor or type of work.</p><small>Fort Lauderdale.</small></li>
-    <li><a href="/research/?layer=plans#neighborhoods"><b>Planning requests</b></a><p>Early proposals, often months before a permit.</p><small>Fort Lauderdale. Requests through <span data-plans-through></span>.</small></li>
-    <li><a href="/meetings/"><b>Public meetings</b></a><p>Dates checked on the city’s own pages.</p><small>Fort Lauderdale boards.</small></li>
+    <li><a href="#neighborhoods"><img src="/assets/site-20261129/snapshots/neighborhoods.svg" width="640" height="400" alt="" loading="lazy"><b>Compare neighborhoods</b></a><p>Where building work is being proposed, by type.</p><small>Fort Lauderdale</small></li>
+    <li><a href="#data-room-live-map"><img src="/assets/site-20261129/snapshots/heat.svg" width="640" height="400" alt="" loading="lazy"><b>Activity map</b></a><p>Where filings cluster, and what each one says.</p><small>Fort Lauderdale</small></li>
+    <li><a href="#parcel"><img src="/assets/site-20261129/snapshots/property.jpg" width="1056" height="660" alt="" loading="lazy"><b>Property lookup</b></a><p>Value, size, sales and lot lines for any address.</p><small>All of Broward</small></li>
+    <li><a href="/nearby/"><img src="/assets/site-20261129/snapshots/nearby.svg" width="640" height="400" alt="" loading="lazy"><b>What’s nearby</b></a><p>Permits, plans and FAA cases within a mile of a spot.</p><small>All of Broward</small></li>
+    <li><a href="#today"><b>Filing trends</b></a><p>What’s being filed, and whether it’s rising or falling.</p><small>Fort Lauderdale</small></li>
+    <li><a href="/search/"><b>Permit search</b></a><p>Applications by address, contractor or type of work.</p><small>Fort Lauderdale</small></li>
+    <li><a href="/research/?layer=plans#neighborhoods"><b>Planning requests</b></a><p>Early proposals, often months before a permit.</p><small>Fort Lauderdale</small></li>
+    <li><a href="/meetings/"><b>Public meetings</b></a><p>What’s coming up for a vote, and when.</p><small>Fort Lauderdale</small></li>
   </ul>
-  <p class="ra-next">Not sure where to start? <a href="#parcel">Look up an address</a>. Looking outside Fort Lauderdale? County parcels, aerials and FAA cases cover all of Broward. For anything else, <a href="mailto:desk@thefloridasignal.com?subject=Coverage%20request">tell us where you need coverage</a>.</p>
 </section>
 <div class="ra-views" data-tool="overview neighborhoods" hidden>
   <div><label for="ra-view">View for</label>
-  <p id="ra-why">Pick your line of work and the map opens on the records most useful to it. Every tool stays open to everyone.</p></div>
+  <p id="ra-why"></p></div>
   <select id="ra-view">
     <option value="all">Everyone</option>
     <option value="agents">Residential agents</option>
@@ -77,45 +76,45 @@
     </article>
     <article id="ra-paired"><p class="ra-tag" data-paired-dates>Citywide</p><h3 data-paired-title>Addresses with both demolition and construction filings</h3>
       <div class="ra-compare" data-paired-bars></div>
-      <p data-paired-text>An address with both filings may be headed for a full rebuild, or the two could cover different work. Check each file.</p>
+      <p data-paired-text>Both filings at one address can mean a full rebuild.</p>
       <button data-pick="paired">See both filings on the map ↑</button>
       <details class="ra-details ra-timeline" id="ra-sequence"><summary>Two filing timelines, start to finish</summary>
         <p data-timelines></p>
-        <p>A shared address doesn’t show that the work is related or approved.</p>
       </details>
     </article>
   </div>
-  <aside class="ra-ask"><p><b>Need more context on a neighborhood?</b> We take on custom research where public records can answer the question.</p><a href="mailto:desk@thefloridasignal.com?subject=Custom%20neighborhood%20research">Ask about custom research</a></aside>
+  <aside class="ra-ask"><p><b>Need more on a neighborhood?</b> We take on custom research.</p><a href="mailto:desk@thefloridasignal.com?subject=Custom%20neighborhood%20research">Ask about custom research</a></aside>
 </section>
 <section id="parcel" data-tool="parcel" aria-labelledby="ra-property">
-  <div class="ra-title"><div><p class="ra-tag">Broward County, county parcel map</p><h2 id="ra-property">Look up a property</h2></div>
+  <div class="ra-title"><h2 id="ra-property">Look up a property</h2>
   <form id="ra-search" role="search" aria-label="Look up a Broward parcel">
-   <input type="search" maxlength="72" required aria-label="Street address or 12-character folio" placeholder="Street address or folio">
-   <button>Find property</button>
+   <input type="search" maxlength="72" required aria-label="Street address or 12-character folio" placeholder="Any Broward address">
+   <button>Look up</button>
   </form></div>
   <div id="ra-hits" aria-live="polite"></div>
   <div class="ra-view">
     <div class="ra-photo">
       <div id="ra-aerial" aria-label="Broward County parcel map" role="region"></div>
       <div id="ra-bases" class="ra-toggle" role="group" aria-label="Property view">
-         <button type="button" aria-pressed="true" data-base="air">2025 aerial</button><button type="button" data-base="roads" aria-pressed="false">Streets</button>
+         <button type="button" aria-pressed="true" data-base="air">Aerial</button><button type="button" data-base="roads" aria-pressed="false">Streets</button>
       </div>
+      <button type="button" id="ra-fit">Zoom out</button>
     </div>
     <div class="ra-info">
-      <div class="ra-fit"><label class="fs-lines"><input type="checkbox" checked id="ra-parcel-lines"> Neighborhood lines <small>Fort Lauderdale</small></label><button type="button" id="ra-fit">Zoom out</button></div>
-      <p id="ra-status" class="ra-tag" role="status">Looking up the example parcel…</p>
-      <h3 id="ra-place">1769 SW 29 Ave</h3>
-      <p id="ra-folio"></p>
+      <h3 id="ra-place">1769 SW 29th Avenue</h3>
+      <p id="ra-where">Fort Lauderdale, FL</p>
+      <p id="ra-status" role="status"></p>
+      <dl id="ra-facts" hidden></dl>
       <p id="ra-related"><a href="/news/fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3/">Read how one plan linked both lots →</a></p>
-      <div class="ra-visit"><a id="ra-permits" href="/search/">Permits at this address</a><a id="ra-street" target="_blank" rel="noopener noreferrer">Street View ↗</a><a id="ra-appraiser" target="_blank" rel="noopener noreferrer">County record ↗</a><a id="ra-link" href="/research/#parcel">Copy link to this property</a></div>
-      <label class="ra-choice">Nearby records<select id="ra-radius"><option value=".25">¼ mile</option><option value=".5" selected>½ mile</option><option value="1">1 mile</option></select></label>
-      <div id="ra-nearby" aria-live="polite"></div>
-      <a href="/nearby/">Search nearby records by distance →</a>
-      <p class="ra-fine">Distances run from the center of the selected lot. This list covers building permit applications from the last 30 days in Fort Lauderdale, FAA cases from the last 90 days and selected planning requests. Not every property has permits, plans or reporting here. <a href="#methodology">See coverage</a></p>
-      <p class="ra-brief"><b>Researching a specific property?</b> <a id="ra-brief" href="/site-brief/#request">Request a detailed Site Brief</a></p>
+      <div class="ra-visit"><a id="ra-street" target="_blank" rel="noopener noreferrer">Google Maps</a><a id="ra-appraiser" target="_blank" rel="noopener noreferrer">County record</a><a id="ra-permits" href="/search/">City permits</a><a id="ra-link" href="/research/#parcel">Copy link</a></div>
+      <a id="ra-brief" class="ra-cta" href="/site-brief/#request">Request a Site Brief</a>
     </div>
   </div>
-  <p class="ra-credit"><a href="https://tiles.arcgis.com/tiles/JMAJrTsHNLrSsWf5/arcgis/rest/services/2025_Aerials/MapServer">2025 Broward County aerials</a>. <a href="https://services.arcgis.com/JMAJrTsHNLrSsWf5/arcgis/rest/services/PARCEL_POLY_BCPA_TAXROLL/FeatureServer/0">County parcel outlines</a> are approximate. Street View opens nearby imagery from Google when available.</p>
+  <div class="ra-under">
+    <div id="ra-history" hidden><h3>Sale history</h3><ol id="ra-sales"></ol></div>
+    <div id="ra-around" hidden><div class="ra-around-head"><h3>Filed nearby</h3><label class="ra-choice"><span class="ra-caption">Distance</span><select id="ra-radius" aria-label="Distance"><option value=".25">¼ mile</option><option value=".5" selected>½ mile</option><option value="1">1 mile</option></select></label></div>
+      <div id="ra-nearby" aria-live="polite"></div></div>
+  </div>
 </section>
 <section id="trends" data-tool="today" aria-labelledby="ra-trends-title">
   <div class="ra-title"><div><p class="ra-tag">Fort Lauderdale, <span id="ra-trend-dates">building permit applications</span></p><h2 id="ra-trends-title">What’s rising and falling</h2></div>
@@ -127,11 +126,12 @@
 </section>
 <div id="graphic-desk" data-tool="today"><p role="status">Checking current records…</p></div>
 <div id="ra-live" data-tool="map"></div>
-<aside class="ra-ask"><p><b>Need an answer about one property?</b> A Site Brief is researched and written by our desk for $495, once we’ve checked that public records can answer your question. My Report is different: it’s a free list of records you save yourself, kept only in this browser.</p><a href="/site-brief/">See what a Site Brief covers</a></aside>
+<aside class="ra-ask" data-tool="overview neighborhoods today"><p><b>Need an answer about one property?</b> Our desk researches and writes a Site Brief for $495.</p><a href="/site-brief/">See what a Site Brief covers</a></aside>
 <section id="methodology">
-  <h2>What these tools count</h2>
-  <details class="ra-details"><summary>Sources, dates and limits</summary>
+  <details class="ra-details"><summary>Sources and dates</summary>
    <p><b>Building work.</b> New construction, demolition, alterations, additions, pools, waterfront work, windows and doors, re-roofing, shutters and generators come from Fort Lauderdale’s permit system. We rebuild the counts every morning. <span id="ra-method-dates"></span> The date used is the day an application was filed. An application isn’t a permit, a construction start or finished work.</p>
+   <p><b>Property records.</b> Values, building size, lot size and recent sales come from the <a href="https://floridarevenue.com/property/Pages/DataPortal.aspx">Florida Department of Revenue’s property tax roll</a>, dated by its year. Bedrooms, bathrooms, sales before October 2024 and lot lines come from the Broward County Property Appraiser. We show only sales the appraiser marks as ordinary market sales, and prices before 2025 are worked out from the tax on the deed. The roll runs months behind the courthouse, so the newest sales may be missing. Lot lines are approximate.</p>
+   <p><b>What a filing means.</b> A planning request is a first conversation with the city, not an approval. A shared address doesn’t show that two filings are related. A description that mentions “impact” doesn’t show what was installed. A contractor’s name isn’t a recommendation. Contractor paperwork often lists no address, so maps show fewer filings than the totals.</p>
    <p><b>How we count.</b> The city sometimes gives one application a temporary number and then a final one. We count it once. Neighborhood figures count addresses, so a condo tower counts once however many units file. Share compares each type with all addresses that filed any of these types in the same area. Areas with fewer than 10 are hatched.</p>
    <p><b>Comparing periods.</b> We compare a period only with the same number of days just before it. We don’t compare with dates before May 1, 2026, because the city’s earlier records use vaguer labels: many dock and pool permits were filed under “Structural Permit.” That also rules out year-over-year figures for now. We hold back a change when records are missing from either period, and we don’t give a percentage when the earlier count is under 20.</p>
    <p><b>Fixed snapshots.</b> Three sets don’t update daily. Planning requests cover <span data-fixed="plans"></span>. Impact mentions cover <span data-fixed="impact"></span>, because the city’s detailed descriptions arrive late. Vacant land uses the county’s property types as of <span data-fixed="land"></span>, which say nothing about whether land is for sale or can be developed.</p>
