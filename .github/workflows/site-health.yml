@@ -135,8 +135,9 @@ jobs:
           else
             gh issue create --title "Public site health check failed" --body "The scheduled browser and data-presentation checks failed. Run: ${run_url}"
           fi
-      - name: Close the health incident once every check passes
-        if: success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      # Only a scheduled run tests the live site. A manual run tests this copy, so it can't clear the alarm.
+      - name: Close the health incident once every live check passes
+        if: success() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
