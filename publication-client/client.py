@@ -39,13 +39,16 @@ def decode(raw):return json.loads(raw)
 LIVE='https://thefloridasignal.com/'
 def published_research():
  """The counts file readers have now. A new one has to hold up against it."""
- return decode(get(LIVE+research_data.FILE))
+ return decode(get(LIVE+research_data.FILE+fresh_copy()))
+def fresh_copy():
+ # Readers' copies can sit in a cache for ten minutes. A new address skips it.
+ return '?at='+datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')
 def install_research(work,destination):
  # The counts and the single records always travel as a pair: this run's, else the published ones, else the reviewed copies in the shell.
  pair={'research.json':research_data.FILE,'records.json':research_data.RECORD_FILE}
  if not all((work/name).is_file() for name in pair):
   try:
-   for name,file in pair.items():(work/name).write_bytes(get(LIVE+file))
+   for name,file in pair.items():(work/name).write_bytes(get(LIVE+file+fresh_copy()))
   except (HTTPException,OSError,ValueError):return
  data,single=(decode((work/name).read_bytes()) for name in pair);target=destination/research_data.FILE
  if data.get('version')!=1 or data['through']<decode(target.read_bytes())['through'] or single.get('through')!=data['through']:return
@@ -53,6 +56,10 @@ def install_research(work,destination):
  place=destination/research_data.RECORD_FILE;checked=decode(place.read_bytes())
  # Planning entries are picked and checked by hand. They come from the site's own copy, never from the run.
  place.write_text(json.dumps({**checked,**{k:single[k] for k in ('through','timelines','permits','faa')}},separators=(',',':'))+'\n')
+def research_record(destination):
+ # What the site says about its data always describes the file it is publishing, so an older copy gets rebuilt instead of hidden.
+ data=decode((destination/research_data.FILE).read_bytes())
+ return {'built':data['built'],'collected':data['collected'],'digest':research_data.digest(data)}
 def install_findings(destination,now=None):
  import findings
  now=now or datetime.now(timezone.utc)
@@ -144,7 +151,6 @@ def main():
   if os.environ.get('GITHUB_STEP_SUMMARY'):
    with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('**Research data:** '+note+'\n')
   (args.work/'envelope.json').write_text(json.dumps(e))
-  (args.work/'research-state.json').write_text(json.dumps(research))
   (args.work/'meetings.json').write_text(json.dumps(meetings))
   changed=not previous or projection['manifest_hash']!=previous['signed_publication']['payload']['publication']['manifest_hash'] or meeting_digest(meetings)!=previous.get('meeting_hash') or research_changed
   if os.environ.get('GITHUB_OUTPUT'):
@@ -171,7 +177,7 @@ def main():
   apply_edition(args.destination,projection,args.featured_article)
   homepage.install(args.destination,brand())
   verify_member_gate(args.destination,args.members_active)
-  state={'signed_publication':e,'meeting_hash':meeting_digest(meetings),'meeting_snapshot':meetings,'research':decode((args.work/'research-state.json').read_bytes())}
+  state={'signed_publication':e,'meeting_hash':meeting_digest(meetings),'meeting_snapshot':meetings,'research':research_record(args.destination)}
   (args.destination/'publication-state.json').write_text(json.dumps(state,separators=(',',':')))
   print(json.dumps({k:result[k] for k in ('generation','manifest_hash','articles')}))
  else:

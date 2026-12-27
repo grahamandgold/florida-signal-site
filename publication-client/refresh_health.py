@@ -76,6 +76,7 @@ def examine(now, get=get, read=D.read):
         files['data'], files['state'] = json.loads(get(D.FILE)), json.loads(get('publication-state.json'))
         data = files['data']
         need(len(data['areas']) == 86 and len(data['filings']) == (date.fromisoformat(data['through']) - D.START).days + 1, 'the counts file is incomplete')
+        need(D.digest(data) == files['state']['research']['digest'], 'the counts file isn’t the one the site says it published')
         return f"{sum(data['filings']):,} filings and {len(data['applications']):,} applications, {D.dates(D.START, date.fromisoformat(data['through']))}"
 
     def shared():
