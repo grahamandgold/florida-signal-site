@@ -50,7 +50,7 @@
   function showTool(move){
     const id=decodeURIComponent(location.hash.slice(1)),q=new URLSearchParams(location.search);
     const next=HOMES[id]||tool||(['layer','area','view','days','dates'].some(k=>q.has(k))?'neighborhoods':q.has('parcel')?'parcel':'overview');
-    const changed=next!==tool;tool=next;
+    const changed=next!==tool;tool=next;document.querySelector('.ra').dataset.open=tool;
     for(const el of tools)if(el.id!=='ra-live')el.hidden=!el.dataset.tool.split(' ').includes(tool)||(el.classList.contains('ra-views')&&!ready);
     const live=$('#data-room-live-map');if(live)live.hidden=tool!=='map';
     for(const a of nav)a.toggleAttribute('data-current',HOMES[a.hash.slice(1)]===tool);
@@ -138,9 +138,9 @@
     const first=rows[0][1];
     $('#ra-trend-note').textContent='Applications by type of work'+(first.reason==='early'?'. The period before starts too early for a fair comparison.':', next to '+R.dates(first.from,first.to)+'.');
     const held=rows.find(([,c])=>c.reason==='gap');
-    $('#ra-trend-gaps').textContent=held?'“Records missing” means some city records from '+R.dates(...held[1].gap)+' never reached us, so those counts are low and a change would mislead.':'';
-    const all=R.filings(research,span.start,span.end),placed=R.filings(research,span.start,span.end,'mapped');
-    $('#ra-trend-all').textContent=`The city’s permit system logged ${fmt(all)} filings of every kind in these dates. ${fmt(placed)} have a location to map. Most of the rest are contractor document updates, which list no address.`;
+    $('#ra-trend-gaps').textContent=held?'“Records missing” covers '+R.dates(...held[1].gap)+'.':'';
+    const all=R.filings(research,span.start,span.end);
+    $('#ra-trend-all').textContent=`The city’s permit system logged ${fmt(all)} filings of every kind in these dates.`;
   }
   const query=()=>span?(/_/.test(span.choice)?'dates=':'days=')+span.choice:'';
   function viewURL(){
@@ -177,7 +177,7 @@
     share=!!layer&&params.get('measure')==='share';
     views.value=role;
     for(const el of $('#ra-professions').children)el.setAttribute('aria-pressed',String(el.value===role));
-    $('#ra-why').textContent=profile.why||'Pick your line of work and the map opens on the records most useful to it. Every tool stays open to everyone.';
+    $('#ra-why').textContent=profile.why||'';
     const also=$('#ra-also');also.hidden=!profile.also;
     also.innerHTML=profile.also?'<span>Also useful:</span> '+profile.also.map(([t,h])=>`<a href="${h.startsWith('?')?'/research/':''}${h}">${esc(t)}</a>`).join(' '):'';
     const place=params?.get('area');
@@ -266,7 +266,7 @@
     $('[data-paired-title]').textContent=`${words[n]||fmt(n)} ${n===1?'address has':'addresses have'} both demolition and construction filings`;
     const top=Math.max(b.addresses,d.addresses);
     $('[data-paired-bars]').innerHTML=[['New construction',b.addresses],['Demolition',d.addresses],['Both filings',n]].map(([t,v])=>`<span style="--w:${v*100/top}%">${t} <b>${fmt(v)}</b></span>`).join('');
-    $('[data-paired-text]').textContent=(where.length&&where.length<4?`${list(where)} ${where.length>1?'have':'has'} the most, with ${best}${where.length>1?' each':''}. `:'')+'An address with both may be headed for a full rebuild, or the two filings could cover different work. Check each file.';
+    $('[data-paired-text]').textContent=(where.length&&where.length<4?`${list(where)} ${where.length>1?'have':'has'} the most, with ${best}${where.length>1?' each':''}. `:'')+'Both filings at one address can mean a full rebuild.';
     if(where[0])$('[data-pick=paired]').dataset.place=where[0];
   }
   function init(rows,file){
@@ -444,8 +444,7 @@
     return `<div class="ra-values">
       <div class="ra-value-intro"><p class="ra-tag">Fort Lauderdale, all permit records on file</p>
         <h3>Property values associated with permit applications</h3>
-        <p><strong class="ra-selected-count">${fmt(rows[selected].n)}</strong> of ${fmt(total)} records fall in this range. A property can appear more than once.</p>
-        <p class="ra-hint">Select a range to see its share.</p>
+        <p><strong class="ra-selected-count">${fmt(rows[selected].n)}</strong> of ${fmt(total)} records fall in this range.</p>
       </div>
       <div class="ra-wheel" aria-hidden="true">
         <svg viewBox="0 0 220 220" focusable="false"><g transform="rotate(-90 110 110)">${segments}</g></svg>
@@ -493,15 +492,13 @@
     root.innerHTML=`<div class="ra-title" id="today"><div><p class="ra-tag">Fort Lauderdale, last 14 days</p><h2>Filings by day</h2></div><span>${esc(applicationWindowStamp)}</span></div>
     <article id="application-pulse">
       <h3>${available?`<span id="data-room-application-count" data-application-total>${count}</span> <span data-application-unit>filings in the city’s permit system</span>`:'Application count unavailable'}</h3>
-      ${available?active?`<p>${fmt(active.value)} on ${esc(active.label.replace('-','/'))}, the busiest day shown. Filings include permit applications, plan revisions, inspection documents and contractor paperwork.${waiting?' Dates marked “not yet” haven’t been fully collected, so a low number there isn’t a quiet day.':''}</p>`:'<p>No filings came back for these dates. Check coverage before drawing conclusions.</p>':'<p><span data-application-unit>Source check needed</span> · <span id="data-room-application-count">Unavailable</span></p>'}
+      ${available?active?`<p>${fmt(active.value)} on ${esc(active.label.replace('-','/'))}, the busiest day shown.</p>`:'<p>No filings came back for these dates. Check coverage before drawing conclusions.</p>':'<p><span data-application-unit>Source check needed</span> · <span id="data-room-application-count">Unavailable</span></p>'}
       <div class="graphic-pulse ra-pulse" data-application-chart role="group" aria-label="${available?'Filings by date, month and day':'Application data unavailable'}">${chart}</div></article>
     <section id="property" aria-label="Full permit index">
       <article id="value-universe">${valueChart(values)}</article>
       <div class="ra-charts">
-        <article id="trades-pulse"><h3>Most common filings</h3>
-          <p>One project can generate several filings, including plan revisions.</p>${filingTypes(ptypes)}</article>
-        <article id="operator-board"><h3>Contractors named most often</h3>
-          <p>Across all permit records on file. A name here isn’t a recommendation.</p>${companies(contractors)}</article>
+        <article id="trades-pulse"><h3>Most common filings</h3>${filingTypes(ptypes)}</article>
+        <article id="operator-board"><h3>Contractors named most often</h3>${companies(contractors)}</article>
       </div>
     </section>
     <p class="ra-credit" data-snapshot-date>${updated?'All permit records on file, updated '+date(updated)+'.':'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> permit records in all. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels.</p>

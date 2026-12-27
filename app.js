@@ -234,7 +234,8 @@
     const hasPoint = hasMapCoordinates(record);
     const point = hasPoint ? Number(record.lat) + "," + Number(record.lon) : encodeURIComponent(String(record.address || "Fort Lauderdale, FL"));
     return {
-      street: hasPoint ? "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + point : "https://www.google.com/maps/search/?api=1&query=" + point,
+      // Street View's closest camera can be on the road behind a lot, so a record with an address opens that address.
+      street: /^\d+\s+\S/.test(String(record.address || "")) ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(String(record.address).replace(/\s+/g, " ") + ", " + (record.city || "Fort Lauderdale") + ", FL") : hasPoint ? "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + point : "https://www.google.com/maps/search/?api=1&query=" + point,
       satellite: hasPoint ? "https://www.google.com/maps/@?api=1&map_action=map&center=" + point + "&zoom=19&basemap=satellite" : "https://www.google.com/maps/search/?api=1&query=" + point,
       official: OFFICIAL_PERMIT_PORTAL,
       floridaSignal: shareRecordUrl(record)
@@ -247,7 +248,7 @@
     const title = "Florida Signal · " + recordPlace(record) + " · " + titleCase(String(record.address || record.permit_number || "development record").replace(/\s+/g, " "));
     const investigate = recordInvestigationUrls(record);
     return '<div class="record-share" aria-label="Actions for this filing">' +
-      '<a class="record-action record-action--street" data-action-label="Street View" href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" aria-label="Open nearby Street View">Street view</a>' +
+      '<a class="record-action record-action--street" data-action-label="Google Maps" href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" aria-label="Open this address in Google Maps">Google Maps</a>' +
       '<button class="record-action record-action--brief" data-action-label="Add to report" type="button" data-report-add data-report-id="permit:' + escapeHtml(record.permit_number || url) + '" data-report-title="' + escapeHtml(title) + '" data-report-meta="' + escapeHtml((record.permit_number || "Public filing") + " · applied " + formatDate(record.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '" data-report-url="' + escapeHtml(url) + '" data-report-tags="' + taxonomyAttribute(recordTaxonomy(record)) + '">Add to report</button></div>';
   }
 
@@ -765,7 +766,7 @@
       '<div class="popup-meta">' + escapeHtml(record.description || record.permit_number || "Public record") + (Number.isFinite(value) && value > 0 ? "<br><strong>" + dollars(value) + " declared value</strong>" : "") + '</div>' +
       '<p class="popup-record-clock">Applied ' + escapeHtml(formatDate(record.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + ' · ' + escapeHtml(record.permit_number || "record ID pending") + '</p>' +
       '<div class="popup-actions" aria-label="Investigate this filing">' +
-        '<a href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" title="Open nearby Google Street View"><span aria-hidden="true">◉</span>Street</a>' +
+        '<a href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" title="Open this address in Google Maps"><span aria-hidden="true">◉</span>Map</a>' +
         '<a href="' + escapeHtml(investigate.satellite) + '" target="_blank" rel="noreferrer" title="Open a satellite view"><span aria-hidden="true">◇</span>Satellite</a>' +
         '<a href="' + escapeHtml(investigate.official) + '" target="_blank" rel="noreferrer" title="Open the official City portal; search the displayed record number"><span aria-hidden="true">↗</span>City source</a>' +
         '<button type="button" data-popup-share data-share-url="' + escapeHtml(investigate.floridaSignal) + '" data-share-title="' + escapeHtml(title) + '" title="Share this filing"><span aria-hidden="true">↑</span>Share</button>' +
@@ -1025,7 +1026,7 @@
     if (label) label.textContent = on ? "Hide heat map" : "Show heat map";
     if (pins) { pins.checked = !on; showPins(!on); }
     el("[data-heat-legend]", panel).hidden = !on;
-    if (note) note.textContent = !on ? "Pins show up to 700 of the most recent filings with a location." :
+    if (note) note.textContent = !on ? "The newest 700 filings with a location." :
       state.heatWeek ? "Heat shows all " + formatNumber(state.heatWeek.length) + " filings with a location, " + state.heatDates + ". It shows how many filings sit close together, not their size or value." :
       "The full week didn’t load, so heat shows only the pins on this map, up to 700.";
   }

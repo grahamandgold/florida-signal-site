@@ -243,13 +243,6 @@
       };
       map.on('moveend zoomend resize', place); place(); document.fonts?.ready.then(place);
     }
-    // Every filing counts once. Those without a location are named, not hidden.
-    function filed(shown, rest) {
-      const n = x => x.toLocaleString('en-US');
-      if (!rest) return n(shown) + ' filings with a location in Fort Lauderdale’s permit system,';
-      if (!rest.total) return 'All ' + n(shown) + ' filings in Fort Lauderdale’s permit system,';
-      return n(shown) + ' of ' + n(shown + rest.total) + ' filings in Fort Lauderdale’s permit system have a location to map. ' + (rest.paperwork * 2 > rest.total ? 'Most of the rest are contractor paperwork with no address. ' : 'The rest list no address we can place. ') + 'Filed';
-    }
     async function draw() {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000), root = '/assets/site-20261129/maps/leaflet-1.9.4/leaflet';
       try {
@@ -277,7 +270,7 @@
           return { name: areaName(f.properties.OFFICIALNAME), count: data.rows.filter(r => inside([r.lon, r.lat], rings)).length, center: [(Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...xs) + Math.max(...xs)) / 2] }; });
         const busiest = areas.filter(a => a.count > 1).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, small ? 3 : 4);
         names(map, busiest);
-        caption.textContent = filed(data.rows.length, rest) + ' ' + day(data.start, false) + ' – ' + day(through) + '. ' + (busiest.length ? 'Yellow labels show the neighborhoods with the most. ' : '') + 'Tap a dot to see what was filed.';
+        caption.textContent = data.rows.length.toLocaleString('en-US') + ' permit filings on the map, ' + day(data.start, false) + ' – ' + day(through) + '.';
         week.dataset.state = 'ready'; week.fsMap = map;
       } catch (_) {
         week.dataset.state = 'unavailable';

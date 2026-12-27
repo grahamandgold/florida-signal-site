@@ -270,7 +270,7 @@ def refresh_meetings(site, payload, *, now=None, calendar=None):
             note.clear()
             if rows:
                 checked = max(instant(r["verified_at"]) for r in rows)
-                note.append("Checked against the city's own pages ")
+                note.append("Checked ")
                 stamp = doc.new_tag("time", datetime=checked.isoformat())
                 local = checked.astimezone(ZONE)
                 stamp.string = f"{MONTHS[local.month - 1]} {local.day}, {local.year}"
@@ -278,7 +278,7 @@ def refresh_meetings(site, payload, *, now=None, calendar=None):
                 note.append(". ")
             else:
                 note.append("We have no current check of the city calendar. ")
-            note.append("All times are Eastern.")
+            note.append("Times are Eastern.")
         page.write_text(str(doc))
     folder = site / "meetings"
     if folder.is_dir():

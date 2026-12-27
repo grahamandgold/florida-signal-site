@@ -80,9 +80,8 @@ test('published news and article details match the approved publication', async 
   await expect(doc.getByRole('button', { name: 'Get the free newsletter', exact: true })).toBeVisible();
 });
 
-test('homepage leads with approved stories, their dates and any vote we have not reported', async ({ page, request }) => {
+test('homepage leads with approved stories and their dates', async ({ page, request }) => {
   const articles = await approvedArticles(request);
-  const votes = require('../../publication-client/story_status.json');
   await rejectUnsolicitedNews(page);
   await page.goto(readerHome);
   const news = page.getByRole('region', { name: 'Top stories', exact: true });
@@ -96,17 +95,14 @@ test('homepage leads with approved stories, their dates and any vote we have not
   const cards = page.locator('.ed-lead,.ed-row');
   const shown = await cards.evaluateAll(nodes => nodes.map(el => ({
     url: el.querySelector('a').getAttribute('href'), revision: el.dataset.revisionId, title: el.querySelector('h2,h3').textContent.trim(),
-    date: el.querySelector('time').getAttribute('datetime'), day: el.querySelector('time').textContent, note: el.querySelector('.story-note')?.textContent || '' })));
+    date: el.querySelector('time').getAttribute('datetime'), day: el.querySelector('time').textContent })));
   expect(shown.length).toBeGreaterThanOrEqual(1);
   expect(new Set(shown.map(row => row.url)).size, 'No story appears twice').toBe(shown.length);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   for (const row of shown) {
     const source = approved.get(row.url);
     expect(source, 'Each card is a signed story').toBeDefined();
     expect(row).toMatchObject({ revision: source.revision_id, date: source.published_at, day: apDate(source.published_at) });
     expect(row.title.length).toBeGreaterThan(0);
-    const vote = votes[source.article_id];
-    if (typeof vote === 'string' && vote < today) expect(row.note, row.url).toMatch(/haven’t reported the outcome/);
   }
   // On the live site a Street View photo can sit on top of the described picture.
   const image = page.locator('.ed-lead img:not(.street-photo)'), street = page.locator('.ed-lead img.street-photo');

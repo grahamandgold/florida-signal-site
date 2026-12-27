@@ -39,7 +39,10 @@
     if (photo) {
       const still = new Image(1280, 752);
       still.className = 'street-photo'; still.alt = ''; still.referrerPolicy = 'strict-origin-when-cross-origin';
-      still.addEventListener('load', () => { box.dataset.photo = ''; }, { once: true });
+      still.addEventListener('load', () => {
+        box.dataset.photo = '';
+        const credit = box.parentElement.querySelector('.credit'); if (credit && box.dataset.streetCredit) credit.textContent = box.dataset.streetCredit;
+      }, { once: true });
       still.src = photo; box.append(still);
     }
     button.type = 'button'; button.className = 'street-button'; button.textContent = photo ? 'Look around' : 'See it from the street';

@@ -453,3 +453,72 @@ body .field-brief-drawer__panel>footer button {width:100%;margin:0}
   body .field-brief-empty {min-height:260px;padding:20px}
   body .field-brief-drawer__panel>footer {padding:14px 20px 16px}
 }
+
+/* Quieter labels. Color is for things you can press, and for the one figure that matters. */
+body #main .ra.ra.ra {
+ & .ra-tag {font:500 15px/1.45 var(--sans)!important;color:#a9bfcf!important;letter-spacing:0}
+ & .ra-value-intro .ra-tag {color:#4a6172!important}
+ & .ra-nav a {color:#c9d8e4!important}
+ & .ra-nav a:is([aria-current],:hover) {color:#fff!important}
+ &:not([data-open=overview]) .ra-top h1 {font-size:clamp(20px,1.8vw,24px)!important}
+ & #ra-search button:hover {text-decoration:none}
+ &:not([data-open=overview]) .ra-dek {display:none}
+
+ /* Property lookup */
+ & #parcel .ra-title {margin:40px 0 24px;align-items:center}
+ & #parcel .ra-title h2 {font-size:clamp(30px,3.2vw,44px)}
+ & #ra-search {width:min(56%,620px);gap:0;border-radius:6px;background:#fff;overflow:hidden}
+ & #ra-search input {min-height:60px;padding:0 20px;border:0;border-radius:0;background:#fff;color:#0a2139;font-size:18px;font-weight:500;color-scheme:light}
+ & #ra-search input::placeholder {color:#5b7181}
+ & #ra-search input:focus-visible {outline:3px solid #ffd98a;outline-offset:-3px}
+ & #ra-search button {min-height:60px;padding:0 28px;border-radius:0;font-size:17px}
+ & .ra-view {grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);background:#0c2438;border-radius:8px;overflow:hidden}
+ & .ra-photo {min-height:560px}
+ & .ra-photo .ra-toggle {position:absolute;z-index:500;top:16px;left:16px;border:0;box-shadow:0 1px 6px #0006}
+ & .ra-photo .ra-toggle button {height:40px;font-size:15px}
+ & #ra-fit {position:absolute;z-index:500;left:16px;bottom:16px;height:40px;padding:0 14px;border-radius:5px;background:#091d30;color:#fff;font-size:15px;box-shadow:0 1px 6px #0006}
+ & .ra-lot {padding:3px 9px;border:0;border-radius:3px;background:#091d30;color:#fff;font:650 14px/1.3 var(--sans);box-shadow:none}
+ & .ra-lot::before {display:none}
+ & .ra-info {align-self:start;padding:clamp(24px,3vw,44px)}
+ & #ra-place {font-size:clamp(26px,2.5vw,36px);line-height:1.12;text-wrap:balance}
+ & #ra-where {margin-top:8px;font-size:17px;color:#a9bfcf}
+ & #ra-status {min-height:1.5em;margin-top:18px;font:400 18px/1.5 var(--sans);color:#eef5fa}
+ & #ra-facts {margin:22px 0 0;border-top:1px solid #2a465b}
+ & #ra-facts[hidden] {display:none}
+ & #ra-facts div {display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:13px 0;border-bottom:1px solid #2a465b}
+ & #ra-facts dt {font-size:16px;color:#a9bfcf}
+ & #ra-facts dd {margin:0;font:600 20px/1.25 var(--head);color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+ & #ra-facts dd small {display:block;margin-top:2px;font:400 14px/1.35 var(--sans);color:#a9bfcf}
+ & #ra-related {margin-top:20px}
+ & .ra-visit {gap:4px 22px;margin:20px 0 22px;font-size:16px}
+ & .ra-visit a {min-height:44px;display:inline-flex;align-items:center;color:#e3eef6;text-decoration-color:#5f7d92;text-underline-offset:5px}
+ & .ra-visit a[hidden] {display:none}
+ & .ra-visit a:hover {color:#fff;text-decoration-color:currentColor}
+ & .ra-cta {display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:5px;background:var(--coast);color:#042135!important;font-size:17px;font-weight:650;text-decoration:none}
+ & .ra-under {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:40px clamp(32px,5vw,72px);margin-top:44px}
+ & .ra-under:not(:has(>div:not([hidden]))) {display:none}
+ & .ra-under h3 {font-size:22px}
+ & #ra-sales {list-style:none;margin:14px 0 0;padding:0;border-top:1px solid #2a465b}
+ & #ra-sales li {display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #2a465b;font:600 18px/1.3 var(--head);color:#fff;font-variant-numeric:tabular-nums}
+ & #ra-sales b {font:400 16px/1.4 var(--sans);color:#a9bfcf}
+ & .ra-around-head {display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:28px}
+ & .ra-around-head .ra-choice {margin:-10px 0}
+ & .ra-around-head .ra-choice select {max-width:none;min-height:44px}
+ & .ra-around-head .ra-caption {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ & #ra-nearby {max-height:none;margin-top:14px;border-top:1px solid #2a465b}
+ & #ra-nearby>p {padding:12px 0;font-size:15px;color:#a9bfcf;border-bottom:1px solid #2a465b}
+ & #ra-nearby a {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;padding:12px 0;border-color:#2a465b;color:#a9bfcf;font-size:15px;line-height:1.4;text-decoration:none}
+ & #ra-nearby a b {font-weight:600;font-size:16px;color:#fff}
+ & #ra-nearby a:hover b {text-decoration:underline;text-underline-offset:4px}
+ & #ra-nearby a span {grid-row:2}
+ & #ra-nearby a small {grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+ @media (max-width:900px) {
+  & #parcel .ra-title {margin:28px 0 18px;align-items:stretch}
+  & #ra-search {width:100%}
+  & #ra-search input {padding:0 16px}
+  & #ra-search button {padding:0 18px}
+  & .ra-view {grid-template-columns:1fr}
+  & .ra-photo {min-height:340px}
+  & .ra-info {padding:24px 20px}
+ }
+}

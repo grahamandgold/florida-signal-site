@@ -9,7 +9,7 @@ import markets, homepage
 import front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270103' # Change with any edit to the shared styles or scripts.
+VERSION='20270104' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
@@ -127,7 +127,6 @@ def apply_edition(out, feed, featured=None):
      view=places.get(a['article_id'])
      if view and not page.article.select_one('figure.article-photo'):
       page.article.h1.insert_after(frag(story_visuals.figure(view)))
-     front_page.story(page,a,today)
      save(file,page)
     cards=front_page.Cards(coverage,places,photos,today)
     home=read(base/'index.html')
@@ -147,7 +146,5 @@ def apply_edition(out, feed, featured=None):
     markets.news_filter(doc,feed['articles'],coverage)
     for card in doc.select('main .story-list article'):
      a=next(x for x in feed['articles'] if x['canonical_path']==card.select_one('h3 a')['href'])
-     status=front_page.note(a,today)
-     if status:card.append(frag(f'<p class="story-note">{status}</p>'))
     save(file,doc)
     prepare(base,feed,shell,coverage)
