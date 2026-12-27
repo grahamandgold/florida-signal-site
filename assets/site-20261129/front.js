@@ -294,7 +294,7 @@
   function left(m, now) {
     const day = m.date, days = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(eastern(now) + 'T12:00:00Z')) / 86400000), at = Date.parse(m.starts_at);
     const when = MONTHS[day.slice(5, 7) - 1] + ' ' + Number(day.slice(8)) + (m.starts_at ? ', ' + clock(at) : '');
-    if (days > 1) return when + ', in ' + days + ' days';
+    if (days > 1) return when;
     if (days === 1) return 'tomorrow' + (m.starts_at ? ', ' + clock(at) : '');
     if (!m.starts_at) return 'today';
     const minutes = Math.max(1, Math.ceil((at - now) / 60000)), h = Math.floor(minutes / 60), r = minutes % 60;
@@ -313,7 +313,9 @@
       slot.hidden = !next;
       if (next) {
         slot.toggleAttribute('data-live', !!on);
-        slot.querySelector('i').textContent = on ? 'Watch live: ' : 'Next meeting: ';
+        slot.querySelector('i').textContent = on ? 'Watch live' : 'Up next';
+        const away = on ? 0 : Math.round((Date.parse(next.date + 'T12:00:00Z') - Date.parse(eastern(now) + 'T12:00:00Z')) / 86400000);
+        slot.querySelector('[data-in]').textContent = away > 1 ? ', in ' + away + ' days' : '';
         slot.querySelector('[data-when]').textContent = on ? 'set to start at ' + clock(Date.parse(on.starts_at)) : left(next, now);
         slot.querySelector('[data-what]').textContent = next.government + ' ' + next.title;
         slot.href = on ? on.watch_url : '/meetings/'; if (on) { slot.target = '_blank'; slot.rel = 'noopener'; } else { slot.removeAttribute('target'); slot.removeAttribute('rel'); }

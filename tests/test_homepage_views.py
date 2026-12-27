@@ -58,7 +58,7 @@ class HomepageViews(unittest.TestCase):
         bar = front_page.pulse(week, DATA, [MEETING], [], day)
         self.assertIn(f"{week['filings']:,}", bar)
         self.assertIn("Fort Lauderdale City Commission", bar)
-        self.assertNotIn("Set for a vote", bar)
+        self.assertNotIn("Up for a vote", bar)
         late = front_page.pulse(week, DATA, [MEETING], [], day + D.timedelta(5))
         self.assertNotIn(f"{week['filings']:,}", late, "a week-old count is not current")
         self.assertEqual(front_page.pulse(week, DATA, [], [], day + D.timedelta(5)), "")
@@ -68,7 +68,7 @@ class HomepageViews(unittest.TestCase):
         story = dict(article_id=key, canonical_path="/news/x/", headline="A <vote>")
         week = self.found["filings.7"]
         self.assertIn("A &lt;vote&gt;", front_page.pulse(week, DATA, [MEETING], [story], date.fromisoformat(when)))
-        self.assertNotIn("Set for a vote", front_page.pulse(week, DATA, [MEETING], [story], date.fromisoformat(when) + D.timedelta(1)))
+        self.assertNotIn("Up for a vote", front_page.pulse(week, DATA, [MEETING], [story], date.fromisoformat(when) + D.timedelta(1)))
 
 
 if __name__ == "__main__":

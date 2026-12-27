@@ -30,7 +30,7 @@ test('the strip counts down to the next meeting, points to the video while it ru
   const first = meetings.find(m => m.starts_at && m.watch_url);
   test.skip(!first, 'no streamed meeting is listed');
   const start = Date.parse(first.starts_at), strip = page.locator('[data-pulse-next]');
-  for (const [at, words, live] of [[start - 40 * 60000, /in 40 min\./, false], [start + 60000, /Watch live: set to start at/, true]]) {
+  for (const [at, words, live] of [[start - 40 * 60000, /in 40 min\./, false], [start + 60000, /Watch live\s+set to start at/, true]]) {
     await page.clock.setFixedTime(at);
     await page.goto('/');
     await expect(strip).toContainText(words);
