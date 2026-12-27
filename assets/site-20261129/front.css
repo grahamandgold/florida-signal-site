@@ -268,3 +268,14 @@ body[data-inside] #main :is(.signal-row__value,.record-result) .money{font-size:
 body[data-inside] #main .neighborhood-profile dd .money{font-size:18px}
 .leaflet-container,.leaflet-container :is(.leaflet-control-zoom a,.leaflet-popup-content){font-family:var(--sans)!important}
 body[data-edition] .skip-link:focus{color:var(--fs-ink);background:#fff}
+/* homepage map: the same navy geography as Research */
+.week-canvas.leaflet-container{background:#1b4a63}
+.week-canvas .leaflet-tile-pane{filter:grayscale(1) invert(1) sepia(.72) hue-rotate(163deg) saturate(1.6) brightness(1.32)}
+.week-canvas .leaflet-control-zoom{border:0}
+body[data-tone=light] main .week-canvas .leaflet-control-zoom a{display:grid;place-items:center;width:44px;height:44px;border:1px solid #7393ad;border-radius:4px;background:#081d32;color:#fff;text-decoration:none}
+.map-names{position:absolute;inset:0;z-index:450;overflow:hidden;pointer-events:none}
+.map-names span{position:absolute;padding:3px 6px;border-radius:3px;white-space:nowrap;font:600 13px/1.25 var(--sans)}
+.map-names .town{background:#071b30d9;color:#f7fcff}
+.map-names .area{background:#ffe6a8;color:#091c2c;font-weight:700;box-shadow:0 0 0 1px #102337}
+.map-names i{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffe6a8;box-shadow:0 0 0 2px #071b30}
+body[data-edition] #main label.fs-lines{align-self:flex-start;width:fit-content}

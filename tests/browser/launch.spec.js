@@ -165,6 +165,10 @@ test('the weekly permit map draws once, fits its frame and says so when records 
     await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
     await expect(week.locator('.leaflet-container')).toHaveCount(1);
     await expect(week.locator('figcaption')).toContainText('3 permit applications');
+    // The homepage uses the same navy county map as Research, not raw street tiles.
+    await expect(week.locator('img[src*="broward.svg"]')).toBeVisible();
+    await expect(week.locator('.leaflet-tile')).toHaveCount(0);
+    for (const label of await week.locator('.map-names .area').allTextContents()) expect(label).toMatch(/\S \d+$/);
     const box = await week.locator('.leaflet-container').boundingBox();
     if (process.env.SITE_BASE_URL) expect(box.height).toBeGreaterThanOrEqual(300); // The build adds the page styles.
     expect(box.x + box.width).toBeLessThanOrEqual(width);
