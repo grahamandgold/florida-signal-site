@@ -912,7 +912,7 @@
     if (state.overlayLayers.heat) state.overlayLayers.heat.remove();
     if (!window.L || typeof L.heatLayer !== "function") return null;
     const points = (state.heatWeek || activeMapRecords().filter(hasMapCoordinates)).map(function (record) { return [Number(record.lat), Number(record.lon), state.heatWeek ? 1 : .62]; });
-    state.overlayLayers.heat = L.heatLayer(points, { radius: state.heatWeek ? 20 : 28, blur: state.heatWeek ? 22 : 24, minOpacity: state.heatWeek ? .12 : .34, maxZoom: state.heatWeek ? 12 : 17, max: state.heatWeek ? 16 : 1, gradient: { .2: "#7ce8d3", .46: "#ffcf4a", .72: "#ff6d3a", 1: "#a81920" } });
+    state.overlayLayers.heat = L.heatLayer(points, { radius: state.heatWeek ? 20 : 28, blur: state.heatWeek ? 22 : 24, minOpacity: state.heatWeek ? .12 : .34, maxZoom: state.heatWeek ? 12 : 17, max: state.heatWeek ? Math.max(8, state.heatWeek.length / 20) : 1, gradient: { .2: "#7ce8d3", .46: "#ffcf4a", .72: "#ff6d3a", 1: "#a81920" } });
     return state.overlayLayers.heat;
   }
 
@@ -1004,7 +1004,7 @@
     try {
       const file = await research.load().catch(function () { return null; });
       const data = await client.fieldRecords(function (url, options) { return fetch(url, options); }, file ? new Date(file.through + "T16:00:00Z") : new Date());
-      state.heatDates = research.dates(data.rows.at(-1).applied_date, data.rows[0].applied_date);
+      state.heatDates = file ? research.dates(data.start, data.day) : research.dates(data.rows.at(-1).applied_date, data.rows[0].applied_date);
       return data.rows;
     } catch (error) { return null; }
   }
