@@ -141,77 +141,105 @@ class ReaderCalendarTests(unittest.TestCase):
         for name in ("index.html", "meetings/index.html"):
             (self.root / name).write_bytes((ROOT / name).read_bytes())
 
-    def test_intro_uses_verified_source_time_for_positive_and_empty_windows(self):
-        for source in (payload(meeting()), payload()):
-            with self.subTest(positive=bool(source["meetings"])):
-                calendar.refresh_meetings(self.root, source, now=NOW)
-                note = self.parse(self.root / "meetings/index.html").select_one("[data-calendar-verification]")
-                self.assertEqual(note.time["datetime"], NOW.isoformat())
-                self.assertEqual(note.get_text(), "Calendar last verified Dec 11, 2026 at 7:15 PM ET. All meeting times are Eastern.")
+        self.hand = self.root / "city_calendar.json"
+        self.checks()
 
-    def test_fallback_keeps_original_receipt_and_unavailable_has_no_timestamp(self):
-        page = self.root / "meetings/index.html"
-        partial = payload(partial=True)
-        previous = calendar.choose_snapshot(payload(meeting(), updated_at=PRIOR), now=NOW)
-        fallback = calendar.choose_snapshot(partial, previous, now=NOW)
-        calendar.refresh_meetings(self.root, fallback, now=NOW)
-        note = self.parse(page).select_one("[data-calendar-verification]")
+    def checks(self, *rows, checked=None, days=45):
+        """A hand-checked calendar for this test."""
+        listing = dict(title="Historic Preservation Board", date="2027-01-04", time="5:00 PM", location="",
+                       url="https://www.fortlauderdale.gov/HPB")
+        self.hand.write_text(json.dumps(dict(checked_at=checked or PRIOR, valid_days=days,
+                                             meetings=[{**listing, **r} for r in rows])))
+
+    def publish(self, source, now=NOW):
+        calendar.refresh_meetings(self.root, source, now=now, calendar=self.hand)
+        return [self.parse(self.root / name) for name in ("index.html", "meetings/index.html")]
+
+    @staticmethod
+    def titles(doc):
+        return [row.h3.get_text() for row in doc.select("[data-meeting-list] [data-calendar-item]")]
+
+    def test_feed_row_without_an_agenda_is_never_published(self):
+        # The city's data service kept listing meetings whose public pages were removed.
+        for doc in self.publish(payload(meeting(title="Planning and Zoning Board", date="2026-12-26", time="6:00 PM"))):
+            self.assertEqual(self.titles(doc), [])
+            self.assertFalse(doc.select_one("[data-calendar-empty]").has_attr("hidden"))
+
+    def test_the_december_26_records_stay_off_the_site_after_every_refresh(self):
+        rows = json.loads((ROOT / "tests/fixtures/legistar-2026-12-26.json").read_text())
+        when = datetime(2026, 12, 26, 15, tzinfo=timezone.utc)
+        feed = [meeting(title=r["EventBodyName"], date=r["EventDate"][:10], time=r["EventTime"], details_url=r["EventInSiteURL"],
+                        verified_at=when.isoformat()) for r in rows if r["EventDate"][:10] >= "2026-12-26"]
+        source = payload(*feed, updated_at=when.isoformat())
+        self.checks(dict(title="City Commission joint workshop with Invest Fort Lauderdale", date="2027-01-19", time="11:30 AM"),
+                    checked=when.isoformat())
+        for hours in (0, 1, 2):  # The site rebuilds on a schedule with whatever the feed says.
+            for doc in self.publish(calendar.choose_snapshot(source, source, now=when + timedelta(hours=hours)), now=when + timedelta(hours=hours)):
+                self.assertEqual(self.titles(doc), ["City Commission joint workshop with Invest Fort Lauderdale"])
+                for event in ("LEGID=2287", "LEGID=2293", "LEGID=2294"):
+                    self.assertNotIn(event, str(doc))
+            self.assertNotIn("2026-12-26", " ".join(m["date"] for m in json.loads((self.root / "meetings/calendar.json").read_text())["meetings"]))
+
+    def test_feed_row_with_a_posted_agenda_is_published_once(self):
+        row = meeting(title="<Council & planning>", agenda_available=True)
+        for doc in self.publish(payload(row, dict(row), meeting(title="Cancelled workshop", agenda_available=True))):
+            self.assertEqual(self.titles(doc), ["<Council & planning>"])
+            item = doc.select_one("[data-calendar-item]")
+            self.assertEqual(item.h3.a["href"], URL)
+            self.assertEqual(item.time["datetime"], "2026-12-15T13:30:00-05:00")
+            self.assertEqual(item.time.get_text(), "Tuesday, Dec. 15, 1:30 p.m. ET")
+            self.assertTrue(doc.select_one("[data-calendar-empty]").has_attr("hidden"))
+
+    def test_same_meeting_from_both_sources_is_one_listing(self):
+        self.checks(dict(title="City Commission", date="2026-12-15", time="1:30 PM"),
+                    dict(title="Budget Advisory Board", date="2026-12-15", time="1:30 PM"))
+        source = payload(meeting(title="City Commission Regular Meeting", agenda_available=True))
+        for doc in self.publish(source):
+            self.assertEqual(self.titles(doc), ["Budget Advisory Board", "City Commission"])
+            linked = [row.h3.get_text() for row in doc.select("[data-calendar-item]") if "Read the agenda" in row.get_text()]
+            self.assertEqual(linked, ["City Commission"], "another board at the same hour must not get this agenda")
+
+    def test_city_cancellation_removes_only_the_matching_listing(self):
+        self.checks(dict(title="City Commission", date="2026-12-15", time="1:30 PM"),
+                    dict(title="Budget Advisory Board", date="2026-12-15", time="1:30 PM"))
+        for doc in self.publish(payload(meeting(status="cancelled"))):
+            self.assertEqual(self.titles(doc), ["Budget Advisory Board"])
+
+    def test_past_meetings_and_expired_checks_publish_nothing(self):
+        self.checks(dict(date="2026-12-11", time="5:00 PM"), dict(date="2026-12-10", time=""), dict())
+        for doc in self.publish(None):
+            self.assertEqual(self.titles(doc), ["Historic Preservation Board"])
+        for doc in self.publish(None, now=NOW + timedelta(days=46)):
+            self.assertEqual(self.titles(doc), [])
+        self.checks(dict(date="2027-06-01"))
+        for doc in self.publish(None, now=NOW + timedelta(days=46)):
+            self.assertEqual(self.titles(doc), [], "a check older than its window is not evidence")
+
+    def test_a_missing_time_is_stated_and_never_guessed(self):
+        self.checks(dict(title="Development Review Committee", date="2027-01-12", time=""))
+        for doc in self.publish(None):
+            item = doc.select_one("[data-calendar-item]")
+            self.assertEqual(item["data-starts-at"], "")
+            self.assertEqual(item["data-time-precision"], "date")
+            self.assertEqual(item.time.get_text(), "Tuesday, Jan. 12. The city has not listed a time.")
+
+    def test_hand_checked_file_is_refused_when_it_is_wrong(self):
+        for rows, options in (([{}, {}], {}), ([dict(url="https://example.org/board")], {}), ([dict(title=" ")], {}),
+                              ([{}], dict(days=90)), ([{}], dict(checked=(NOW + timedelta(days=1)).isoformat()))):
+            with self.subTest(rows=rows, options=options), self.assertRaises(ValueError):
+                self.checks(*rows, **options)
+                self.publish(None)
+
+    def test_the_published_calendar_file_matches_the_page(self):
+        self.checks(dict(), dict(title="City Commission", date="2027-01-05", time="6:00 PM"))
+        _, doc = self.publish(None)
+        listed = json.loads((self.root / "meetings/calendar.json").read_text())
+        self.assertEqual([m["title"] for m in listed["meetings"]], self.titles(doc))
+        note = doc.select_one("[data-calendar-verification]")
         self.assertEqual(note.time["datetime"], PRIOR)
-        self.assertIn("6:15 PM ET", note.get_text())
-        legacy = {"partial": False, "meetings": [meeting()]}
-        calendar.refresh_meetings(self.root, legacy, now=NOW)
-        note = self.parse(page).select_one("[data-calendar-verification]")
-        self.assertIn("Most recent listing verified", note.get_text())
-        self.assertEqual(note.time["datetime"], PRIOR)
-        for failed in (None, partial, payload(updated_at=(NOW - timedelta(hours=37)).isoformat())):
-            calendar.refresh_meetings(self.root, failed, now=NOW)
-            note = self.parse(page).select_one("[data-calendar-verification]")
-            self.assertIsNone(note.time)
-            self.assertEqual(note.get_text(), "Current calendar verification is unavailable. All meeting times are Eastern.")
+        self.assertIn("Dec. 11, 2026", note.get_text())
 
-    def test_unknown_hides_expired_shell_rows_without_javascript(self):
-        calendar.refresh_meetings(self.root, None, now=NOW)
-        for name, selector, empty in (("index.html", '[data-ribbon-lane="meetings"] [data-ribbon-item]', "[data-ribbon-empty]"),
-                                      ("meetings/index.html", "[data-calendar-item]", "[data-calendar-empty]")):
-            doc = self.parse(self.root / name)
-            self.assertFalse(doc.select(selector))
-            self.assertFalse(doc.select_one(empty).has_attr("hidden"))
-
-    def test_visible_first_scheduled_row_and_editorial_survive_complete_empty(self):
-        current = payload(meeting(title="Cancelled workshop"), meeting(title="<Council & planning>"))
-        calendar.refresh_meetings(self.root, current, now=NOW)
-        for name, stage_sel, selector, empty in (
-                ("index.html", '[data-ribbon-lane="meetings"] .ribbon-stage', "data-ribbon-item", "[data-ribbon-empty]"),
-                ("meetings/index.html", "[data-meeting-list]", "data-calendar-item", "[data-calendar-empty]")):
-            page = self.root / name
-            doc = self.parse(page)
-            stage = doc.select_one(stage_sel)
-            rows = stage.select(f"[{selector}]")
-            self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0].a.get_text(), "<Council & planning>")
-            self.assertEqual(rows[0].a["href"], URL)
-            self.assertFalse(rows[0].has_attr("hidden"))
-            self.assertTrue(stage.select_one(empty).has_attr("hidden"))
-            extra = doc.new_tag("article", attrs={selector: "", "data-status": "scheduled", "data-verified-at": PRIOR,
-                                                   "data-starts-at": "2026-12-15T11:30:00-05:00"})
-            extra.string = "Separate editorial listing"
-            stage.append(extra)
-            page.write_text(str(doc))
-        calendar.refresh_meetings(self.root, payload(), now=NOW)
-        for name in ("index.html", "meetings/index.html"):
-            doc = self.parse(self.root / name)
-            self.assertFalse(doc.select("[data-official-meeting]"))
-            self.assertIn("Separate editorial listing", doc.get_text())
-            editor = doc.find(string="Separate editorial listing").parent
-            self.assertFalse(editor.has_attr("hidden"))
-            self.assertEqual(editor["data-verified-at"], PRIOR)
-
-    def test_empty_view_distinguishes_completed_source_check(self):
-        calendar.refresh_meetings(self.root, payload(), now=NOW)
-        for name, selector in (("index.html", '[data-ribbon-lane="meetings"] [data-ribbon-empty]'),
-                               ("meetings/index.html", "[data-calendar-empty]")):
-            empty = self.parse(self.root / name).select_one(selector)
-            self.assertFalse(empty.has_attr("hidden"))
-            self.assertIn("Dec 11, 7:15 PM ET", empty.get_text())
-            self.assertIn("city boards we track on Legistar", empty.get_text())
-            self.assertIsNotNone(empty.select_one("a[href]"))
+    def test_the_release_calendar_is_valid_today(self):
+        for row in calendar.reviewed():
+            self.assertTrue(row["details_url"].startswith("https://www.fortlauderdale.gov/"))
+            self.assertGreaterEqual(row["date"], datetime.now(calendar.ZONE).date().isoformat())

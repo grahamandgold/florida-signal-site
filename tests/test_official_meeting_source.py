@@ -4,6 +4,7 @@ import json
 import unittest
 from datetime import datetime, timezone
 from http.client import IncompleteRead
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -137,6 +138,43 @@ class OfficialMeetingSourceTests(unittest.TestCase):
             with self.subTest(key=key):
                 result, _ = self.read([meeting(**{key: value})])
                 self.assertEqual(result["meetings"], [])
+                self.assertFalse(result["partial"])
+
+    def test_the_citys_test_and_hidden_records_never_become_upcoming_meetings(self):
+        # Real rows from Dec. 26, 2026: 2293 and 2294 are marked TEST, 2287 is Hidden with no files.
+        rows = json.loads((Path(__file__).parent / "fixtures/legistar-2026-12-26.json").read_text())
+        listed = [r for r in rows if r["EventDate"][:10] == "2026-12-26"]
+        self.assertEqual({r["EventId"] for r in listed}, {2287, 2293, 2294})
+        self.assertFalse(any(server.public_meeting(r) for r in rows))
+        for refresh in range(2):
+            result, _ = self.read([*listed, meeting()])
+            self.assertEqual([m["title"] for m in result["meetings"]], ["City Commission Conference Meeting"], refresh)
+            self.assertTrue(result["official_calendar_complete"])
+            self.assertEqual(result["official_watched_count"], 1)
+
+    def test_eligibility_uses_the_test_label_and_posted_files_only(self):
+        minutes = "https://legistar.granicus.com/FortLauderdale/meetings/2026/12/2163_M.pdf"
+        for changes, public in (({"EventComment": " Test "}, False), ({"EventComment": "TEST"}, False),
+                                ({"EventComment": "Budget test workshop"}, True), ({"EventComment": None}, True),
+                                ({"EventAgendaStatusName": "Hidden"}, True), ({"EventAgendaStatusName": "Hidden", "EventAgendaFile": None}, False),
+                                ({"EventAgendaStatusName": "hidden ", "EventAgendaFile": None, "EventMinutesFile": minutes}, True),
+                                ({"EventAgendaStatusName": "Hidden", "EventAgendaFile": "https://example.com/a.pdf"}, False),
+                                ({"EventAgendaStatusName": "Draft", "EventAgendaFile": None}, True),
+                                ({"EventAgendaStatusName": "Hidden", "EventComment": "TEST"}, False)):
+            with self.subTest(changes=changes):
+                self.assertEqual(server.public_meeting(meeting(**changes)), public)
+
+    def test_the_citys_civil_date_is_kept_and_a_missing_one_is_never_filled_in(self):
+        result, _ = self.read([meeting(EventDate="2026-12-31T00:00:00", EventTime="11:30 PM")])
+        self.assertEqual((result["meetings"][0]["date"], result["meetings"][0]["starts_at"]), ("2026-12-31", "2026-12-31T23:30:00-05:00"))
+        for missing in (None, "", "not a date"):
+            with self.subTest(missing=missing):
+                result, _ = self.read([meeting(EventDate=missing)])
+                self.assertEqual(result["meetings"], [])
+                self.assertTrue(result["partial"])
+                # An excluded record can't take the calendar down, even with a broken date.
+                result, _ = self.read([meeting(EventId=9, EventComment="TEST", EventDate=missing), meeting()])
+                self.assertEqual(len(result["meetings"]), 1)
                 self.assertFalse(result["partial"])
 
     def test_unknown_time_stays_date_only_and_foreign_agenda_is_omitted(self):
