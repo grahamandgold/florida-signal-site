@@ -8,6 +8,9 @@ test('reads addresses the way people type them', () => {
   assert.equal(where('1769 SW 29th Avenue #4'), "SITUS_STREET_NUMBER='1769' AND SITUS_STREET_DIRECTION='SW' AND SITUS_STREET_NAME='29' AND SITUS_STREET_TYPE LIKE 'AV%'");
   assert.equal(where('1769 southwest 29 ave'), where('1769 SW 29th Avenue #4'));
   assert.deepEqual(A.parse('5042-17-10-0130'), { folio: '504217100130' });
+  assert.equal(A.parse('2001 N. Ocean Blvd').start, '2001 N OCEAN BL');
+  assert.equal(A.parse('1 Las Olas Circle').start, '1 LAS OLAS CI');
+  assert.equal(A.parse('1900 NE 15th Court').where, "SITUS_STREET_NUMBER='1900' AND SITUS_STREET_DIRECTION='NE' AND SITUS_STREET_NAME='15' AND SITUS_STREET_TYPE LIKE 'CT%'");
   for (const bad of ['Las Olas', '222', "1 X'; DROP", '']) assert.equal(A.parse(bad), null, bad);
   assert.equal(A.parse('12 NE').complete, false);
 });

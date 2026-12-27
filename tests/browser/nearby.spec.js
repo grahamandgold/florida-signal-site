@@ -134,7 +134,7 @@ test('any Broward address opens a map with streets and road names, even with no 
   await page.route('https://services.arcgis.com/**',r=>{
     const q=new URL(r.request().url()).searchParams;sent.push(q.get('where'));
     const shape={type:'Polygon',coordinates:[[[-80.1277,26.1192],[-80.1273,26.1192],[-80.1273,26.1188],[-80.1277,26.1188],[-80.1277,26.1192]]]};
-    return r.fulfill({headers,json:{type:'FeatureCollection',features:/NUMBER='99999'/.test(q.get('where'))?[]:[parcel(q.get('returnGeometry')==='true'?shape:null)]}});
+    return r.fulfill({headers,json:{type:'FeatureCollection',features:/NUMBER='(99999|2001|1501)'|LIKE '999/.test(q.get('where'))?[]:[parcel(q.get('returnGeometry')==='true'?shape:null)]}});
   });
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:844});
@@ -150,6 +150,15 @@ test('any Broward address opens a map with streets and road names, even with no 
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
   expect(sent[0]).toBe("SITUS_STREET_NUMBER='1500' AND SITUS_STREET_DIRECTION='E' AND SITUS_STREET_NAME LIKE 'LAS OLAS%'");
+  await page.locator('#reset').click();
+  // A condo tower the county lists without an address still opens, from the city's own permit records.
+  await page.route('**/rest/v1/permits?*',r=>r.request().url().includes('ilike')?r.fulfill({headers,json:/2001/.test(r.request().url())?[{address:'2001 N OCEAN BLVD #1304',lat:26.154383,lon:-80.101852}]:[]}):r.fallback());
+  await page.locator('#address').fill('2001 N Ocean Blvd');
+  await expect(page.locator('#map-key')).toContainText('2001 N OCEAN BLVD');
+  await page.locator('#reset').click();
+  await page.locator('#address').fill('1501 E Las Olas Blvd');
+  await expect(page.locator('#message')).toContainText('no lot at that number');
+  await expect(page.locator('#matches button')).toHaveText(/1500 E LAS OLAS BLVD/);
   await page.locator('#reset').click();
   await page.locator('#address').fill('99999 Nowhere Rd');
   await expect(page.locator('#message')).toContainText('No Broward address matched');

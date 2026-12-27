@@ -109,6 +109,20 @@
     if(!Array.isArray(rows)||rows.length>=1000)throw Error('Filing count unavailable');
     return {total:rows.length,paperwork:rows.filter(r=>r.permit_type==='Contractor Document Updates').length};
   }
+  // Where a permit address sits. The county's lot map leaves out the street address of many condo towers.
+  async function addressSpots(fetcher,start) {
+    const url=new URL(RECORDS);
+    url.search=new URLSearchParams({select:'address,lat,lon',address:'ilike.'+start.replace(/[^A-Z0-9 ]/g,'')+'*',region:'eq.FTL',lat:'not.is.null',lon:'not.is.null',limit:'60'});
+    const response=await fetcher(url.toString(),{headers:{apikey:PUBLIC_KEY},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+    const rows=response.ok&&await response.json();
+    if(!Array.isArray(rows))throw Error('Address records unavailable');
+    const found=new Map();
+    for(const r of rows){
+      const address=typeof r.address==='string'?r.address.split(/[#,]|\b(?:UNIT|APT|STE)\b/)[0].replace(/\s+/g,' ').trim():'';
+      if(address&&Number.isFinite(r.lat)&&Number.isFinite(r.lon)&&!found.has(address))found.set(address,{address,lat:r.lat,lon:r.lon});
+    }
+    return [...found.values()];
+  }
   function validDay(s){
     return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
   }
@@ -126,5 +140,5 @@
     }
     return {start,day,rows};
   }
-  return Object.freeze({fieldRecords,unlocatedFilings,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,attribution,signupPayload,signupResult,subscribe,eventPayload,publicStories});
+  return Object.freeze({fieldRecords,unlocatedFilings,addressSpots,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,attribution,signupPayload,signupResult,subscribe,eventPayload,publicStories});
 });
