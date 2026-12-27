@@ -25,7 +25,7 @@
   // Google's own Street View viewer, over a county aerial that stays if Google doesn't load.
   // It ignores the pointer until the reader asks to look around, so it never traps scrolling.
   for (const box of document.querySelectorAll('.street[data-street]')) {
-    const auto = 'streetAuto' in box.dataset, button = document.createElement('button');
+    const photo = box.dataset.streetPhoto, auto = 'streetAuto' in box.dataset && !photo, button = document.createElement('button');
     let frame;
     function load() {
       if (frame) return;
@@ -35,7 +35,14 @@
       frame.addEventListener('load', () => { box.dataset.live = ''; if (auto && !('free' in box.dataset)) button.textContent = 'Look around'; }, { once: true });
       frame.src = box.dataset.street; box.append(frame, button);
     }
-    button.type = 'button'; button.className = 'street-button'; button.textContent = 'See it from the street';
+    // With the site's own Google key, the still photo comes without controls or an address. If it fails, the aerial stays.
+    if (photo) {
+      const still = new Image(1280, 752);
+      still.className = 'street-photo'; still.alt = ''; still.referrerPolicy = 'strict-origin-when-cross-origin';
+      still.addEventListener('load', () => { box.dataset.photo = ''; }, { once: true });
+      still.src = photo; box.append(still);
+    }
+    button.type = 'button'; button.className = 'street-button'; button.textContent = photo ? 'Look around' : 'See it from the street';
     button.addEventListener('click', () => {
       load();
       if (box.toggleAttribute('data-free')) { button.textContent = 'Done'; frame.tabIndex = 0; } else { button.textContent = 'Look around'; frame.tabIndex = -1; }

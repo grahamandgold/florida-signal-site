@@ -108,7 +108,7 @@
         const row=text('div','');row.append(text('dt',metric),text('dd',count.toLocaleString('en-US')));stats.append(row);
       }
       box.append(heading('Neighborhood at this point'),text('h2',[area.name,area.city].filter(Boolean).join(', ')),stats,
-        text('p','Across the neighborhood in 2026. Construction and demolition applications from Sept. 14 to Dec. 12, and planning requests from June 16 to Dec. 11.'),
+        text('p','Across the whole neighborhood. Construction and demolition: addresses with applications, '+area.dates+'. Planning requests: June 16 – Dec. 11, 2026.'),
         link('Compare neighborhoods →','/research/?area='+encodeURIComponent(area.name)+'&layer=build#neighborhoods'));
     }
   }

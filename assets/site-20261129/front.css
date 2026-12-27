@@ -362,9 +362,20 @@ body[data-tone=light] main .near-card .btn{margin-top:18px}
 .street{position:relative;overflow:hidden;border-radius:3px}
 .street iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;transition:opacity .5s}
 .street[data-live] iframe{opacity:1}.street[data-free] iframe{pointer-events:auto}
+.street .street-photo{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .5s}
+.street[data-photo] .street-photo{opacity:1}
 .street-button{position:absolute;bottom:30px;left:12px;z-index:2;min-height:44px;padding:0 16px;border:1px solid #7393ad;border-radius:4px;background:#061524;color:#fff;font:600 15px/1.2 var(--sans);cursor:pointer}
+.street[data-street-photo]:not([data-free]) .street-button{top:12px;right:12px;bottom:auto;left:auto}
 .street-button:hover{background:#0f2c44}.street-button:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
 @media(max-width:599px){
-  .street[data-street] img{aspect-ratio:4/3}
+  .street[data-street]:not([data-street-photo]) img{aspect-ratio:4/3}
   .street:not([data-free]) iframe{width:125%;height:125%;transform:scale(.8);transform-origin:0 0}
 }
+/* one matching research link after a story */
+.story-research{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px 28px;align-items:center;margin-top:44px;padding:22px 24px;border-radius:6px;background:var(--fs-navy)}
+.story-research:not(:has(img)){grid-template-columns:minmax(0,1fr)}
+.story-research img{display:block;width:100%;height:auto;border-radius:3px}
+body[data-tone=light] main .story-research h2{margin:0;font-size:var(--t3);line-height:1.2;color:#f6fbff}
+body[data-tone=light] main .story-research p{margin-top:6px;font-size:16px;line-height:1.5;color:#d5e3ee}
+body[data-tone=light] main .story-research .btn{margin-top:14px;min-height:46px;padding:10px 20px;border-color:var(--fs-aqua);background:var(--fs-aqua);color:var(--fs-navy)}
+@media(max-width:599px){.story-research{grid-template-columns:minmax(0,1fr);padding:18px}}

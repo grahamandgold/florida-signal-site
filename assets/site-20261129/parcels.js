@@ -72,6 +72,12 @@
 
   const sample=fetch('/assets/site-20261129/broward-sample.json').then(r=>r.json()).catch(()=>null);
   let revision=0,point=null;
+  const stories=JSON.parse($('related').dataset.stories||'{}');
+  $('link').onclick=async e=>{
+    if(!navigator.clipboard?.writeText)return;
+    e.preventDefault();
+    try{await navigator.clipboard.writeText($('link').href);$('link').textContent='Link copied';}catch{location.assign($('link').href)}
+  };
   function btn(label,fn){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;
   }
@@ -124,8 +130,15 @@
       $('street').hidden=false;
       $('street').href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${point.lat},${point.lng}`;
       $('appraiser').href='https://bcpa.net/RecInfo.asp?URL_Folio='+id;
-      $('related').hidden=!isExample||!$('related').querySelector('a');
-      $('related').querySelector('a')?.setAttribute('title','The two-lot proposal on SW 29th Avenue');
+      const street=addr(p),city=point.lat>26.07&&point.lat<26.22&&boundaries&&boundaries.getBounds().contains(point);
+      $('permits').hidden=!street||!city;
+      $('permits').href='/search/?q='+encodeURIComponent(street);
+      $('brief').href='/site-brief/'+(street?'?address='+encodeURIComponent(street):'')+'#request';
+      $('link').href='/research/?parcel='+id+'#parcel';$('link').textContent='Copy link to this property';
+      if(!isExample||new URLSearchParams(location.search).has('parcel')){const u=new URL(location.href);u.search='?parcel='+id;u.hash='parcel';history.replaceState(null,'',u);}
+      const story=stories[id];
+      $('related').hidden=!story;
+      if(story){const a=document.createElement('a');a.href=story[0];a.textContent='Our story: '+story[1];$('related').replaceChildren(a);}
       if(isExample){
         const other=rows.filter(f=>f.properties.FOLIO==='504217100140');
         const south=L.geoJSON(other,{style:{color:'#6affed',fillColor:'#34e7d8',weight:3,fillOpacity:.16},interactive:false});
@@ -171,7 +184,8 @@
   new IntersectionObserver(([e],obs)=>{
     if(!e.isIntersecting)return;
     obs.disconnect();map.invalidateSize();base('air');
-    if(!revision)select('504217100130',true);
+    const asked=new URLSearchParams(location.search).get('parcel')||'504217100130';
+    if(!revision)select(asked,asked==='504217100130');
 
   },{rootMargin:'420px'}).observe($('aerial'));
 })();

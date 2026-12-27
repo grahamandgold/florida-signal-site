@@ -1,11 +1,14 @@
 """Interior layouts for the final signed site. Content is taken from the verified build."""
 
 import json
+import re
 from pathlib import Path
 
 import markets
 import reader_edition
+import research_data
 import research_edition
+import story_research
 import story_visuals
 from reader_edition import VERSION
 from bs4 import BeautifulSoup
@@ -61,6 +64,7 @@ def prepare(out, feed, shell, coverage):
     out = Path(out)
     pages = {}
     areas = {}
+    activity = json.loads((out / research_data.FILE).read_text())
     for a in feed["articles"]:
         url = a["canonical_path"]
         path = out / url.strip("/") / "index.html"
@@ -70,6 +74,10 @@ def prepare(out, feed, shell, coverage):
             view = story_visuals.VIEWS[slug]
             areas[slug] = dict(lat=view["lat"], lon=view["lon"], name=view["area"], url=url)
         story(d)
+        promo = story_research.card(a, coverage, out, activity)
+        if promo:
+            # Outside the signed copy, after the article's own sources.
+            d.select_one("main article").insert_after(node(promo))
         pages[path] = (d, "story")
     for rel in list(PAGES) + list(DESKS):
         path = out / rel
@@ -125,7 +133,13 @@ def prepare(out, feed, shell, coverage):
             )
             d.select_one(".data-room-map-panel .eyebrow").string = "Map tools"
         pages[path] = (d, page)
-    research_edition.build(out, pages)
+    lots = {}
+    for article in feed["articles"]:
+        for entity in article.get("entities") or []:
+            folio = re.fullmatch(r"Parcel (\w{12})", entity.get("label") or "") if entity.get("type") == "parcel" else None
+            if folio:
+                lots.setdefault(folio[1], [article["canonical_path"], article.get("display_headline") or article["headline"]])
+    research_edition.build(out, pages, lots)
     home = BeautifulSoup((out / "index.html").read_text(), "html.parser")
     pages[out / "index.html"] = (home, "home")
     for path, (d, page) in pages.items():

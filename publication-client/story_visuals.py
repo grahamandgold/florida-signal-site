@@ -1,6 +1,8 @@
 """Editorial imagery for the public reader. Specific views expire with their story revision."""
 import hashlib
 import json
+import os
+import re
 from pathlib import Path
 from html import escape
 import markets
@@ -18,7 +20,11 @@ def street(view):
     s = view.get('street')
     if not s:
         return None
-    return dict(title=escape(s['title'] + ', Google Street View', quote=True), captured=escape(s['captured']),
+    # A browser key, limited to this site by its owner. It comes from the repository's Actions variables, never from a file.
+    key = os.environ.get('MAPS_KEY', '').strip()
+    photo = (f"https://maps.googleapis.com/maps/api/streetview?size=640x376&amp;scale=2&amp;pano={s['pano']}&amp;heading={s['heading']}"
+             f"&amp;pitch={s['pitch']}&amp;fov={s['fov']}&amp;return_error_code=true&amp;key={key}") if re.fullmatch(r'AIza[\w-]{35}', key) else ''
+    return dict(photo=photo, title=escape(s['title'] + ', Google Street View', quote=True), captured=escape(s['captured']),
                 url=f"https://www.google.com/maps/embed?pb=!4v1798339200000!6m8!1m7!1s{s['pano']}!2m2!1d{s['lat']}!2d{s['lon']}!3f{s['heading']}!4f{s['pitch']}!5f{s['zoom']}")
 
 

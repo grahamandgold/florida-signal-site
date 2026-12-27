@@ -54,41 +54,117 @@ test('the news feed opens a readable story with a working jump to primary source
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('professional views reuse all neighborhoods and share a reproducible comparison', async ({page}) => {
-  await page.goto('/research/');
+const R = require('../../assets/site-20261129/research-data.js');
+test('professional views reuse all neighborhoods, match the daily file and share a reproducible comparison', async ({page}) => {
+  await page.goto('/research/#neighborhoods');
+  const file = R.check(await page.evaluate(() => fetch('/assets/site-20261129/research-data.json').then(r => r.json())));
+  const span = R.window(file, 90), of = layer => R.tally(file, layer, span.start, span.end);
+  const index = name => file.areas.findIndex(a => a.startsWith(name + ' A') || a === name);
   await expect(page.locator('#ra-hood option')).toHaveCount(86);
   await expect(page.locator('.ra-polys path')).toHaveCount(86);
-  await expect(page.locator('#ra-layer option')).toHaveCount(17);
+  await expect(page.locator('#ra-layer optgroup')).toHaveCount(4);
+  await expect(page.locator('#ra-layer option')).toHaveCount(18);
+  await expect(page.locator('#ra-dates')).toHaveText(R.dates(span.start, span.end));
+  const top = Math.max(...of('build').areas);
+  await expect(page.locator('#ra-ranking b').first()).toHaveText(String(top));
+  await expect(page.locator('#ra-finding')).toContainText(top + ' address');
+  await expect(page.locator('#ra-change')).toContainText('Citywide applications: ' + of('build').applications);
+
   await page.getByRole('button',{name:'Developers',exact:true}).click();
-  await expect(page.locator('#ra-layer')).toHaveValue('paired');
-  await expect(page.locator('#ra-compare b')).toHaveText(['11','9','2']);
+  await page.locator('#ra-hood').selectOption({label:'Coral Ridge'});
+  const ridge = index('Coral Ridge');
+  const pair = R.both(file, 'build', 'demo', span.start, span.end).areas[ridge];
+  await expect(page.locator('#ra-compare b').nth(0)).toHaveText(String(of('build').areas[ridge]));
+  await expect(page.locator('#ra-compare b').nth(1)).toHaveText(String(of('demo').areas[ridge]));
+  await expect(page.locator('#ra-compare b').nth(2)).toHaveText(String(pair));
   await page.locator('#ra-compare [data-layer="demo"]').click();
   await expect(page.locator('#ra-layer')).toHaveValue('demo');
+  await page.locator('#ra-period').selectOption('30');
   await page.locator('#ra-lines').uncheck();
   await expect(page.locator('.ra-polys path').first()).toHaveCSS('stroke','none');
-  await page.locator('#ra-hood').selectOption({label:'Coral Ridge'});
   await page.locator('#ra-share').click();
   const shared=await page.locator('#ra-copy').getAttribute('href');
+  expect(new URL(page.url()).search).toBe(new URL(shared).search); // A refresh or the Back button keeps this view.
   await page.setViewportSize({width:390,height:844});
+  await page.goto('/about/');
   await page.goto(shared);
   await expect(page.locator('#ra-view')).toHaveValue('developers');
   await expect(page.locator('#ra-share')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#ra-hood')).toHaveValue('Coral Ridge');
   await expect(page.locator('#ra-layer')).toHaveValue('demo');
+  await expect(page.locator('#ra-period')).toHaveValue('30');
   await expect(page.locator('#ra-lines')).not.toBeChecked();
-  await expect(page.locator('#ra-compare b')).toHaveText(['7','5','2']);
   await page.locator('#ra-lines').check();
   await expect(page.locator('.ra-polys .ra-selected')).not.toHaveCSS('stroke','none');
-  for (const [view,layer,nums] of [
-    ['agents','roof',['26','22','22']], ['brokers','overlap',['77','7','2']],
-    ['contractors','alter',['37','23','1']], ['design','dock',['9','8']],
-    ['land-use','plans',['7','4','4']]
-  ]) {
+  const reasons = new Set();
+  for (const [view,layer] of [['agents','home'],['brokers','vc'],['contractors','alter'],['design','dock'],['land-use','plans'],['developers','build']]) {
     await page.selectOption('#ra-view',view);
     await expect(page.locator('#ra-layer')).toHaveValue(layer);
-    await expect(page.locator('#ra-compare b')).toHaveText(nums);
+    expect(await page.locator('#ra-compare button').count()).toBeGreaterThan(2);
+    reasons.add(await page.locator('#ra-why').textContent());
+    expect(await page.locator('#ra-also a').count()).toBe(3);
     expect(await page.locator('#ra-map').evaluate(m=>m.getBoundingClientRect().right<=innerWidth)).toBe(true);
   }
+  expect(reasons.size).toBe(6); // Six different explanations, not one headline reworded.
+  await page.getByRole('button',{name:'Reset map'}).click();
+  await expect(page.locator('#ra-view')).toHaveValue('all');
+  await expect(page.locator('#ra-period')).toHaveValue('90');
+});
+
+test('research shows one tool at a time, and links, Back and saved dates all hold', async ({page}) => {
+  await page.goto('/research/');
+  await expect(page.locator('#overview')).toBeVisible();
+  await expect(page.locator('#parcel')).toBeHidden();
+  await page.locator('.ra-nav').getByRole('link',{name:'Filing trends'}).click();
+  await expect(page.locator('#trends')).toBeVisible();
+  await expect(page.locator('#neighborhoods')).toBeHidden();
+  await expect(page.locator('#ra-trend-rows tr')).toHaveCount(10);
+  await page.locator('.ra-nav').getByRole('link',{name:'Property lookup'}).click();
+  await expect(page.locator('#parcel')).toBeVisible();
+  await expect(page.locator('#trends')).toBeHidden();
+  await page.goBack();
+  await expect(page.locator('#trends')).toBeVisible();
+  for (const [hash, shown] of [['#value-universe','#value-universe'],['#data-room-live-map','#data-room-live-map'],['#ra-sequence','#ra-sequence'],['#neighborhoods','#ra-map']]) {
+    await page.goto('/about/');
+    await page.goto('/research/' + hash);
+    await expect(page.locator(shown)).toBeVisible();
+  }
+  await page.goto('/about/');
+  await page.goto('/research/?layer=dock&dates=2026-07-01_2026-07-31#neighborhoods');
+  await expect(page.locator('#ra-dates')).toHaveText('July 1 – July 31, 2026');
+  await expect(page.locator('#ra-period')).toHaveValue('custom');
+  await page.locator('#ra-to').fill('2026-06-01');
+  await page.locator('#ra-to').dispatchEvent('change');
+  await expect(page.locator('#ra-to')).toHaveAttribute('aria-invalid','true');
+  await expect(page.locator('#ra-dates')).toHaveText('July 1 – July 31, 2026');
+  await page.goto('/about/');
+  await page.goto('/research/#my-report');
+  await expect(page.getByRole('heading',{name:'My Report'})).toBeVisible();
+  await expect(page.locator('.field-brief-drawer')).toContainText('lives only in this browser');
+});
+
+test('trends hold back a change when records are missing or start too late', async ({page}) => {
+  const file = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../assets/site-20261129/research-data.json'),'utf8'));
+  const end = R.window(file, 7);
+  file.gaps = { ...file.gaps, roof: [[end.start, end.start]] };
+  await page.route('**/research-data.json*', r => r.fulfill({ json: file }));
+  await page.goto('/research/?days=30#today');
+  const row = name => page.locator('#ra-trend-rows tr', { hasText: name });
+  await expect(row('Re-roofing')).toContainText('Records missing');
+  await expect(row('Re-roofing')).not.toContainText('%');
+  await expect(page.locator('#ra-trend-gaps')).toContainText('never reached us');
+  await page.locator('#ra-trend-period').selectOption('182');
+  await expect(row('Demolition')).toContainText('No comparison');
+  await expect(page.locator('#ra-trend-note')).toContainText('too early for a fair comparison');
+});
+
+test('research keeps an older, dated view when today’s file fails, and never reads as zero', async ({page}) => {
+  await page.route('**/research-data.json*', r => r.fulfill({ status: 503, body: '' }));
+  await page.goto('/research/#neighborhoods');
+  await expect(page.locator('#ra-dates')).toHaveText('Sept. 14 – Dec. 12, 2026');
+  await expect(page.locator('#ra-ranking b').first()).toHaveText('11');
+  await page.locator('.ra-nav').getByRole('link',{name:'Filing trends'}).click();
+  await expect(page.locator('#ra-trend-rows')).toContainText('isn’t a report of zero activity');
 });
 
 test('property and heat maps can hide city lines without hiding lot outlines', async ({page})=>{
@@ -114,9 +190,11 @@ test('property and heat maps can hide city lines without hiding lot outlines', a
   await page.locator('#ra-fit').click();
   await expect(lot.locator('path.ra-outline')).toHaveCount(86);
   await expect(page.locator('#ra-street')).toHaveAttribute('href',/map_action=pano/);
+  await page.locator('.ra-nav').getByRole('link',{name:'Activity map'}).click();
   // The field map uses Leaflet's canvas renderer. Check the actual strokes before and
   // after switching the overlay, independent of the presence of points or raster tiles.
   const linePixels=()=>page.locator('#data-room-map .leaflet-overlay-pane canvas').first().evaluate(canvas=>{
+    if(!canvas.width)return 0; // Still measuring itself after the tool opened.
     const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
     let count=0;
     for(let i=0;i<pixels.length;i+=4) {
@@ -133,6 +211,18 @@ test('property and heat maps can hide city lines without hiding lot outlines', a
   await page.locator('[data-lines]').check();
   await expect(labels.first()).toBeVisible();
   await expect.poll(linePixels).toBeGreaterThan(150);
+  const heat=page.locator('.data-room-map-panel [data-map-overlay=heat]'),pins=page.locator('[data-pins]');
+  await expect(heat).toHaveText('Show heat map');
+  await expect(page.locator('[data-heat-legend]')).toBeHidden();
+  await heat.click();
+  await expect(heat).toHaveText('Hide heat map',{timeout:25000});
+  await expect(heat).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-heat-legend]')).toBeVisible();
+  await expect(pins).not.toBeChecked();
+  await pins.check();
+  await heat.click();
+  await expect(heat).toHaveText('Show heat map');
+  await expect(pins).toBeChecked();
 });
 
 test('old graphic links lead to the appropriate section within Research',async ({page})=>{

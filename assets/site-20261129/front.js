@@ -173,6 +173,11 @@
   if (brief) {
     const asked = new URLSearchParams(location.search).get('address');
     if (asked) { const [street, ...city] = asked.slice(0, 160).split(','); brief.elements.address.value = street.trim(); brief.elements.city.value = city.join(',').trim(); }
+    // Readers coming from My Report bring their own list. It stays in the form until they send the email themselves.
+    if (new URLSearchParams(location.search).get('from') === 'report') try {
+      const saved = JSON.parse(localStorage.getItem('florida-signal-field-brief-v1') || '[]').slice(0, 20);
+      if (saved.length && !brief.elements.details.value) brief.elements.details.value = 'From My Report:\n' + saved.map(x => '- ' + x.title + (x.url ? '\n  ' + x.url : '')).join('\n');
+    } catch (_) { /* No saved list. */ }
     const status = $('#brief-status'), names = { name: 'your name', email: 'your email address', address: 'the property address', city: 'the city or town', question: 'what you need to know' };
     brief.addEventListener('submit', event => {
       event.preventDefault(); status.replaceChildren(); let first = null;

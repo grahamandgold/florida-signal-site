@@ -153,10 +153,12 @@ test('the meetings page and the homepage show each future meeting once', async (
 
 const day = offset => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - offset * 86400000));
 test('the weekly permit map draws once, fits its frame and says so when records fail', async ({ page }) => {
-  const rows = [['A', '101 First Ave', 26.115], ['B', '222 Second Ave', 26.16], ['C', '222 Second Ave', 26.16]].map(([permit_number, address, lat], i) => ({ permit_number, address, lat, lon: -80.14, applied_date: day(i % 2), permit_type: 'Roof' }));
+  await page.goto(readerHome);
+  const through = await page.locator('[data-week-map]').getAttribute('data-through') || day(0);
+  const rows = [['A', '101 First Ave', 26.115], ['B', '222 Second Ave', 26.16], ['C', '222 Second Ave', 26.16]].map(([permit_number, address, lat], i) => ({ permit_number, address, lat, lon: -80.14, applied_date: through, permit_type: 'Roof' }));
   const range = { ...cors, 'content-range': '0-2/3', 'access-control-expose-headers': 'content-range' };
   let fail = false;
-  await permits(page, r => fail ? r.fulfill({ status: 500, headers: cors, json: {} }) : r.fulfill({ headers: range, json: rows }));
+  await permits(page, r => r.request().url().includes('lat.is.null') ? r.fulfill({ headers: cors, json: [{ permit_type: 'Contractor Document Updates' }, { permit_type: 'Contractor Document Updates' }] }) : fail ? r.fulfill({ status: 500, headers: cors, json: {} }) : r.fulfill({ headers: range, json: rows }));
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(readerHome);
@@ -164,7 +166,7 @@ test('the weekly permit map draws once, fits its frame and says so when records 
     await week.scrollIntoViewIfNeeded();
     await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
     await expect(week.locator('.leaflet-container')).toHaveCount(1);
-    await expect(week.locator('figcaption')).toContainText('3 permit applications');
+    await expect(week.locator('figcaption')).toContainText('3 of 5 filings in Fort Lauderdale’s permit system have a location to map. Most of the rest are contractor paperwork');
     // The homepage uses the same navy county map as Research, not raw street tiles.
     await expect(week.locator('img[src*="broward.svg"]')).toBeVisible();
     await expect(week.locator('.leaflet-tile')).toHaveCount(0);
@@ -185,6 +187,7 @@ test('the weekly permit map draws once, fits its frame and says so when records 
 });
 
 test('the identity strip says what Florida Signal is without burying the lead story', async ({ page }) => {
+  test.skip(!process.env.SITE_BASE_URL, 'The build adds the page styles');
   for (const [width, height, most] of [[1440, 900, 90], [768, 1024, 140], [390, 844, 155], [320, 700, 160]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -197,4 +200,46 @@ test('the identity strip says what Florida Signal is without burying the lead st
     // The lead headline still starts on the first screen.
     expect((await page.locator('.ed-lead h2').boundingBox()).y).toBeLessThan(height);
   }
+});
+
+test('homepage research features use dated records, link to the matching view and stay light', async ({ page }) => {
+  test.skip(!process.env.SITE_BASE_URL, 'Needs the finished build');
+  const heavy = [];
+  page.on('request', r => { if (/arcgis\.com|leaflet\.heat/.test(r.url())) heavy.push(r.url()); });
+  await page.goto('/');
+  await expect(page.locator('#explore h2')).toHaveText('Florida Signal Intelligence');
+  const order = await page.locator('main>section').evaluateAll(all => all.map(s => s.id));
+  expect(order.filter(Boolean)).toEqual(['latest-intelligence', 'explore', 'more', 'spotlight', 'newsletters', 'market', 'site-brief']);
+  for (const [promo, href] of [['neighborhoods', '/research/#neighborhoods'], ['map', '/research/?heat=on#data-room-live-map'], ['property', '/research/#parcel'], ['nearby', '/nearby/#view-north-ocean']]) {
+    const card = page.locator(`.tool-cards [data-promo=${promo}]`);
+    await expect(card).toHaveAttribute('href', href);
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.locator('img').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+  await expect(page.locator('[data-snapshot=neighborhoods]')).toContainText(/\d+, [A-Z][a-z]+\.? \d+.*20\d\d\.$/);
+  await expect(page.locator('#spotlight')).toContainText('A request isn’t an approval.');
+  await expect(page.locator('#spotlight [data-promo=spotlight]')).toHaveAttribute('href', '/research/?parcel=504217100130#parcel');
+  const bars = page.locator('#market .bars li');
+  expect(await bars.count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('#market')).toContainText('Applications, not permits issued or work started.');
+  expect(heavy).toEqual([]);
+});
+
+test('Street View loads over the aerial only from Google, and never traps scrolling', async ({ page }) => {
+  test.skip(!process.env.SITE_BASE_URL, 'Needs the finished build');
+  await page.route(/google\.com\/maps\/embed/, r => r.fulfill({ contentType: 'text/html', body: '<body style="background:#123">viewer</body>' }));
+  await page.route(/maps\.googleapis\.com\/maps\/api\/streetview/, r => r.fulfill({ status: 403, body: '' }));
+  await page.goto('/');
+  const box = page.locator('.ed-lead .street');
+  test.skip(!await box.getAttribute('data-street'), 'The lead story has no street view');
+  await expect(box.locator('a img')).toBeVisible();
+  if (!await box.getAttribute('data-street-photo')) await expect(box.locator('iframe')).toHaveCount(1, { timeout: 15000 });
+  const look = box.getByRole('button');
+  await expect(look).toHaveText('Look around');
+  await look.click();
+  await expect(box.locator('iframe')).toHaveCSS('pointer-events', 'auto');
+  await expect(box.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.google\.com\/maps\/embed\?/);
+  await look.click();
+  await expect(box.locator('iframe')).toHaveCSS('pointer-events', 'none');
+  expect(await box.getAttribute('data-photo')).toBe(null); // Google refused the still photo, so the aerial stays.
 });

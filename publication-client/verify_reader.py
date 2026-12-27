@@ -95,6 +95,13 @@ def verify_public_pages(root):
   if 'buy.stripe.com/' in script.read_text() and script.name!='analytics.js':raise ValueError('Checkout link in '+script.name)
  for name in ['fort-lauderdale/brand','templates','preview' if not homepage.MODE else 'my-signal']:
   if (root/name).exists():raise ValueError('Page is not for the public site: '+name)
+ home=BeautifulSoup((root/'index.html').read_text(),'html.parser')
+ if not homepage.MODE:
+  for picture in home.select('.tool-cards img'):
+   if not (root/picture['src'].lstrip('/')).is_file():raise ValueError('Missing research preview '+picture['src'])
+  if any(not slot.get_text(strip=True) for slot in home.select('[data-snapshot]')):raise ValueError('A research preview has no dated caption')
+ activity=json.loads((root/'assets/site-20261129/research-data.json').read_text())
+ if len(activity['areas'])!=86 or any(type(n) is not int for row in activity['applications'] for n in row):raise ValueError('Research file carries more than counts')
  sample=json.loads((root/'assets/site-20261129/broward-sample.json').read_text())
  if sample.get('sales'):raise ValueError('County deed sample must stay out of the public build')
  atlas=json.loads((root/'assets/site-20261129/atlas-20261212.json').read_text())

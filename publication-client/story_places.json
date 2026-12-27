@@ -18,7 +18,8 @@
       "pitch": 20,
       "zoom": 0.55,
       "captured": "May 2024",
-      "title": "The Vue from North Ocean Boulevard"
+      "title": "The Vue from North Ocean Boulevard",
+      "fov": 110
     }
   },
   "hall-of-fame": {

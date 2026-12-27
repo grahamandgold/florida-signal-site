@@ -161,7 +161,8 @@ test('filters reporting by signed place without switching permit service',async(
   await expect(page.locator('#permits .scope')).toContainText('City of Fort Lauderdale');
 });
 
-const NAV = ['News', 'Development', 'Research', 'Maps & Records', 'Newsletters', 'About'];
+const NAV = ['News', 'Development', 'Newsletters', 'About'];
+const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'My Report'];
 test('the menu fits every width and reaches every section by keyboard', async ({ page }) => {
   await page.goto(readerHome);
   await page.evaluate(() => document.fonts.ready);
@@ -169,12 +170,23 @@ test('the menu fits every width and reaches every section by keyboard', async ({
   for (const width of [320, 375, 390, 639, 640, 768, 1024, 1100, 1139, 1140, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 865 });
     const broken = await head.evaluate(el => {
-      const parts = [...el.querySelectorAll('.ed-brand,.ed-pages a,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
+      const parts = [...el.querySelectorAll('.ed-brand,.ed-pages>a,.ed-pages summary,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
       return parts.filter((n, i) => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || n.getClientRects().length > 1 || (i > 0 && r.left + 1 < parts[i - 1].getBoundingClientRect().right); }).map(n => n.className + ' ' + n.innerText);
     });
     expect(broken, 'navigation at ' + width).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sideways scroll at ' + width).toBe(true);
-    if (width >= 1140) await expect(head.locator('.ed-pages a')).toHaveText(NAV);
+    if (width >= 1140) {
+      await expect(head.locator('.ed-pages>a')).toHaveText(NAV);
+      const drop = head.locator('.ed-drop'), label = drop.locator('summary');
+      await label.focus();
+      await page.keyboard.press('Enter');
+      for (const name of TOOLS) await expect(drop.getByRole('link', { name: new RegExp('^' + name) })).toBeVisible();
+      const box = await drop.locator('.ed-panel').boundingBox();
+      expect(box.x >= 0 && box.x + box.width <= width, 'Intelligence menu at ' + width).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(drop.locator('.ed-panel')).toBeHidden();
+      await expect(label).toBeFocused();
+    }
     else await expect(head.locator('.ed-open')).toBeVisible();
     if (width >= 640) await expect(head.getByRole('link', { name: 'Request a Site Brief' })).toBeVisible();
   }
@@ -184,13 +196,13 @@ test('the menu fits every width and reaches every section by keyboard', async ({
   await page.keyboard.press('Enter');
   await expect(panel).toBeVisible();
   await expect(panel.locator('.ed-close')).toBeFocused();
-  for (const name of [...NAV, 'Public meetings', 'Request a Site Brief', 'Get the free newsletter']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of [...NAV, 'Intelligence', ...TOOLS, 'Request a Site Brief', 'Get the free newsletter']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
   for (const link of await panel.locator('nav a').all()) expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(menu).toBeFocused();
   await menu.click();
-  await panel.getByRole('link', { name: 'Maps & Records', exact: true }).click();
+  await panel.getByRole('link', { name: 'Permit search', exact: true }).click();
   await expect(page).toHaveURL(/\/search\/$/);
   await expect(page.locator('.bottom-nav')).toHaveCount(0);
 });

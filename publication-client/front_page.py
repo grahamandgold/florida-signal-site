@@ -93,7 +93,7 @@ class Cards:
             src, alt, credit = place['src'], place['alt'], ('Regional view. ' if place['context'] else 'Aerial: ') + place['credit']
             if place.get('street'):
                 s = place['street']
-                walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}" data-street-auto=""'
+                walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}" data-street-auto=""' + (f' data-street-photo="{s["photo"]}"' if s['photo'] else '')
                 credit = f'Google Street View, {s["captured"]}. ' + credit
         node = fragment(f'''<article class="ed-lead" data-revision-id="{a['revision_id']}"><div class="street"{walk}><a href="{E(a['canonical_path'], quote=True)}" tabindex="-1"><img alt="{alt}" fetchpriority="high" height="660" src="{src}" width="1200"/></a></div>
 <a href="{E(a['canonical_path'], quote=True)}"><h2>{self.title(a)}</h2></a>

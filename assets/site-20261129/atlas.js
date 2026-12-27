@@ -1,152 +1,208 @@
 (function(){
   'use strict';
-  const $=s=>document.querySelector(s);
+  const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+  const R=window.FloridaSignalResearch;
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   const fmt=n=>n.toLocaleString('en-US');
+  const LIVE=['build','demo','alter','addition','pool','dock','window','roof','shutter','generator'];
+  const HOME=['roof','window','pool','addition','shutter','generator'];
+  // label, heading, what is counted, what a share is a share of
   const fields={
-    paired:['Demo + new build','Nine addresses had demolition and new construction applications.','Victoria Park','Addresses with both applications in the same 90 days'],
-    overlap:['Plans on vacant land','Where did plans overlap with land classified as vacant commercial?','Flagler Village','Parcels classified as vacant commercial in July with a preliminary planning request','plots'],
-    build:['New construction','Where are new builds on the table?','Victoria Park','Addresses with new construction applications'],
-    demo:['Demolition','Where are owners proposing demolition?','Victoria Park','Addresses with demolition applications'],
-    alter:['Alterations','Where are buildings being reworked?','Central Beach Alliance','Addresses with alteration filings'],
-    addition:['Additions','Where are additions on the drawing board?','Rio Vista','Addresses with addition applications'],
-    pool:['Pools & spas','Where are owners planning pools, spas or fountains?','Victoria Park','Addresses with pool, spa or fountain filings'],
-    dock:['Waterfront work','Two waterfront neighborhoods account for 17 addresses.','Coral Ridge','Addresses with dock, boatlift, seawall or piling filings'],
-    window:['Windows & doors','Where are owners planning window or door work?','Poinsettia Heights','Addresses with window or door applications'],
-    impact:['Impact mentions','224 applications mention impact. Where are they?','Poinsettia Heights','Addresses mentioning “impact” in window or door filings'],
-    roof:['Re-roofing','Where are owners applying to replace roofs?','Lauderdale Manors','Addresses with re-roof applications'],
-    shutter:['Shutters','Where do shutter applications appear?','Coral Ridge','Addresses with shutter applications'],
-    generator:['Generators','Where are people applying for generators?','Rio Vista','Addresses with generator applications'],
-    plans:['Early planning','Seven Flagler Village parcels drew early plans.','Flagler Village','Parcels linked to preliminary planning requests','plots'],
-    vc:['Vacant commercial','Where is vacant commercial land concentrated?','Flagler Village','Parcels classified as vacant commercial','plots'],
-    vr:['Vacant residential','Where are residential lots classified as vacant?','Victoria Park','Parcels classified as vacant residential','plots'],
-    vi:['Vacant industrial','Where is vacant industrial land concentrated?','Edgewood','Parcels classified as vacant industrial','plots']
+    build:['New construction','Where new construction is being proposed','Addresses with new construction applications'],
+    demo:['Demolition','Where demolition is being proposed','Addresses with demolition applications'],
+    paired:['Demolition and new construction','Addresses with both demolition and construction filings','Addresses with both applications in these dates'],
+    plans:['Early planning requests','Where early planning requests are appearing','Parcels linked to preliminary planning requests','plots'],
+    overlap:['Plans on vacant commercial land','Development plans on vacant commercial land','Parcels classified as vacant commercial in July that also have a preliminary planning request','plots'],
+    vc:['Vacant commercial land','Where vacant commercial land is concentrated','Parcels classified as vacant commercial','plots'],
+    vr:['Vacant residential land','Where vacant residential lots are concentrated','Parcels classified as vacant residential','plots'],
+    vi:['Vacant industrial land','Where vacant industrial land is concentrated','Parcels classified as vacant industrial','plots'],
+    alter:['Alterations','Where existing buildings are being altered','Addresses with alteration applications'],
+    addition:['Additions','Where owners are applying to add on','Addresses with addition applications'],
+    pool:['Pools and spas','Where pools and spas are being proposed','Addresses with pool, spa or fountain applications'],
+    dock:['Waterfront work','Dock, seawall and other waterfront applications','Addresses with dock, boatlift, seawall or piling applications'],
+    home:['Home and building improvements','Where owners are applying to improve their buildings','Addresses with roof, window, pool, addition, shutter or generator applications'],
+    roof:['Re-roofing','Where owners are applying to replace roofs','Addresses with re-roofing applications'],
+    window:['Windows and doors','Where owners are applying to replace windows and doors','Addresses with window or door applications'],
+    impact:['Impact protection mentions','Impact protection in window and door filings','Addresses whose window or door description mentions “impact”','windowSnapshot'],
+    shutter:['Shutters','Where storm shutter applications appear','Addresses with shutter applications'],
+    generator:['Generators','Where generator applications appear','Addresses with generator applications']
   };
-  const menu=$('#ra-layer'),chooser=$('#ra-hood'),map=$('#ra-map');
+  const groups=[
+    ['Development and redevelopment',['build','demo','paired']],
+    ['Land and planning',['plans','overlap','vc','vr','vi']],
+    ['Construction and improvements',['home','alter','addition','pool','dock']],
+    ['Resilience and protection',['roof','window','impact','shutter','generator']]
+  ];
+  const SNAPSHOT={plans:'June 16 – Dec. 11, 2026',overlap:'June 16 – Dec. 11, 2026',impact:'Sept. 14 – Dec. 12, 2026',vc:'July 19, 2026',vr:'July 19, 2026',vi:'July 19, 2026'};
+  const EDITION='Sept. 14 – Dec. 12, 2026';
+  const PERIODS=[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[182,'Last 6 months'],[365,'Last 12 months']];
+  const menu=$('#ra-layer'),chooser=$('#ra-hood'),map=$('#ra-map'),views=$('#ra-view'),copy=$('#ra-copy');
+  const period=$('#ra-period'),trendPeriod=$('#ra-trend-period'),from=$('#ra-from'),to=$('#ra-to');
   const byName=(a,b)=>a.name.localeCompare(b.name);
   const colors=['#25465c','#285777','#1b7896','#1eabae','#62e5cf'];
-  let data=[],active,mode='build',share=false;
-  // Each view opens an editorial comparison. Its bars use the same rows as the map.
+  let data=[],research=null,span=null,city={},active,mode='build',share=false,role='all',ready=false;
+
+  /* ---- One tool at a time. Every section keeps its own address, and Back works. ---- */
+  const tools=$$('.ra [data-tool]'),nav=$$('.ra-nav a[href^="#"]');
+  const HOMES={overview:'overview',neighborhoods:'neighborhoods','ra-table':'neighborhoods',places:'neighborhoods','ra-sequence':'neighborhoods','ra-paired':'neighborhoods',parcel:'parcel',
+    today:'today',trends:'today',property:'today','value-universe':'today','application-pulse':'today','trades-pulse':'today','operator-board':'today',watch:'today','meetings-watch':'today','graphic-desk':'today','data-room-live-map':'map'};
+  let tool='';
+  function showTool(move){
+    const id=decodeURIComponent(location.hash.slice(1)),q=new URLSearchParams(location.search);
+    const next=HOMES[id]||tool||(['layer','area','view','days','dates'].some(k=>q.has(k))?'neighborhoods':q.has('parcel')?'parcel':'overview');
+    const changed=next!==tool;tool=next;
+    for(const el of tools)if(el.id!=='ra-live')el.hidden=!el.dataset.tool.split(' ').includes(tool)||(el.classList.contains('ra-views')&&!ready);
+    const live=$('#data-room-live-map');if(live)live.hidden=tool!=='map';
+    for(const a of nav)a.toggleAttribute('data-current',HOMES[a.hash.slice(1)]===tool);
+    for(const a of nav)if(HOMES[a.hash.slice(1)]===tool)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
+    const tab=$('.ra-nav a[data-current]'),bar=$('.ra-nav');if(tab)bar.scrollLeft=tab.offsetLeft-bar.offsetLeft-16;
+    if(id==='ra-sequence')$('#ra-sequence').open=true;
+    if(changed)window.dispatchEvent(new Event('resize')); // Maps measure themselves once they are visible.
+    if(!move||!id)return;
+    const whole=nav.some(a=>a.hash==='#'+id)&&id!=='neighborhoods'||id==='overview';
+    requestAnimationFrame(()=>{(whole?$('.ra-nav'):document.getElementById(id))?.scrollIntoView({block:'start'});});
+  }
+  addEventListener('hashchange',()=>showTool(true));
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash&&HOMES[a.hash.slice(1)])showTool(true);});
+  showTool(!!location.hash);
+
+  /* ---- Professional views: each opens on its own layer, chart and reading. ---- */
+  const areaList=(key,names=[])=>()=>[...new Set([...ranked(key).slice(0,4).map(r=>r.name),...names,active.name])].slice(0,5).map(name=>[name,find(name)[key],key,name]);
+  const mix=keys=>()=>keys.map(k=>[fields[k][0],active[k],k]);
   const profiles={
-    all:{layer:'build',place:'Victoria Park'},
-    agents:{
-      layer:'roof',place:'South Middle River',
-      title:'South Middle River led in re-roofing applications, with 26 addresses.',
-      chart:'Addresses with re-roofing applications',
-      note:'Sept. 14 – Dec. 12. An application doesn’t show that a roof was replaced. Check the status of each permit.',
-      series:r=>['South Middle River','Edgewood','Lauderdale Manors',r.name].filter((name,i,a)=>a.indexOf(name)===i).map(name=>[name,data.find(d=>d.name===name).roof,'roof',name])
-    },
-    developers:{
-      layer:'paired',place:'Victoria Park',
-      title:'In Victoria Park, one new build application preceded a demolition filing by 55 days.',
-      chart:'Where the filings overlap',
-      note:'Sept. 14 – Dec. 12 · Check the order of the filings. The work at a shared address could be unrelated.',
-      series:r=>[['New construction',r.build,'build'],['Demolition',r.demo,'demo'],['Both filings',r.paired,'paired']]
-    },
-    brokers:{
-      layer:'overlap',place:'Flagler Village',
-      title:'Two of Flagler Village’s 77 vacant commercial parcels drew plans.',
-      chart:'Which vacant parcels drew plans?',
-      note:'July 19 land classifications and June 16 – Dec. 12 planning requests. Check the parcel before assuming it’s available.',
-      series:r=>[['Vacant commercial',r.vc,'vc'],['Any parcel with plans',r.plans,'plans'],['In both groups',r.overlap,'overlap']]
-    },
-    contractors:{
-      layer:'alter',place:'Galt Mile',
-      title:'On Galt Mile, alterations outpaced window and door work.',
-      chart:'Addresses by type of work',
-      note:'Sept. 14 – Dec. 12 · An address can have several types of work. A filing doesn’t mean a job is open for bids.',
-      series:r=>[['Alterations',r.alter,'alter'],['Windows & doors',r.window,'window'],['Re-roofing',r.roof,'roof']]
-    },
-    design:{
-      layer:'dock',place:'Coral Ridge',
-      title:'Waterfront work drew filings at nine Coral Ridge addresses and eight in Rio Vista.',
-      chart:'Addresses with waterfront filings',
-      note:'Sept. 14 – Dec. 12 · These applications include docks, boatlifts, seawalls and pilings. Check the scope at each site.',
-      series:r=>['Coral Ridge','Rio Vista',r.name].filter((name,i,a)=>a.indexOf(name)===i).map(name=>[name,data.find(d=>d.name===name).dock,'dock',name])
-    },
-    'land-use':{
-      layer:'plans',place:'Flagler Village',
-      title:'Seven parcels in Flagler Village drew early planning requests.',
-      chart:'Parcels with early plans',
-      note:'June 16 – Dec. 12 · One request may span several parcels. Check the hearing agenda for the next public action.',
-      series:r=>['Flagler Village','Edgewood','Downtown Fort Lauderdale',r.name].filter((name,i,a)=>a.indexOf(name)===i).map(name=>[name,data.find(d=>d.name===name).plans,'plans',name])
-    }
+    all:{layer:'build'},
+    agents:{layer:'home',chart:'Addresses with improvement applications',unit:'By area',series:areaList('home'),
+      why:'Where owners are putting money into their buildings, and what’s proposed near a listing. Useful before you price a home or answer a buyer’s question about the block.',
+      also:[['What’s near a listing','/nearby/'],['New construction by area','?view=agents&layer=build#neighborhoods'],['Look up a property','#parcel']]},
+    developers:{layer:'build',chart:'Development signals',unit:()=>active.name,series:mix(['build','demo','paired','plans']),
+      why:'New construction, demolition and early planning requests side by side. Requests to the planning department often come months before a permit application.',
+      also:[['Planning requests','?view=developers&layer=plans#neighborhoods'],['Demolition and construction at one address','?view=developers&layer=paired#neighborhoods'],['Vacant commercial land','?view=developers&layer=vc#neighborhoods']]},
+    brokers:{layer:'vc',chart:'Commercial land and plans',unit:()=>active.name,series:mix(['vc','plans','overlap']),
+      why:'Where vacant commercial land sits and which parcels already have a conversation going with city planners. Our records can’t yet separate commercial alterations from residential ones.',
+      also:[['Plans on vacant commercial land','?view=brokers&layer=overlap#neighborhoods'],['Alterations by area','?view=brokers&layer=alter#neighborhoods'],['Look up a property','#parcel']]},
+    contractors:{layer:'alter',chart:'Applications by type of work',unit:'Citywide',city:true,series:()=>LIVE.slice().sort((a,b)=>city[b].applications-city[a].applications).slice(0,6).map(k=>[fields[k][0],city[k].applications,k]),
+      why:'Which kinds of work are most active, and where. An application doesn’t mean a job is open for bids. Many already name a contractor.',
+      also:[['What’s rising and falling','#today'],['Search by contractor','/search/'],['Re-roofing by area','?view=contractors&layer=roof#neighborhoods']]},
+    design:{layer:'dock',chart:'Site and structural work',unit:()=>active.name,series:mix(['dock','build','addition','alter','plans']),
+      why:'Work that usually needs drawings: waterfront structures, new buildings, additions and early site plans. Check the scope in each file.',
+      also:[['Planning requests','?view=design&layer=plans#neighborhoods'],['New construction','?view=design&layer=build#neighborhoods'],['FAA and environmental filings','/fort-lauderdale/neighborhoods/']]},
+    'land-use':{layer:'plans',chart:'Parcels with early requests',unit:'By area',series:areaList('plans'),
+      why:'Preliminary requests that may lead to a site plan, a rezoning or a public vote. One request can span several parcels.',
+      also:[['Upcoming public meetings','/meetings/'],['Zoning and planning stories','/development/'],['Plans on vacant commercial land','?view=land-use&layer=overlap#neighborhoods']]}
   };
-  const views=$('#ra-view'),copy=$('#ra-copy');
-  let role='all';
+  const find=name=>data.find(r=>r.name===name);
+  const ranked=key=>data.filter(r=>r[key]>0).sort((a,b)=>b[key]-a[key]||byName(a,b));
+  const list=names=>names.length<2?names[0]||'':names.slice(0,-1).join(', ')+' and '+names.at(-1);
+  const isLive=key=>!SNAPSHOT[key];
+  const datesFor=key=>SNAPSHOT[key]||(span?R.dates(span.start,span.end):EDITION);
+
+  function recount(){
+    if(!research)return;
+    const t=Object.fromEntries(LIVE.map(k=>[k,R.tally(research,k,span.start,span.end)]));
+    const pair=R.both(research,'build','demo',span.start,span.end);
+    const union=(keys,pick)=>keys.reduce((s,k)=>{for(const v of pick(t[k]))s.add(v);return s;},new Set()).size;
+    city=Object.fromEntries(LIVE.map(k=>[k,{applications:t[k].applications,addresses:t[k].addresses}]));
+    city.paired={addresses:pair.addresses};
+    city.home={addresses:union(HOME,x=>x.places)};
+    for(const r of data){
+      for(const k of LIVE){r[k]=t[k].areas[r.i];r['n_'+k]=t[k].areaApplications[r.i];}
+      r.paired=pair.areas[r.i];
+      r.home=union(HOME,x=>x.sets[r.i]);
+      r.work=union(LIVE,x=>x.sets[r.i]);
+    }
+  }
+  function setSpan(choice){
+    const next=research&&R.window(research,choice);
+    if(!next)return false;
+    span={...next,choice:String(choice)};
+    for(const el of [period,trendPeriod])el.value=/_/.test(span.choice)?'custom':span.choice;
+    $('#ra-custom').hidden=period.value!=='custom';
+    from.value=span.start;to.value=span.end;
+    recount();return true;
+  }
+  function changeOf(layer){
+    const count=layer==='all'?(a,b)=>R.filings(research,a,b):(a,b)=>R.tally(research,layer,a,b).applications;
+    return R.compare(research,layer,span.start,span.end,count);
+  }
+  function renderTrends(){
+    if(!research)return;
+    $('#ra-trend-dates').textContent=R.dates(span.start,span.end);
+    const rows=LIVE.map(k=>[k,changeOf(k)]).sort((a,b)=>b[1].now-a[1].now);
+    const top=Math.max(1,...rows.map(([,c])=>Math.max(c.now,c.before||0)));
+    const word=c=>c.reason==='early'?'No comparison':c.reason==='gap'?'Records missing':!c.change?'No change':c.percent===null?(c.change>0?'+':'−')+Math.abs(c.change)+', small numbers':Math.abs(c.percent)<10?'About the same':(c.percent>0?'Up ':'Down ')+Math.abs(c.percent)+'%';
+    $('#ra-trend-rows').innerHTML=rows.map(([k,c])=>`<tr><th scope="row"><a href="?layer=${k}&amp;${query()}#neighborhoods">${esc(fields[k][0])}</a></th><td><i aria-hidden="true" style="--extent:${c.now*100/top}%"></i><b>${fmt(c.now)}</b></td><td>${c.before===null?'—':fmt(c.before)}</td><td>${word(c)}</td></tr>`).join('');
+    const first=rows[0][1];
+    $('#ra-trend-note').textContent='Applications by type of work'+(first.reason==='early'?'. The period before starts too early for a fair comparison.':', next to '+R.dates(first.from,first.to)+'.');
+    const held=rows.find(([,c])=>c.reason==='gap');
+    $('#ra-trend-gaps').textContent=held?'“Records missing” means some city records from '+R.dates(...held[1].gap)+' never reached us, so those counts are low and a change would mislead.':'';
+    const all=R.filings(research,span.start,span.end),placed=R.filings(research,span.start,span.end,'mapped');
+    $('#ra-trend-all').textContent=`The city’s permit system logged ${fmt(all)} filings of every kind in these dates. ${fmt(placed)} have a location to map. Most of the rest are contractor document updates, which list no address.`;
+  }
+  const query=()=>span?(/_/.test(span.choice)?'dates=':'days=')+span.choice:'';
+  function viewURL(){
+    const url=new URL('/research/',location.origin);
+    if(role!=='all')url.searchParams.set('view',role);
+    url.searchParams.set('layer',mode);
+    url.searchParams.set('area',active.name);
+    if(span&&isLive(mode))url.searchParams.set(...query().split('='));
+    if(share)url.searchParams.set('measure','share');
+    if(!$('#ra-lines').checked)url.searchParams.set('lines','off');
+    url.hash='neighborhoods';
+    return url.href;
+  }
+  function updateLink(){copy.href=viewURL();copy.textContent='Copy link to this view';}
+  // Keep a refresh, a bookmark and the Back button on the reader's own view.
+  function remember(){if(tool==='neighborhoods'||tool==='overview')history.replaceState(null,'',tool==='overview'?viewURL().replace('#neighborhoods','#overview'):viewURL());}
   function drawComparison(){
-    const profile=profiles[role], box=$('#ra-compare');
+    const profile=profiles[role],box=$('#ra-compare');
     $('#ra-top-five').hidden=!!profile.series;
     box.hidden=!profile.series;
     if(!profile.series)return;
-    const items=profile.series(active);
-    const max=Math.max(1,...items.map(x=>x[1]||0));
-    const unit=role==='agents'||role==='design'||role==='land-use'?'By area':active.name;
-    const related=role==='developers'?'<a href="#ra-sequence">Compare the two filing timelines ↓</a>':role==='land-use'?'<a href="/meetings/">See public meetings</a>':'';
-    const buttons=items.map(([label,value,key,place=active.name,isPercent])=>{
-      const amount=value===null?'—':isPercent?value.toFixed(2)+'%':fmt(value);
-      return `<button type="button" data-area="${esc(place)}" data-layer="${key}" aria-pressed="${mode===key&&place===active.name}"><span>${esc(label)}</span><i aria-hidden="true" style="--extent:${(value||0)*100/max}%"></i><b>${amount}</b></button>`;
-    });
-    box.innerHTML=`<div class="ra-caption"><span>${esc(profile.chart)}</span><span>${esc(unit)}</span></div>${buttons.join('')}<p class="ra-context">${esc(profile.note)} ${related}</p>`;
-  }
-  function updateLink(){
-    const url=new URL('/research/',location.origin);
-    url.searchParams.set('view',role);
-    url.searchParams.set('layer',mode);
-    url.searchParams.set('area',active.name);
-    if(share)url.searchParams.set('measure','share');
-    if(!$('#ra-lines').checked)url.searchParams.set('lines','off');
-    copy.href=url.href;
-    copy.textContent='Copy view link';
+    if(profile.city&&!research){box.innerHTML='<p class="ra-context">Citywide counts are unavailable right now.</p>';return;}
+    const items=profile.series(),max=Math.max(1,...items.map(x=>x[1]||0));
+    const unit=typeof profile.unit==='function'?profile.unit():profile.unit;
+    const buttons=items.map(([label,value,key,place=active.name])=>
+      `<button type="button" data-area="${esc(place)}" data-layer="${key}" aria-pressed="${mode===key&&place===active.name}"><span>${esc(label)}</span><i aria-hidden="true" style="--extent:${(value||0)*100/max}%"></i><b>${fmt(value||0)}</b></button>`);
+    const mixed=new Set(items.map(x=>datesFor(x[2]))).size>1;
+    box.innerHTML=`<div class="ra-caption"><span>${esc(profile.chart)}</span><span>${esc(unit)}</span></div>${buttons.join('')}<p class="ra-context">${mixed?'Applications cover '+esc(datesFor('build'))+'. Planning and land figures are fixed snapshots with their own dates. ':esc(datesFor(items[0][2]))+'. '}Choose a row to map it.</p>`;
   }
   function selectView(name,params){
     role=Object.hasOwn(profiles,name)?name:'all';
-    const profile=profiles[role];
-    const layer=params?.get('layer');
+    const profile=profiles[role],layer=params?.get('layer');
     mode=Object.hasOwn(fields,layer)?layer:profile.layer;
-    share=layer?params.get('measure')==='share':!!profile.share;
+    share=!!layer&&params.get('measure')==='share';
     views.value=role;
     for(const el of $('#ra-professions').children)el.setAttribute('aria-pressed',String(el.value===role));
+    $('#ra-why').textContent=profile.why||'Pick your line of work and the map opens on the records most useful to it. Every tool stays open to everyone.';
+    const also=$('#ra-also');also.hidden=!profile.also;
+    also.innerHTML=profile.also?'<span>Also useful:</span> '+profile.also.map(([t,h])=>`<a href="${h.startsWith('?')?'/research/':''}${h}">${esc(t)}</a>`).join(' '):'';
     const place=params?.get('area');
-    pick(data.some(r=>r.name===place)?place:profile.place);
-  }
-  function startViews(){
-    for(const {value,text} of views.options){
-      const button=document.createElement('button');
-      button.type='button';button.value=value;button.textContent=text;
-      button.onclick=()=>selectView(value);
-      $('#ra-professions').append(button);
-    }
-    views.onchange=()=>selectView(views.value);
-    copy.onclick=async e=>{
-      if(!navigator.clipboard?.writeText)return;
-      e.preventDefault();
-      const url=copy.href;
-      try{
-        await navigator.clipboard.writeText(url);
-        if(copy.href===url)copy.textContent='Link copied';
-      }catch{location.assign(url)}
-    };
-    const params=new URLSearchParams(location.search);
-    $('.ra-views').hidden=false;
-    if(params.get('lines')==='off')$('#ra-lines').checked=false;
-    map.classList.toggle('no-lines',!$('#ra-lines').checked);
-    selectView(params.get('view'),params);
+    pick(find(place)?place:ranked(mode)[0]?.name);
   }
   function render(){
-    const [,heading,,what,den='work']=fields[mode];
-    const threshold=den==='work'?10:100;
+    const [,heading,what,den='work']=fields[mode];
+    const land=den==='plots',threshold=land?100:10;
     const score=r=>!share?r[mode]:r[den]>=threshold?r[mode]*100/r[den]:null;
-    const display=v=>v===null?'—':share?v.toFixed(2)+'%':fmt(v);
-    const basis=den==='plots'?'July parcels':'addresses with any selected filing';
+    const display=v=>v===null?'—':share?v.toFixed(share&&land?2:0)+'%':fmt(v);
+    const one=land?'parcel':'address',many=land?'parcels':'addresses';
+    const count=n=>fmt(n)+' '+(n===1?one:many);
+    const basis=land?'parcels in July':den==='windowSnapshot'?'addresses with window or door applications':'addresses that filed any of the types we map';
     const sorted=data.slice().sort((a,b)=>(score(b)??-1)-(score(a)??-1)||byName(a,b));
-    const top=score(sorted[0])||1;
-    const positive=sorted.filter(r=>score(r)>0);
-    const p=profiles[role];
-    $('#ra-question').textContent=p.title&&mode===p.layer?p.title:heading;
-    $('#ra-dates').textContent=['plans','overlap'].includes(mode)?'June 16 – Dec. 12, 2026':den==='plots'?'July 19, 2026':'Sept. 14 – Dec. 12, 2026';
-    $('#ra-unit').textContent=what+'.'+(share?` Share of ${basis}. Minimum base of ${threshold}.`:'');
-    $('#ra-col').textContent=share?'Share':den==='work'?'Addresses':'Parcels';
+    const top=score(sorted[0])||1,positive=sorted.filter(r=>score(r)>0);
+    const lead=positive.filter(r=>score(r)===score(positive[0]));
+    const total=isLive(mode)?city[mode]?.addresses:undefined;
+    $('#ra-question').textContent=heading;
+    $('#ra-finding').textContent=!positive.length?'No matching records in these dates.':
+      lead.length>4?`${lead.length} areas are tied at ${share?display(top):count(top)}.`:
+      `${list(lead.map(r=>r.name))} ${lead.length>1?(lead.length===2?'both have':'each have')+' the most':share?'has the highest share':'has the most'}: ${share?display(top):count(top)}${!share&&total?`. Citywide, ${count(total)}`:''}.`;
+    $('#ra-dates').textContent=datesFor(mode);
+    $('#ra-unit').textContent=what+'.'+(share?` Shown as a share of ${basis}. Areas with fewer than ${threshold} are hatched.`:'');
+    period.disabled=!isLive(mode);$('#ra-period-label').title=isLive(mode)?'':'This layer is a fixed snapshot';
+    const change=$('#ra-change');change.hidden=!research&&isLive(mode);
+    if(!isLive(mode))change.textContent='This layer is a fixed snapshot with its own dates, so the date menu doesn’t change it.';
+    else if(research&&LIVE.includes(mode)){const c=changeOf(mode);change.textContent=`Citywide applications: ${fmt(c.now)}. ${R.sentence(c,span.days)}`;}
+    else change.textContent='';
+    $('#ra-col').textContent=share?'Share':land?'Parcels':'Addresses';
     menu.value=mode;chooser.value=active.name;
     $('#ra-volume').setAttribute('aria-pressed',String(!share));
     $('#ra-share').setAttribute('aria-pressed',String(share));
@@ -154,46 +210,70 @@
       const n=score(r);
       r.el.setAttribute('fill',n===null?'url(#ra-hatch)':colors[n===0?0:Math.ceil(n/top*4)]);
       r.el.setAttribute('class',r===active?'ra-selected':'');
-      r.el.firstChild.textContent=r.name+' · '+display(n);
+      r.el.firstChild.textContent=r.name+': '+display(n);
     }
     $('.ra-polys').append(active.el);
-    const highlights=mode==='dock'?['Coral Ridge','Rio Vista']:[];
+    // Labels name only the selected area and the five in the ranking beside the map.
     const annotated=[],labels=$('.ra-annotations');
     labels.replaceChildren();
     const scale=map.clientWidth<450?1.72:1;
-    for(const r of [active,...highlights.map(name=>data.find(r=>r.name===name)),...positive]){
+    for(const r of [active,...positive.slice(0,5)]){
       if(!r||annotated.includes(r)||annotated.length>=4)continue;
       const y=r.y,left=r.x<3660;
       const tag=r.name+'  '+display(score(r));
       const w=Math.min(1650,(tag.length*20+54)*scale);
       if(annotated.length&&(annotated.some(o=>Math.abs(o.y-y)<104*scale)||w>1020))continue;
-      // Keep the dot exposed even on phones and for long association names.
       const onLeft=left ? r.x-w>2740 || r.x+w>4440 : r.x+w>4440 && r.x-w>2740;
       const x=onLeft?Math.max(2690,r.x-w-65):Math.min(4510-w,r.x+65);
       const color=r===active?'#ffd185':'#f4fcff';
       labels.insertAdjacentHTML('beforeend',`<g transform="translate(0 ${y})"><line x1="${r.x}" x2="${onLeft?x+w:x}" stroke="${color}" stroke-width="5"/><circle cx="${r.x}" r="12" fill="${color}" stroke="#071827" stroke-width="5"/><rect x="${x}" y="${-34*scale}" rx="12" width="${w}" height="${68*scale}" fill="#071827" stroke="${r===active?color:'#537387'}" stroke-width="3"/><text x="${x+w/2}" y="${13*scale}" text-anchor="middle" font-size="${Math.min(38*scale, (w-28)*1.8/tag.length)}" fill="${color}">${esc(tag)}</text></g>`);
       annotated.push(r);
     }
-    $('#ra-key').innerHTML=`<span>0</span>${colors.map(c=>`<i style="background:${c}"></i>`).join('')}<span>${display(top)}</span>${share?'<span>▧ Small base</span>':''}`;
+    $('#ra-key').innerHTML=`<span>0</span>${colors.map(c=>`<i style="background:${c}"></i>`).join('')}<span>${display(positive.length?top:0)}</span>${share?'<span class="ra-hatched">Too few to compare</span>':''}`;
     const row=r=>`<button type="button" data-area="${esc(r.name)}" aria-pressed="${r===active}"><span>${esc(r.name)}</span><i aria-hidden="true" style="--extent:${100*(score(r)??0)/top}%"></i><b>${display(score(r))}</b></button>`;
     $('#ra-ranking').innerHTML=positive.slice(0,5).map(row).join('');
+    const tied=positive.length>5&&score(positive[5])===score(positive[4])?positive.slice(5).filter(r=>score(r)===score(positive[4])).length:0;
+    $('#ra-ties').hidden=!tied;
+    $('#ra-ties').textContent=tied?`${tied} more ${tied===1?'area is':'areas are'} tied at ${display(score(positive[4]))}.`:'';
     $('#ra-rows').innerHTML=sorted.map(row).join('');
-    const extra=mode==='dock'&&highlights.includes(active.name)?'Coral Ridge had nine addresses and Rio Vista had eight. Citywide, 62 addresses had filings.':
-      `${active.name} · ${fmt(active[mode])} ${den==='work'?(active[mode]===1?'address':'addresses'):(active[mode]===1?'parcel':'parcels')}. ${share?`Base of ${fmt(active[den])} ${basis}.`:(mode==='plans'?`${active.overlap} also classified as vacant commercial in July.`:'')}`;
-    $('#ra-reading').textContent=extra;
+    const files=active['n_'+mode],part=total?active[mode]/total:0;
+    const reading=`${active.name}: ${count(active[mode])}`+(research&&LIVE.includes(mode)&&files>active[mode]?` and ${fmt(files)} applications`:'')+
+      (share?` out of ${fmt(active[den])} ${basis}.`:total&&active[mode]?`, ${part<.01?'under 1%':Math.round(part*100)+'%'} of the citywide total.`:'.')+
+      (mode==='plans'&&active.overlap?` ${active.overlap} ${active.overlap===1?'was':'were'} also classified as vacant commercial land in July.`:'');
+    $('#ra-reading').textContent=reading;
     drawComparison();
+    renderTrends();
     updateLink();
-    map.querySelector('svg').setAttribute('aria-label',heading+' '+extra+' Use the neighborhood selector or ranked list to explore.');
+    map.querySelector('svg').setAttribute('aria-label',heading+'. '+reading+' Use the neighborhood menu or the ranked list to explore.');
   }
   function pick(name,focus=false){
-    active=data.find(x=>x.name===name)||data.slice().sort((a,b)=>b[mode]-a[mode])[0];
+    active=find(name)||ranked(mode)[0]||data[0];
     render();
     if(focus)$('#neighborhoods').scrollIntoView({block:'start'});
   }
-  function init(rows){
+  function paired(){
+    // The third finding is recounted with the map, always over the last 90 full days.
+    if(!research)return;
+    const w=R.window(research,90),pair=R.both(research,'build','demo',w.start,w.end),b=R.tally(research,'build',w.start,w.end),d=R.tally(research,'demo',w.start,w.end);
+    const best=Math.max(...pair.areas),where=data.filter(r=>pair.areas[r.i]===best&&best).map(r=>r.name).sort();
+    if(!pair.addresses)return;
+    $('[data-paired-dates]').textContent='Citywide, '+R.dates(w.start,w.end);
+    const n=pair.addresses,words=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+    $('[data-paired-title]').textContent=`${words[n]||fmt(n)} ${n===1?'address has':'addresses have'} both demolition and construction filings`;
+    const top=Math.max(b.addresses,d.addresses);
+    $('[data-paired-bars]').innerHTML=[['New construction',b.addresses],['Demolition',d.addresses],['Both filings',n]].map(([t,v])=>`<span style="--w:${v*100/top}%">${t} <b>${fmt(v)}</b></span>`).join('');
+    $('[data-paired-text]').textContent=(where.length&&where.length<4?`${list(where)} ${where.length>1?'have':'has'} the most, with ${best}${where.length>1?' each':''}. `:'')+'An address with both may be headed for a full rebuild, or the two filings could cover different work. Check each file.';
+    if(where[0])$('[data-pick=paired]').dataset.place=where[0];
+  }
+  function init(rows,file){
     if(rows.length!==86)throw Error('Incomplete areas');
-    data=rows;
-    menu.innerHTML=Object.keys(fields).map(key=>`<option value="${key}">${esc(fields[key][0])}</option>`).join('');
+    data=rows;research=file;
+    if(file){window.fsResearchThrough=file.through;document.dispatchEvent(new Event('fs-research-file'));}
+    for(const r of data){r.windowSnapshot=r.window;r.i=file?file.areas.indexOf(r.official.trim()):-1;}
+    if(file&&data.some(r=>r.i<0))research=null;
+    if(!research)delete fields.home;
+    menu.innerHTML=groups.map(([label,keys])=>`<optgroup label="${esc(label)}">${keys.filter(k=>fields[k]).map(k=>`<option value="${k}">${esc(fields[k][0])}</option>`).join('')}</optgroup>`).join('');
+    if(!research)profiles.agents.layer='roof';
     chooser.innerHTML=rows.slice().sort(byName).map(r=>`<option>${esc(r.name)}</option>`).join('');
     map.innerHTML=`<svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="2660 1400 1890 1710">
       <defs><pattern id="ra-hatch" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#183c50"/><path d="M0 16L16 0" stroke="#547083" stroke-width="4"/></pattern></defs>
@@ -211,23 +291,52 @@
       const el=document.createElementNS('http://www.w3.org/2000/svg','path');
       el.setAttribute('d',r.path);el.setAttribute('fill-rule','evenodd');
       el.append(document.createElementNS(el.namespaceURI,'title'));
-      el.addEventListener('click',()=>pick(r.name));
+      el.addEventListener('click',()=>{pick(r.name);remember();});
       $('.ra-polys').append(el);
       r.el=el;
     }
-    chooser.onchange=()=>pick(chooser.value);
-    menu.onchange=()=>{mode=menu.value;pick(role==='all'?fields[mode][2]:active.name)};
-    $('#ra-share').onclick=()=>{share=true;render()};
-    $('#ra-volume').onclick=()=>{share=false;render()};
+    const params=new URLSearchParams(location.search);
+    if(research){
+      // Offer only the lengths the comparable records cover in full.
+      const options=PERIODS.filter(([n])=>R.window(research,n).start>=research.from).map(([n,t])=>`<option value="${n}">${t}</option>`).join('')+'<option value="custom">Choose dates…</option>';
+      period.innerHTML=trendPeriod.innerHTML=options;
+      for(const el of [from,to]){el.min=research.from;el.max=research.through;}
+      const asked=params.get('dates')||params.get('days');
+      if(!(asked&&(/_/.test(asked)||PERIODS.some(([n])=>String(n)===asked))&&setSpan(asked)&&span.start>=research.from))setSpan(90);
+      const choose=el=>{
+        if(el.value==='custom'){
+          $('#ra-custom').hidden=false;period.value=trendPeriod.value='custom';
+          if(el===trendPeriod){location.hash='neighborhoods';requestAnimationFrame(()=>from.focus());}else from.focus();
+        }else{setSpan(el.value);render();remember();}
+      };
+      period.onchange=()=>choose(period);trendPeriod.onchange=()=>choose(trendPeriod);
+      from.onchange=to.onchange=()=>{
+        const bad=!setSpan(from.value+'_'+to.value);
+        for(const el of [from,to])el.setAttribute('aria-invalid',String(bad));
+        if(!bad){render();remember();}else $('#ra-change').textContent=`Choose two dates between ${R.ap(research.from)} and ${R.ap(research.through)}, in order.`;
+      };
+      for(const el of $$('[data-research-through]'))el.textContent=R.ap(research.through);
+      $('#ra-method-dates').textContent=`They run from ${R.ap(research.from)} through ${R.ap(research.through)}, the last full day collected.`;
+      paired();
+    }else{
+      $('#ra-period-label').hidden=true;
+      for(const el of $$('[data-research-through]'))el.textContent='Dec. 12, 2026';
+      $('#ra-trend-rows').innerHTML='<tr><td colspan="4">These counts didn’t load. This isn’t a report of zero activity. Try again in a minute.</td></tr>';
+      $('#ra-method-dates').textContent='Today’s file didn’t load, so the map shows our Dec. 12 snapshot.';
+    }
+    chooser.onchange=()=>{pick(chooser.value);remember();};
+    menu.onchange=()=>{mode=menu.value;pick(role==='all'?ranked(mode)[0]?.name:active.name);remember();};
+    $('#ra-share').onclick=()=>{share=true;render();remember();};
+    $('#ra-volume').onclick=()=>{share=false;render();remember();};
+    $('#ra-reset').onclick=()=>{if(research)setSpan(90);$('#ra-lines').checked=true;map.classList.remove('no-lines');selectView('all');history.replaceState(null,'','/research/#'+(tool==='overview'?'overview':'neighborhoods'));};
     $('.ra').addEventListener('click', e=>{
       const b=e.target.closest('[data-area],[data-pick]');
       if(!b)return;
       if(b.dataset.pick){
-        selectView('all');mode=b.dataset.pick;share=false;pick(b.dataset.place,true);menu.focus({preventScroll:true});
+        role='all';selectView('all');mode=b.dataset.pick;share=false;if(research&&mode==='paired')setSpan(90);pick(b.dataset.place,true);menu.focus({preventScroll:true});
       }else if(b.dataset.layer){
         const index=[...b.parentElement.querySelectorAll('button')].indexOf(b);
-        mode=b.dataset.layer;
-        share=role==='agents';
+        mode=b.dataset.layer;share=false;
         pick(b.dataset.area);
         $('#ra-compare').querySelectorAll('button')[index]?.focus({preventScroll:true});
       }else{
@@ -235,16 +344,37 @@
         if(table)chooser.focus({preventScroll:true});
         else [...$('#ra-ranking').children].find(x=>x.dataset.area===active.name)?.focus({preventScroll:true});
       }
+      remember();
     });
-    $('#ra-lines').onchange=e=>{map.classList.toggle('no-lines',!e.target.checked);updateLink()};
-    startViews();
+    $('#ra-lines').onchange=e=>{map.classList.toggle('no-lines',!e.target.checked);updateLink();remember();};
+    for(const {value,text} of views.options){
+      const button=document.createElement('button');
+      button.type='button';button.value=value;button.textContent=text;
+      button.onclick=()=>{selectView(value);remember();};
+      $('#ra-professions').append(button);
+    }
+    views.onchange=()=>{selectView(views.value);remember();};
+    copy.onclick=async e=>{
+      if(!navigator.clipboard?.writeText)return;
+      e.preventDefault();
+      const url=copy.href;
+      try{await navigator.clipboard.writeText(url);if(copy.href===url)copy.textContent='Link copied';}catch{location.assign(url)}
+    };
+    if(params.get('lines')==='off')$('#ra-lines').checked=false;
+    map.classList.toggle('no-lines',!$('#ra-lines').checked);
+    ready=true;showTool(false);
+    selectView(params.get('view'),params);
     let small=map.clientWidth<450;
-    new ResizeObserver(()=>{if(small!==(map.clientWidth<450)){small=!small;render()}}).observe(map);
+    new ResizeObserver(()=>{if(map.clientWidth&&small!==(map.clientWidth<450)){small=!small;render()}}).observe(map);
+    if(location.hash)showTool(true);
   }
   $('.ra-blocks').innerHTML='<i></i>'.repeat(77);
-  fetch('/assets/site-20261129/atlas-20261212.json').then(r=>r.json()).then(init).catch(()=>{
+  Promise.all([
+    fetch('/assets/site-20261129/atlas-20261212.json').then(r=>r.json()),
+    R.load().catch(()=>null)
+  ]).then(([rows,file])=>init(rows,file)).catch(()=>{
     map.textContent='The neighborhood layer is unavailable. The findings below remain available.';
-    document.querySelectorAll('.ra-controls,.ra-rank,#ra-table,[data-pick]').forEach(n=>n.hidden=true);
+    document.querySelectorAll('.ra-controls,.ra-rank,#ra-table,[data-pick],#ra-custom').forEach(n=>n.hidden=true);
   });
 })();
 (function(){
@@ -305,8 +435,8 @@
     }).join('');
     const pct=r=>(r.n*100/total).toFixed(1)+'%';
     return `<div class="ra-values">
-      <div class="ra-value-intro"><p class="ra-tag">Fort Lauderdale · Full index</p>
-        <h3>Property values behind the filings</h3>
+      <div class="ra-value-intro"><p class="ra-tag">Fort Lauderdale, all permit records on file</p>
+        <h3>Property values associated with permit applications</h3>
         <p><strong class="ra-selected-count">${fmt(rows[selected].n)}</strong> of ${fmt(total)} records fall in this range. A property can appear more than once.</p>
         <p class="ra-hint">Select a range to see its share.</p>
       </div>
@@ -340,29 +470,34 @@
     });
   }
   let initial=true;
-  window.fsResearch=({stats:s,ptypes,values,contractors,applicationDays:days,applicationWindowStamp,available,applicationTotal,updated,mappedStamp,nextMeeting,meetingStamp,verifiedCalendarEmpty,emptyMessage})=>{
+  let latest;
+  window.fsResearch=args=>{latest=args;draw(args);};
+  document.addEventListener('fs-research-file',()=>{if(latest)draw(latest);});
+  const draw=({stats:s,ptypes,values,contractors,applicationDays:days,applicationWindowStamp,available,applicationTotal,updated,mappedStamp,nextMeeting,meetingStamp,verifiedCalendarEmpty,emptyMessage})=>{
     const root=document.querySelector('#graphic-desk');
     const peak=Math.max(1,...days.map(x=>x.value));
     const active=days.filter(x=>x.value>0).sort((a,b)=>b.value-a.value)[0];
-    const chart=available?days.map(x=>`<div class="research-day${x===active?' ra-peak':''}" style="--n:${x.value*100/peak}%" title="${esc(x.label)} · ${fmt(x.value)} applications"><b>${fmt(x.value)}</b><i style="height:${x.value*100/peak}%"></i><span>${esc(x.label.replace('-','/'))}</span></div>`).join(''):'We couldn’t check the source. Please try again later.';
+    // A day the collector hasn't finished is marked, never drawn as an empty one.
+    const through=window.fsResearchThrough||'',late=x=>!!through&&x.date>through,waiting=available&&days.some(late);
+    const chart=available?days.map(x=>`<div class="research-day${x===active?' ra-peak':''}${late(x)?' ra-late':''}" style="--n:${x.value*100/peak}%" title="${esc(x.label)}: ${fmt(x.value)} filings${late(x)?' so far':''}"><b>${late(x)?'not yet':fmt(x.value)}</b><i style="height:${x.value*100/peak}%"></i><span>${esc(x.label.replace('-','/'))}</span></div>`).join(''):'We couldn’t check the source. Please try again later.';
     const count=available?fmt(applicationTotal):'Unavailable';
     const coverage=s.permits_total>0&&Number.isSafeInteger(s.p_parcel)&&s.p_parcel>=0&&s.p_parcel<=s.permits_total?Math.round(100*s.p_parcel/s.permits_total)+'%':'—';
     const sum=Number.isSafeInteger(s.permits_total)?s.permits_total:null;
-    root.innerHTML=`<div class="ra-title" id="today"><div><p class="ra-tag">Fort Lauderdale &nbsp; / &nbsp; 14 calendar days</p><h2>Filing trends</h2></div><span>${esc(applicationWindowStamp)}</span></div>
+    root.innerHTML=`<div class="ra-title" id="today"><div><p class="ra-tag">Fort Lauderdale, last 14 days</p><h2>Filings by day</h2></div><span>${esc(applicationWindowStamp)}</span></div>
     <article id="application-pulse">
-      <h3>${available?`<span id="data-room-application-count" data-application-total>${count}</span> <span data-application-unit>permit applications</span>`:'Application count unavailable'}</h3>
-      ${available?active?`<p>${fmt(active.value)} applications on ${esc(active.label.replace('-','/'))}, the busiest date in this window.</p>`:'<p>No applications returned in this window. Check coverage before drawing conclusions.</p>':'<p><span data-application-unit>Source check needed</span> · <span id="data-room-application-count">Unavailable</span></p>'}
-      <div class="graphic-pulse ra-pulse" data-application-chart role="group" aria-label="${available?'Applications by filing date, month and day':'Application data unavailable'}">${chart}</div></article>
+      <h3>${available?`<span id="data-room-application-count" data-application-total>${count}</span> <span data-application-unit>filings in the city’s permit system</span>`:'Application count unavailable'}</h3>
+      ${available?active?`<p>${fmt(active.value)} on ${esc(active.label.replace('-','/'))}, the busiest day shown. Filings include permit applications, plan revisions, inspection documents and contractor paperwork.${waiting?' Dates marked “not yet” haven’t been fully collected, so a low number there isn’t a quiet day.':''}</p>`:'<p>No filings came back for these dates. Check coverage before drawing conclusions.</p>':'<p><span data-application-unit>Source check needed</span> · <span id="data-room-application-count">Unavailable</span></p>'}
+      <div class="graphic-pulse ra-pulse" data-application-chart role="group" aria-label="${available?'Filings by date, month and day':'Application data unavailable'}">${chart}</div></article>
     <section id="property" aria-label="Full permit index">
       <article id="value-universe">${valueChart(values)}</article>
       <div class="ra-charts">
-        <article id="trades-pulse"><h3>Most frequent filings</h3>
+        <article id="trades-pulse"><h3>Most common filings</h3>
           <p>One project can generate several filings, including plan revisions.</p>${filingTypes(ptypes)}</article>
-        <article id="operator-board"><h3>Contractors on file</h3>
-          <p>These names appear most often in the permit index.</p>${companies(contractors)}</article>
+        <article id="operator-board"><h3>Contractors named most often</h3>
+          <p>Across all permit records on file. A name here isn’t a recommendation.</p>${companies(contractors)}</article>
       </div>
     </section>
-    <p class="ra-credit" data-snapshot-date>${updated?'Full index · snapshot updated '+date(updated)+'.':'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> permit records in the index. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels.</p>
+    <p class="ra-credit" data-snapshot-date>${updated?'All permit records on file, updated '+date(updated)+'.':'Indexed totals are temporarily unavailable.'} <span data-record-total>${fmt(sum)}</span> permit records in all. <span data-parcel-coverage>${coverage}</span> of permits linked to parcels.</p>
     <div id="watch"><article id="meetings-watch"><div class="graphic-card__brand"><time>${esc(meetingStamp)}</time></div>
       <h3 class="graphic-card__dek">${esc(nextMeeting?nextMeeting.title:verifiedCalendarEmpty?emptyMessage:'Official calendar data is unavailable.')}</h3>
       <a href="/meetings/">See public meetings</a></article></div>`;
@@ -372,7 +507,7 @@
     if(initial){
       initial=false;
       const target=document.getElementById(location.hash.slice(1));
-      if(target&&root.contains(target))target.scrollIntoView();
+      if(target&&root.contains(target)&&target.offsetParent)target.scrollIntoView();
     }
   };
 })();

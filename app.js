@@ -911,8 +911,8 @@
   function rebuildHeatLayer() {
     if (state.overlayLayers.heat) state.overlayLayers.heat.remove();
     if (!window.L || typeof L.heatLayer !== "function") return null;
-    const points = activeMapRecords().filter(hasMapCoordinates).map(function (record) { return [Number(record.lat), Number(record.lon), .62]; });
-    state.overlayLayers.heat = L.heatLayer(points, { radius: 28, blur: 24, minOpacity: .34, maxZoom: 17, gradient: { .2: "#7ce8d3", .46: "#ffcf4a", .72: "#ff6d3a", 1: "#a81920" } });
+    const points = (state.heatWeek || activeMapRecords().filter(hasMapCoordinates)).map(function (record) { return [Number(record.lat), Number(record.lon), state.heatWeek ? 1 : .62]; });
+    state.overlayLayers.heat = L.heatLayer(points, { radius: state.heatWeek ? 20 : 28, blur: state.heatWeek ? 22 : 24, minOpacity: state.heatWeek ? .12 : .34, maxZoom: state.heatWeek ? 12 : 17, max: state.heatWeek ? 16 : 1, gradient: { .2: "#7ce8d3", .46: "#ffcf4a", .72: "#ff6d3a", 1: "#a81920" } });
     return state.overlayLayers.heat;
   }
 
@@ -973,7 +973,11 @@
       let layer;
       if (kind === "points") layer = state.markerLayer;
       else if (kind === "neighborhoods") layer = state.polygonLayer;
-      else if (kind === "heat") layer = state.overlayLayers.heat || rebuildHeatLayer();
+      else if (kind === "heat") {
+        if (turnOn && el("#data-room-map") && !state.heatWeek) state.heatWeek = await heatWeek();
+        layer = state.overlayLayers.heat || rebuildHeatLayer();
+        if (turnOn && !layer) throw new Error("Heat layer unavailable");
+      }
       else layer = await buildBoundaryOverlay(kind);
       state.overlayVisibility[kind] = turnOn;
       if (layer) {
@@ -982,6 +986,7 @@
       }
       button.classList.toggle("is-active", turnOn);
       button.setAttribute("aria-pressed", String(turnOn));
+      if (kind === "heat") showHeatState(button, turnOn);
       if (kind === "neighborhoods") els("[data-lines]").forEach(input => {input.checked=turnOn;});
       if (turnOn && kind === "corridor" && layer && layer.getBounds) state.map.fitBounds(layer.getBounds(), { padding: [22, 22] });
       if (status) status.textContent = turnOn ? CENSUS_LAYERS[kind] ? CENSUS_LAYERS[kind].label + " layer on · official Census geography" : kind === "heat" ? "Heat layer: application density in the current mapped sample" : "Layer on" : "Layer off";
@@ -992,7 +997,43 @@
     }
   }
 
+  // Every located filing from the last seven full days, not only the newest pins.
+  async function heatWeek() {
+    const client = window.FloridaSignalClient, research = window.FloridaSignalResearch;
+    if (!client || !research) return null;
+    try {
+      const file = await research.load().catch(function () { return null; });
+      const data = await client.fieldRecords(function (url, options) { return fetch(url, options); }, file ? new Date(file.through + "T16:00:00Z") : new Date());
+      state.heatDates = research.dates(data.rows.at(-1).applied_date, data.rows[0].applied_date);
+      return data.rows;
+    } catch (error) { return null; }
+  }
+  function showPins(on) {
+    if (!state.map || !state.markerLayer) return;
+    if (on) state.markerLayer.addTo(state.map); else state.markerLayer.remove();
+  }
+  function showHeatState(button, on) {
+    const panel = button.closest(".data-room-map-panel");
+    if (!panel) return;
+    const label = el("[data-heat-label]", button), pins = el("[data-pins]", panel), note = el("[data-heat-note]", panel);
+    if (label) label.textContent = on ? "Hide heat map" : "Show heat map";
+    if (pins) { pins.checked = !on; showPins(!on); }
+    el("[data-heat-legend]", panel).hidden = !on;
+    if (note) note.textContent = !on ? "Pins show up to 700 of the most recent filings with a location." :
+      state.heatWeek ? "Heat shows all " + formatNumber(state.heatWeek.length) + " filings with a location, " + state.heatDates + ". It shows how many filings sit close together, not their size or value." :
+      "The full week didn’t load, so heat shows only the pins on this map, up to 700.";
+  }
+
   function initMapOverlayTools() {
+    els("[data-pins]").forEach(function (input) { input.addEventListener("change", function () { showPins(input.checked); }); });
+    if (new URLSearchParams(location.search).get("heat") === "on") {
+      const button = el(".data-room-map-panel [data-map-overlay=heat]");
+      let tries = 0;
+      const wait = button && window.setInterval(function () {
+        if (state.map && state.markerLayer && state.map.getSize().x) { window.clearInterval(wait); if (!button.classList.contains("is-active")) toggleMapOverlay(button); }
+        else if (++tries > 80) window.clearInterval(wait);
+      }, 150);
+    }
     els("[data-map-overlay]").forEach(function (button) { button.addEventListener("click", function () { toggleMapOverlay(button); }); });
     els("[data-open-map-overlay]").forEach(function (link) {
       link.addEventListener("click", function () {
@@ -2346,7 +2387,7 @@
     const featuredDates = state.featured.map(function (record) { return record.applied_date; }).filter(Boolean).sort();
     const meetingDates = state.meetings.map(function (meeting) { return meeting.date; }).filter(Boolean).sort();
     const applicationWindowStamp = "Window " + spanDate(APPLICATION_WINDOW_START, applicationDays.at(-1).date);
-    const mappedStamp = "Newest " + formatNumber(state.records.length) + " mapped · " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]);
+    const mappedStamp = "Pins: newest " + formatNumber(state.records.length) + " filings, " + spanDate(mappedDates[0], mappedDates.slice(-1)[0]);
     const featuredStamp = formatNumber(state.featured.length) + "-record queue · " + spanDate(featuredDates[0], featuredDates.slice(-1)[0]);
     const cacheStamp = "Snapshot updated " + stampDate(state.dashboard && state.dashboard.updated_at);
     const browardStamp = "Cumulative · through " + stampDate(stats.broward_fresh);
@@ -3327,7 +3368,7 @@
     drawer.className = "field-brief-drawer";
     drawer.hidden = true;
     drawer.setAttribute("aria-label", "My Report");
-    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close My Report"></button><div class="field-brief-drawer__panel"><header><div><p>Florida Signal · field intelligence</p><h2>Build your report.</h2><span>Collect permits, meetings, maps and diagrams. Every item keeps its source link and place tags.</span></div><button type="button" data-field-brief-close aria-label="Close My Report">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p data-field-brief-status aria-live="polite"></p></footer></div>';
+    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close My Report"></button><div class="field-brief-drawer__panel"><header><div><h2>My Report</h2><span>Records you’ve saved, each with a link to its source. The list lives only in this browser. We can’t see it, and clearing your browser data erases it. It holds up to 50 items.</span></div><button type="button" data-field-brief-close aria-label="Close My Report">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p class="field-brief-ask">Want someone to dig into these? My Report is a free list you build. A <b>Site Brief</b> is research our desk does on one property for $495. <a href="/site-brief/?from=report#request" data-report-start>Start a Site Brief request with this list</a>. You’ll see it before anything is sent.</p><p data-field-brief-status aria-live="polite"></p></footer></div>';
     // On Research the brief lives in the header, clear of chart labels and controls.
     (el('body[data-inside=research] .ra-top') || document.body).appendChild(launcher);
     document.body.appendChild(drawer);
@@ -3341,7 +3382,7 @@
     }
 
     function reportText() {
-      const lines = ["FLORIDA SIGNAL — FIELD BRIEF", "Fort Lauderdale · Broward County", "Assembled " + new Date().toLocaleString("en-US", { timeZone: "America/New_York" }) + " ET", ""];
+      const lines = ["FLORIDA SIGNAL: MY REPORT", "A personal list of public records. Not a Site Brief.", "Assembled " + new Date().toLocaleString("en-US", { timeZone: "America/New_York" }) + " ET", ""];
       items.forEach(function (item, index) {
         lines.push((index + 1) + ". " + item.title, item.meta || "", item.url || "", item.tags ? "Tags: " + item.tags.replace(/\s+/g, ", ") : "", "");
       });
@@ -3354,7 +3395,7 @@
       launcher.classList.toggle("has-items", items.length > 0);
       list.innerHTML = items.length ? items.map(function (item, index) {
         return '<article><span>' + String(index + 1).padStart(2, "0") + '</span><div><h3>' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.meta || "Saved Florida Signal intelligence") + '</p><a href="' + escapeHtml(item.url || window.location.href) + '" target="_blank" rel="noreferrer">Open evidence ↗</a></div><button type="button" data-field-brief-remove="' + escapeHtml(item.id) + '" aria-label="Remove ' + escapeHtml(item.title) + '">×</button></article>';
-      }).join("") : '<div class="field-brief-empty"><img src="/assets/mark-navy-mono.png" alt=""><h3>Your field report starts here.</h3><p>Use <strong>Add to report</strong> on any permit, meeting, map, diagram or story. Nothing is sent until you choose.</p></div>';
+      }).join("") : '<div class="field-brief-empty"><img src="/assets/mark-navy-mono.png" alt=""><h3>Your field report starts here.</h3><p>Use <strong>Add to My Report</strong> on a permit, map or chart to save it here. Nothing is sent to us.</p></div>';
       els("[data-report-add]").forEach(function (button) {
         const id = button.getAttribute("data-report-id") || button.getAttribute("data-report-url");
         button.classList.toggle("is-saved", items.some(function (item) { return item.id === id; }));
@@ -3425,6 +3466,9 @@
     });
 
     render();
+    // /research/#my-report opens the list directly.
+    function fromLink() { if (location.hash === "#my-report") openDrawer(); }
+    window.addEventListener("hashchange", fromLink); fromLink();
   }
 
   function init() {
