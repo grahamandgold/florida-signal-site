@@ -94,8 +94,8 @@ test('planning requests, FAA cases and reporting stay available when permits fai
   await expect(page.getByRole('button',{name:/Deeds|Easements/})).toHaveCount(0);
   await page.getByRole('button',{name:'FAA cases 1'}).click();
   await expect(page.locator('#list')).toContainText('2026-EXAMPLE');
+  // A whole folio opens itself.
   await page.locator('#address').fill('504217100130');
-  await page.locator('#matches button').first().click();
   await expect(page.locator('#list')).toContainText('UDP-PDMR-26182');
   expect(new URL(page.url()).search).toBe('');
   expect(held).toEqual([]);
