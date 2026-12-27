@@ -164,6 +164,7 @@ class SixScenarios(unittest.TestCase):
             (work / 'records.json').write_text(json.dumps(self.single))
             client.install_research(work, site)
             single = json.loads((site / D.RECORD_FILE).read_text())
+            self.assertEqual(client.research_record(site), {'built': self.data['built'], 'collected': self.data['collected'], 'digest': D.digest(self.data)})
             self.assertEqual((json.loads((site / D.FILE).read_text())['through'], single['through'], single['planning']), ('2026-08-31', '2026-08-31', ['kept']))
 
     def test_5_an_incomplete_day_is_held_back_and_a_holiday_is_not(self):
@@ -188,6 +189,18 @@ class SixScenarios(unittest.TestCase):
             self.assertEqual((state['collected'], note), ('2026-09-01T22:10:00', 'Rebuilt through 2026-08-31: new records'))
             self.assertEqual({p.name for p in Path(work).iterdir()}, {'research.json', 'records.json'})
             self.assertEqual(D.due(state, state['collected'], self.now + timedelta(minutes=40)), '')
+
+
+class CachedCopy(unittest.TestCase):
+    def test_an_older_copy_published_by_accident_is_rebuilt_on_the_next_run(self):
+        old, _, _ = collect(volume(TODAY - timedelta(1)), TODAY)
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            (site / 'assets/site-20261129').mkdir(parents=True)
+            (site / D.FILE).write_text(json.dumps(old))
+            state = client.research_record(site)
+        later = datetime(2026, 9, 3, 1, 0, tzinfo=D.ZONE)
+        self.assertEqual(D.due(state, '2026-09-02T22:10:00', later), 'new records')
 
 
 class BackendCounts(unittest.TestCase):
