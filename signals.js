@@ -402,7 +402,7 @@
       neighborhood: r.region || null,
       geographic_precision: lat != null && lon != null ? "point" : "none",
       location_source: "permit geocode",
-      owner_or_applicant: titleish(r.owner_name || r.applicant_name) || null,
+      owner_or_applicant: null,             // Owners and applicants are people. The public site never asks for their names.
       contractor_or_sponsor: titleish(r.contractor_name) || null,
       valuation_or_amount: value,
       project_scale: isHighValue ? "major" : "standard",
@@ -491,7 +491,7 @@
       geographic_precision: lat != null && lon != null ? "point" : "none",
       location_source: "FDEP filed coordinates",
       project_name: titleish(r.project_name) || null,
-      owner_or_applicant: titleish(r.applicant_company || r.applicant_name) || null,
+      owner_or_applicant: titleish(r.applicant_company) || null,
       valuation_or_amount: null,
       project_scale: null,
       layer: LAYER.ENVIRONMENTAL,
@@ -763,7 +763,7 @@
     var SOURCES = {
       permits: {
         table: "permits", latCol: "lat", lonCol: "lon", dateCol: "applied_date", kind: "permit",
-        select: "permit_number,address,permit_type,description,valuation,valuation_usd_clean,applied_date,last_seen_at,lat,lon,region,contractor_name,applicant_name,owner_name,work_type",
+        select: "permit_number,address,permit_type,description,valuation,valuation_usd_clean,applied_date,last_seen_at,lat,lon,region,contractor_name,work_type",
         order: "applied_date.desc.nullslast", extra: { or: PERMIT_ELIGIBLE_OR }
       },
       faa: {
@@ -773,7 +773,7 @@
       },
       fdep: {
         table: "fdep_erp", latCol: "lat", lonCol: "lon", dateCol: "received_date", kind: "fdep",
-        select: "permit_id,objectid,project_name,applicant_company,applicant_name,permit_type,permit_status,agency_action,received_date,street_address,city,lat,lon,documents_url,first_fetched_at,last_fetched_at",
+        select: "permit_id,objectid,project_name,applicant_company,permit_type,permit_status,agency_action,received_date,street_address,city,lat,lon,documents_url,first_fetched_at,last_fetched_at",
         order: "received_date.desc.nullslast", extra: {}
       },
       // Only freshness-gated, map_eligible rows are ever requested. The current view returns zero
@@ -827,7 +827,7 @@
       if (o.folio && src.kind === "transfer") q.append("folio_canonical", "eq." + o.folio);
       if (opts && opts.countOnly) { q.set("select", src.latCol); q.set("limit", "1"); }
       else {
-        q.set("select", o.omitCounts && src.kind === "permit" ? src.select.split(",").filter(function(k){ return k!=="owner_name" && k!=="applicant_name" && k!=="valuation_usd_clean"; }).join(",") : src.select);
+        q.set("select", o.omitCounts && src.kind === "permit" ? src.select.split(",").filter(function(k){ return k!=="valuation_usd_clean"; }).join(",") : src.select);
         // Break ties between same-day records at the page boundary.
         var tie = src.kind==="permit" ? ",permit_number.asc" : src.kind==="fdep" ? ",objectid.asc" : "";
         q.set("order", src.order + (o.omitCounts ? tie : ""));

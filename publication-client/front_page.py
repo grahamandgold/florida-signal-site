@@ -163,7 +163,8 @@ def pulse(week, data, calendar, articles, day):
         span = f'{ap(start)}–{end.day}' if start.month == end.month else f'{ap(start)} – {ap(end)}'
         read = datetime.fromisoformat(data['collected'])
         clock = read.strftime('%-I:%M').removesuffix(':00') + (' a.m.' if read.hour < 12 else ' p.m.')
-        slots.append(f'<a data-week="" data-until="{late}" href="/research/?heat=on#data-room-live-map"><span><i>{week["filings"]:,} filings</i></span><b><span class="pulse-city">Fort Lauderdale, </span>{span}</b></a>')
+        ask = E(json.dumps({'layer': 'all', 'from': week['from'], 'to': week['through'], 'applications': week['filings']}), quote=True)
+        slots.append(f'<a data-week="" data-records="{ask}" data-until="{late}" href="/research/?heat=on#data-room-live-map"><span><i>{week["filings"]:,} filings</i></span><b><span class="pulse-city">Fort Lauderdale, </span>{span}</b></a>')
         slots.append(f'<a class="pulse-data" data-until="{late}" href="/research/#methodology"><span><i>Latest update</i> City records</span><b>{ap(read.date())}, {clock}</b></a>')
     return f'<div class="pulse" role="region" aria-label="What’s happening now"><div class="wrap">{"".join(slots)}</div></div>' if slots else ''
 

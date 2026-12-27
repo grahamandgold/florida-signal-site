@@ -44,6 +44,9 @@ def fresh_copy():
  # Readers' copies can sit in a cache for ten minutes. A new address skips it.
  return '?at='+datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')
 def install_research(work,destination):
+ choose_research(work,destination);target=destination/research_data.FILE
+ target.write_text(json.dumps(research_data.settle(decode(target.read_bytes())),separators=(',',':'))+'\n')
+def choose_research(work,destination):
  # The counts and the single records always travel as a pair: this run's, else the published ones, else the reviewed copies in the shell.
  pair={'research.json':research_data.FILE,'records.json':research_data.RECORD_FILE}
  if not all((work/name).is_file() for name in pair):

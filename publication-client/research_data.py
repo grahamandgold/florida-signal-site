@@ -275,6 +275,15 @@ def fixed(payload, today):
     return out
 
 
+def settle(data):
+    """Apply a reviewed correction to a held count as soon as it ships. Without this, yesterday's file keeps the old one until the next rebuild."""
+    for key, part in json.loads(HELD.read_text()).items():
+        was = data.setdefault('fixed', {}).get(key)
+        if not was or ('areas' not in was and was['through'] <= part['through']):
+            data['fixed'][key] = part
+    return data
+
+
 def review(data, old):
     """Reasons not to publish a new file over the old one. City records are added and corrected, never removed in bulk."""
     if not old:

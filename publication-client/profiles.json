@@ -3,43 +3,51 @@
   "all": {"label": "Everyone", "layer": "build"},
   "residents": {
     "label": "Residents and property owners", "short": "Residents and owners", "layer": "build", "home": "nearby", "picture": "nearby",
+    "promise": "Know what’s coming to your street.",
     "why": "What’s being built, torn down or voted on near you, and what the county has on file for your address.",
-    "also": [["What’s near your address", "/nearby/", "Permits, plans and FAA cases within a mile"], ["Look up a property", "#parcel", "Value, past sales and lot lines"], ["Upcoming public meetings", "/meetings/", "Dates, live video and agendas"]],
+    "also": [["What’s near your address", "/nearby/", "See what’s been filed within a mile of home"], ["Look up a property", "#parcel", "Check what the county has on file for yours"], ["Upcoming public meetings", "/meetings/", "Know when a decision is coming, and how to watch"]],
     "open": ["See what’s near you", "/nearby/"]
   },
   "developers": {
     "label": "Developers", "layer": "build", "home": "build",
+    "promise": "See which sites are in play early.",
     "why": "New construction, demolition and early planning requests side by side. Requests to the planning department often come months before a permit application.",
-    "also": [["Planning requests", "?view=developers&layer=plans#neighborhoods", "Early proposals, before a permit"], ["Demolition and construction at one address", "?view=developers&layer=paired#neighborhoods", "Where both have been filed"], ["Vacant commercial land", "?view=developers&layer=vc#neighborhoods", "Parcels by neighborhood"]]
+    "also": [["Planning requests", "?view=developers&layer=plans#neighborhoods", "Spot proposals before a permit is filed"], ["Demolition and construction at one address", "?view=developers&layer=paired#neighborhoods", "See which sites may be turning over"], ["Vacant commercial land", "?view=developers&layer=vc#neighborhoods", "See where the open parcels are"]]
   },
   "investors": {
     "label": "Investors", "layer": "paired", "home": "paired",
+    "promise": "Spot properties that are changing.",
     "why": "Addresses where demolition and new construction have both been filed, which can be a sign that a property is changing. Then check its value and past sales.",
-    "also": [["Value and past sales", "#parcel", "Any address in Broward"], ["What’s rising and falling", "#today", "Applications by type of work"], ["Demolition by area", "?view=investors&layer=demo#neighborhoods", "Where buildings may come down"]]
+    "also": [["Value and past sales", "#parcel", "Check the numbers on any Broward address"], ["What’s rising and falling", "#today", "See which kinds of work are picking up"], ["Demolition by area", "?view=investors&layer=demo#neighborhoods", "See where buildings may come down"]]
   },
   "agents": {
     "label": "Real estate agents", "layer": "home", "home": "home",
+    "promise": "Know the block before a buyer asks.",
     "why": "Where owners are putting money into their buildings, and what’s proposed near a listing. Useful before you price a home or answer a buyer’s question about the block.",
-    "also": [["What’s near a listing", "/nearby/", "Filings within a mile"], ["New construction by area", "?view=agents&layer=build#neighborhoods", "What’s going up, and where"], ["Look up a property", "#parcel", "Value, past sales and size"]]
+    "also": [["What’s near a listing", "/nearby/", "Answer questions about the block"], ["New construction by area", "?view=agents&layer=build#neighborhoods", "See what’s proposed near your listings"], ["Look up a property", "#parcel", "Check value, size and sales before you price it"]]
   },
   "brokers": {
     "label": "Commercial brokers", "layer": "vc", "home": "vc",
+    "promise": "See which vacant parcels already have a plan.",
     "why": "Where vacant commercial land sits and which parcels already have a conversation going with city planners. Our records can’t yet separate commercial alterations from residential ones.",
-    "also": [["Plans on vacant commercial land", "?view=brokers&layer=overlap#neighborhoods", "Parcels with an early request"], ["Alterations by area", "?view=brokers&layer=alter#neighborhoods", "Where buildings are being reworked"], ["Look up a property", "#parcel", "Value, past sales and lot size"]]
+    "also": [["Plans on vacant commercial land", "?view=brokers&layer=overlap#neighborhoods", "See which parcels already have a request in"], ["Alterations by area", "?view=brokers&layer=alter#neighborhoods", "See where owners are reworking buildings"], ["Look up a property", "#parcel", "Check value, lot size and past sales"]]
   },
   "contractors": {
     "label": "Contractors", "layer": "alter", "home": "work",
+    "promise": "See what kinds of work are picking up, and where.",
     "why": "Which kinds of work are most active, and where. An application doesn’t mean a job is open for bids. Many already name a contractor.",
-    "also": [["What’s rising and falling", "#today", "Applications by type of work"], ["Search by contractor", "/search/", "Permits that name a company"], ["Re-roofing by area", "?view=contractors&layer=roof#neighborhoods", "Neighborhoods with the most"]]
+    "also": [["What’s rising and falling", "#today", "Plan around the work that’s picking up"], ["Search by contractor", "/search/", "See which company an application names"], ["Re-roofing by area", "?view=contractors&layer=roof#neighborhoods", "Find the neighborhoods filing the most"]]
   },
   "design": {
     "label": "Architects and engineers", "layer": "dock", "home": "dock",
+    "promise": "Find projects while they’re still on paper.",
     "why": "Work that usually needs drawings: waterfront structures, new buildings, additions and early site plans. Check the scope in each file.",
-    "also": [["Planning requests", "?view=design&layer=plans#neighborhoods", "Early proposals, before a permit"], ["New construction", "?view=design&layer=build#neighborhoods", "Where it’s being proposed"], ["FAA and environmental filings", "/fort-lauderdale/neighborhoods/", "Height cases and water permits"]]
+    "also": [["Planning requests", "?view=design&layer=plans#neighborhoods", "Find projects still taking shape"], ["New construction", "?view=design&layer=build#neighborhoods", "See where it’s being proposed"], ["FAA and environmental filings", "/fort-lauderdale/neighborhoods/", "Check height cases and water permits near a site"]]
   },
   "land-use": {
     "label": "Land-use attorneys", "layer": "plans", "home": "meetings", "picture": "plans",
+    "promise": "Follow a request before it reaches a vote.",
     "why": "Preliminary requests that may lead to a site plan, a rezoning or a public vote. One request can span several parcels.",
-    "also": [["Upcoming public meetings", "/meetings/", "Dates, live video and agendas"], ["Zoning and planning stories", "/development/", "Sorted by the last stage we confirmed"], ["Plans on vacant commercial land", "?view=land-use&layer=overlap#neighborhoods", "Parcels with an early request"]]
+    "also": [["Upcoming public meetings", "/meetings/", "Know when a request reaches a vote"], ["Zoning and planning stories", "/development/", "See the last stage we confirmed"], ["Plans on vacant commercial land", "?view=land-use&layer=overlap#neighborhoods", "See which parcels have an early request"]]
   }
 }

@@ -47,3 +47,16 @@ Last reviewed Dec. 26, 2026.
 ## Health report
 
 `python3 publication-client/refresh_health.py` prints it. The "Morning data refresh" workflow puts it in each run's summary, starts the publisher when records are waiting, and opens or closes one issue titled "Public data refresh needs attention." Source status comes from the existing `/api/data-health` feed.
+
+## Impact mentions, recounted
+
+Window and door work in Fort Lauderdale, filed Sept. 14 to Dec. 12, 2026. Recounted from the city records on Dec. 27, 2026, with the same two rules as every other number on Research.
+
+| | First reported | Recounted | Why it changed |
+|---|---|---|---|
+| Applications | 370 | 333 | 408 permit numbers, but 75 applications hold a temporary number and a final one |
+| With a description | 308 | 287 | Same rule |
+| Mention impact | 224 | 208 | Same rule |
+| Addresses | 190 | 155 | The database's own cleanup kept some condo units and ZIP codes, which gave 190. Counting buildings gave 156. One application listed its building twice, once with the street name cut short, which leaves 155 |
+
+Rules: `research_data.identity` counts an application once, and `research_data.street` counts a building once. Never count this finding from `address_normalized` or from permit numbers. The neighborhood columns `window` and `impact` in `atlas-20261212.json` follow both rules. As a check, the daily research file gives the same 333 applications at 253 addresses for window and door work over these dates. `tests/test_research_data.py` holds the published figures.

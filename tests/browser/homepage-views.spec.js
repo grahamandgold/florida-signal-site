@@ -78,6 +78,7 @@ test('the homepage property search opens that property, and a near match always 
 test('the member platform stays off: no entry, no registration and no save buttons', async ({ page }) => {
   test.skip(process.env.READER_MEMBERS_ACTIVE === 'true', 'the member platform is on');
   await page.goto('/research/#parcel');
-  await expect(page.locator('[data-member-actions]')).toBeHidden();
+  for (const slot of await page.locator('[data-member-actions]').all()) { await expect(slot).toBeHidden(); await expect(slot).toBeEmpty(); }
+  await expect(page.locator('script[src*="signal.js"], [data-member-do], .ms-invite')).toHaveCount(0);
   await expect(page.locator('.ed-account, a[href^="/my-signal"]')).toHaveCount(0);
 });

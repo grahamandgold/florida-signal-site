@@ -86,8 +86,8 @@ body[data-inside=research] {
   & .ra-blocks i:nth-child(-n+2) {background:#ffcf78}
   & :is(.ra-stack,.ra-compare) span {font-size:15px;display:flex;justify-content:space-between;padding:6px 0 14px;position:relative}
   & :is(.ra-stack,.ra-compare) span::after {content:"";height:9px;position:absolute;bottom:0;left:0;right:0;background:var(--coast)}
-  & .ra-stack span:nth-child(2)::after {width:83.24%}
-  & .ra-stack span:nth-child(3)::after {width:60.54%;background:#ffcf78}
+  & .ra-stack span::after {width:var(--w,100%)}
+  & .ra-stack span:last-child::after {background:#ffcf78}
   & .ra-compare span:nth-child(2)::after {width:81.82%;background:#ffcf78}
   & #graphic-desk {display:block;background:none;padding:0;color:inherit}
   & #application-pulse {padding:24px;background:var(--ink-blue);margin:0 0 28px}
@@ -531,3 +531,44 @@ body #main .ra.ra.ra {
   & .ra-info[data-empty] :is(#ra-facts,.ra-visit,#ra-related) {display:none}
 }
 body #main .ra.ra.ra .ra-info[data-empty] .ra-cta {margin-top:18px}
+
+/* ---- One neighborhood: search, zoom, its own numbers, and the filings behind a count ---- */
+body[data-inside=research] #main .ra {
+ & .ra-area {position:relative;margin-top:20px}
+ & .ra-area>div {position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+ & .ra-area input {flex:1 1 220px;box-sizing:border-box;min-width:0;height:46px;margin:0;padding:0 14px;border:1px solid #638099;border-radius:4px;background:#fff;color:#0b2534;font:500 16px/1.2 var(--sans)}
+ & #ra-city {min-height:46px;padding:0 14px;border:1px solid #638099;border-radius:4px;color:#fff;font-size:15px}
+ & #ra-hoods {position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:312px;margin:0;padding:4px 0;overflow-y:auto;background:#fff;color:#0b2534;border-radius:4px;box-shadow:0 10px 30px rgba(0,8,16,.5);list-style:none}
+ & #ra-hoods[hidden], & [hidden] {display:none!important}
+ & #ra-hoods li {display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;margin:0;padding:0 14px;color:#0b2534;font-size:16px;line-height:1.25;cursor:pointer}
+ & #ra-hoods li b {color:#4a6072;font-weight:600}
+ & #ra-hoods li:is(:hover,[aria-selected=true]) {background:#dff3ef}
+ & #ra-hoods li.ra-none {cursor:default;background:none}
+ & .ra-quiet {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ & #ra-city-line {margin-top:6px;color:#c0d6e9;font-size:16px;line-height:1.45}
+ & .ra-open {min-height:46px;margin-top:14px;padding:0 20px;border-radius:4px;background:var(--coast);color:#042135;font-size:16px;font-weight:650}
+ & .ra-figure {position:relative}
+ & #ra-local {border:0}
+ & .ra-zoom {position:absolute;z-index:5;top:12px;left:12px;min-height:44px;padding:0 14px;border-radius:4px;background:#071827;color:#fff;border:1px solid #638099;font-size:15px}
+ & #ra-map svg {overflow:hidden}
+ & #ra-map.ra-near .ra-polys path {stroke-width:calc(3px*var(--k))}
+ & #ra-map.ra-near .ra-polys .ra-selected {stroke-width:calc(9px*var(--k))}
+ & #ra-local {margin:20px 0 0}
+ & #ra-local h3 {margin:0 0 6px;font-size:19px;line-height:1.25}
+ & .ra-count {min-height:32px;padding:0 2px;color:#fff;font:750 inherit;text-decoration:underline;text-decoration-color:var(--coast);text-decoration-thickness:2px;text-underline-offset:5px}
+ & .ra-trends .ra-count {min-width:44px;min-height:36px;text-align:inherit;font-weight:750}
+ & .ra-notes .ra-count {min-height:44px;margin-top:auto;color:var(--coast)}
+ & .ra-notes .ra-count+button {margin-top:0}
+ & .ra-ask div {display:flex;flex-wrap:wrap;gap:10px}
+ & .ra-ask .ra-quietly {background:none;border:1px solid #6f8ba0;color:#fff!important}
+}
+body[data-inside=research] #main .ra {
+ & .ra-dek b {color:#fff}
+ & #ra-why b {color:#fff}
+ & #ra-also {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 32px;margin-top:14px}
+ & #ra-also a {display:block;padding:8px 0;color:#c4d6e4;font-size:15px;line-height:1.4;text-decoration:none}
+ & #ra-also a b {display:block;color:var(--coast);font-weight:650;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+ & #parcel .ra-lead {margin:12px 0 18px}
+}
+@media(max-width:767px){body[data-inside=research] #main .ra #ra-also {grid-template-columns:minmax(0,1fr);gap:0}}
+@media(min-width:1000px){body[data-inside=research] #main .ra .ra-figure {align-self:start;position:sticky;top:84px}}

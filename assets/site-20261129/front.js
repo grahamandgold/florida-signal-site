@@ -104,11 +104,16 @@
       const copy = make('button', 'Copy number and open city portal', { type: 'button', class: 'linklike' });
       copy.addEventListener('click', () => { navigator.clipboard?.writeText(r.permit_number).catch(() => {}); window.open(S.SUPPORTED[0].portal, '_blank', 'noopener'); });
       actions.append(copy); article.append(actions);
+      // Empty unless membership is on, when signal.js adds Follow buttons.
+      const follow = make('div', '', { class: 'ms-row' }), firm = (r.contractor_name || '').trim();
+      follow.dataset.follow = JSON.stringify({ address: where, company: /^\d/.test(firm) ? '' : firm }); article.append(follow);
       return article;
     }
     function show(page, append) {
       const from = list.children.length;
       for (const row of page.rows) if (!$$('[data-permit]', list).some(n => n.dataset.permit === row.permit_number)) { const node = result(row); node.dataset.permit = row.permit_number; list.append(node); }
+      const asked = new URL('/search/', 'https://thefloridasignal.com'); if (current) { asked.searchParams.set('q', query.value.trim()); asked.searchParams.set('field', current.field); }
+      document.dispatchEvent(new CustomEvent('fs:results', { detail: current && { name: 'Permits: ' + current.label, ref: asked.href } }));
       last = page.rows.at(-1); more.hidden = !page.more; button.disabled = false; button.textContent = 'Load older filings';
       const total = list.children.length, what = total === 1 ? '1 filing' : total + ' filings';
       say('results', (page.more ? 'Newest ' + what : what) + ' for ' + (current.field === 'address' ? current.label : '“' + current.label + '”'),
@@ -198,6 +203,35 @@
       location.href = href;
     });
   }
+  /* ---- Folded parts of the phone homepage ---- */
+  for (const b of $$('.fold')) b.addEventListener('click', () => { const on = b.getAttribute('aria-expanded') !== 'true', body = document.getElementById(b.getAttribute('aria-controls')); b.setAttribute('aria-expanded', String(on)); body.classList.toggle('open', on); if (on && body.contains($('#week-map'))) $('[data-week-map]').fsMap?.invalidateSize(); });
+
+  /* ---- Where should we go next? One vote per browser, changed any time. Only the market's name is sent. ---- */
+  const ballot = $('[data-next-market]');
+  if (ballot) {
+    const KEY = 'fs-next-market', choices = $$('button', ballot), said = $('.next-said', ballot);
+    let mine = ''; try { mine = localStorage.getItem(KEY) || ''; } catch (_) { /* Storage can be blocked. */ }
+    const show = (slug, text) => {
+      for (const b of choices) b.setAttribute('aria-pressed', String(b.value === slug));
+      const on = choices.find(b => b.value === slug); if (!on) return;
+      const join = make('button', 'Get the free newsletter', { type: 'button', class: 'next-join' });
+      join.addEventListener('click', () => { document.dispatchEvent(new CustomEvent('fs-signup', { detail: { email: '', from: join } })); const pick = $('#signup-next'); if (pick) pick.value = slug; });
+      said.replaceChildren(text + on.textContent + '. We’ll say where we’re headed in The Broward Lede. ', join);
+    };
+    if (mine) show(mine, 'You picked ');
+    for (const b of choices) b.addEventListener('click', async () => {
+      if (b.value === mine) return;
+      for (const c of choices) c.disabled = true;
+      const payload = C.eventPayload('coverage_request', { section: b.value }, location.pathname, matchMedia('(max-width:850px)').matches);
+      try {
+        // Local previews don't add to the real count.
+        if (/(^|\.)thefloridasignal\.com$/i.test(location.hostname)) { const res = await fetch(api + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit' }); if (!res.ok) throw Error('vote'); }
+        mine = b.value; try { localStorage.setItem(KEY, mine); } catch (_) { /* It still counted. */ }
+        show(mine, 'Thanks. That’s a vote for ');
+      } catch (_) { said.textContent = 'That didn’t go through. Please try again.'; }
+      for (const c of choices) c.disabled = false; b.focus();
+    });
+  }
   document.addEventListener('click', event => {
     if (event.target.closest('[data-coverage]')) track('coverage_request', { status: 'pending' });
     const promo = event.target.closest('[data-promo]'); if (promo) track('intelligence_promo', { promo: promo.dataset.promo, placement: 'main' });
@@ -270,7 +304,9 @@
           return { name: areaName(f.properties.OFFICIALNAME), count: data.rows.filter(r => inside([r.lon, r.lat], rings)).length, center: [(Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...xs) + Math.max(...xs)) / 2] }; });
         const busiest = areas.filter(a => a.count > 1).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, small ? 3 : 4);
         names(map, busiest);
-        caption.textContent = data.rows.length.toLocaleString('en-US') + ' permit filings on the map, ' + day(data.start, false) + ' – ' + day(through) + '.';
+        caption.textContent = data.rows.length.toLocaleString('en-US') + ' permit filings on the map, ' + day(data.start, false) + ' – ' + day(through) + '. ';
+        const strip = $('.pulse [data-records]'), all = strip && JSON.parse(strip.dataset.records);
+        if (all && all.from === data.start && all.to === through) { const more = link('See every filing', strip.getAttribute('href')); more.dataset.records = strip.dataset.records; caption.append(more); }
         week.dataset.state = 'ready'; week.fsMap = map;
       } catch (_) {
         week.dataset.state = 'unavailable';

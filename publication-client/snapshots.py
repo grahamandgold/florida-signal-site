@@ -162,8 +162,8 @@ def market(found, days=30):
     rows = found['rows']
     top = max(max(r['applications'], r['before']) for r in rows) or 1
     day = date.fromisoformat
-    bars = ''.join(f'<li><a href="/research/?layer={r["layer"]}&amp;days={days}#neighborhoods" data-promo="market"><b>{r["label"]}</b><span class="bar now" style="--n:{100 * r["applications"] / top:.1f}%"><i></i>{r["applications"]:,}</span><span class="bar was" style="--n:{100 * r["before"] / top:.1f}%"><i></i>{r["before"]:,}</span></a></li>' for r in rows)
-    return f'''<div><h2>{found['headline']}</h2><p class="dek">Fort Lauderdale building permit applications over {days} days, next to the {days} days before.</p>
+    bars = ''.join(f'<li><a href="/research/?layer={r["layer"]}&amp;days={days}#neighborhoods" data-promo="market" data-records="{E(json.dumps({"layer": r["layer"], "from": found["from"], "to": found["through"], "applications": r["applications"]}), quote=True)}"><b>{r["label"]}</b><span class="bar now" style="--n:{100 * r["applications"] / top:.1f}%"><i></i>{r["applications"]:,}</span><span class="bar was" style="--n:{100 * r["before"] / top:.1f}%"><i></i>{r["before"]:,}</span></a></li>' for r in rows)
+    return f'''<div><h2>{found['headline']}</h2><p class="dek">Fort Lauderdale building permit applications over {days} days, next to the {days} days before. Choose a row to see the applications.</p>
 <p class="bar-key"><span class="now">{dates(day(found['from']), day(found['through']))}</span><span class="was">{dates(day(found['before_from']), day(found['before_through']))}</span></p>
 <ul class="bars" aria-label="Applications by type of work, this period then the one before">{bars}</ul>
 

@@ -204,7 +204,7 @@ def build_site(store, shell, destination, *, featured_article_id=None, asset_fil
                 if empty and rows:empty['hidden']=''
             (stage/'index.html').write_text(str(home))
             index=BeautifulSoup(template,'html.parser');main=index.select_one('main');main.clear()
-            main.append(fragment('<section class="wrap page-top"><h1>News</h1><p class="dek">Development, construction and public decisions in Broward County.</p></section><section class="story-list wrap">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
+            main.append(fragment('<section class="wrap page-top"><h1>News</h1><p class="dek">What’s being proposed, permitted and decided in Broward County, and what happens next.</p></section><section class="story-list wrap">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
             (stage/'news/index.html').write_text(str(index))
             for name,data in feed_files(manifest['articles'],now).items():(stage/name).write_bytes(data)
             sitemap=stage/'sitemap.xml'
