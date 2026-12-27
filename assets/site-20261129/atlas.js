@@ -73,27 +73,18 @@
   /* ---- Professional views: each opens on its own layer, chart and reading. ---- */
   const areaList=(key,names=[])=>()=>[...new Set([...ranked(key).slice(0,4).map(r=>r.name),...names,active.name])].slice(0,5).map(name=>[name,find(name)[key],key,name]);
   const mix=keys=>()=>keys.map(k=>[fields[k][0],active[k],k]);
-  const profiles={
-    all:{layer:'build'},
-    agents:{layer:'home',chart:'Addresses with improvement applications',unit:'By area',series:areaList('home'),
-      why:'Where owners are putting money into their buildings, and what’s proposed near a listing. Useful before you price a home or answer a buyer’s question about the block.',
-      also:[['What’s near a listing','/nearby/'],['New construction by area','?view=agents&layer=build#neighborhoods'],['Look up a property','#parcel']]},
-    developers:{layer:'build',chart:'Development signals',unit:()=>active.name,series:mix(['build','demo','paired','plans']),
-      why:'New construction, demolition and early planning requests side by side. Requests to the planning department often come months before a permit application.',
-      also:[['Planning requests','?view=developers&layer=plans#neighborhoods'],['Demolition and construction at one address','?view=developers&layer=paired#neighborhoods'],['Vacant commercial land','?view=developers&layer=vc#neighborhoods']]},
-    brokers:{layer:'vc',chart:'Commercial land and plans',unit:()=>active.name,series:mix(['vc','plans','overlap']),
-      why:'Where vacant commercial land sits and which parcels already have a conversation going with city planners. Our records can’t yet separate commercial alterations from residential ones.',
-      also:[['Plans on vacant commercial land','?view=brokers&layer=overlap#neighborhoods'],['Alterations by area','?view=brokers&layer=alter#neighborhoods'],['Look up a property','#parcel']]},
-    contractors:{layer:'alter',chart:'Applications by type of work',unit:'Citywide',city:true,series:()=>LIVE.slice().sort((a,b)=>city[b].applications-city[a].applications).slice(0,6).map(k=>[fields[k][0],city[k].applications,k]),
-      why:'Which kinds of work are most active, and where. An application doesn’t mean a job is open for bids. Many already name a contractor.',
-      also:[['What’s rising and falling','#today'],['Search by contractor','/search/'],['Re-roofing by area','?view=contractors&layer=roof#neighborhoods']]},
-    design:{layer:'dock',chart:'Site and structural work',unit:()=>active.name,series:mix(['dock','build','addition','alter','plans']),
-      why:'Work that usually needs drawings: waterfront structures, new buildings, additions and early site plans. Check the scope in each file.',
-      also:[['Planning requests','?view=design&layer=plans#neighborhoods'],['New construction','?view=design&layer=build#neighborhoods'],['FAA and environmental filings','/fort-lauderdale/neighborhoods/']]},
-    'land-use':{layer:'plans',chart:'Parcels with early requests',unit:'By area',series:areaList('plans'),
-      why:'Preliminary requests that may lead to a site plan, a rezoning or a public vote. One request can span several parcels.',
-      also:[['Upcoming public meetings','/meetings/'],['Zoning and planning stories','/development/'],['Plans on vacant commercial land','?view=land-use&layer=overlap#neighborhoods']]}
+  // Names, reasons and links come from profiles.json, which the homepage reads too. Only the charts live here.
+  const charts={
+    residents:{chart:'What’s been filed there',unit:()=>active.name,series:mix(['build','demo','alter','pool','roof'])},
+    investors:{chart:'Signs of change',unit:()=>active.name,series:mix(['paired','demo','build','alter','plans'])},
+    agents:{chart:'Addresses with improvement applications',unit:'By area',series:areaList('home')},
+    developers:{chart:'Development signals',unit:()=>active.name,series:mix(['build','demo','paired','plans'])},
+    brokers:{chart:'Commercial land and plans',unit:()=>active.name,series:mix(['vc','plans','overlap'])},
+    contractors:{chart:'Applications by type of work',unit:'Citywide',city:true,series:()=>LIVE.slice().sort((a,b)=>city[b].applications-city[a].applications).slice(0,6).map(k=>[fields[k][0],city[k].applications,k])},
+    design:{chart:'Site and structural work',unit:()=>active.name,series:mix(['dock','build','addition','alter','plans'])},
+    'land-use':{chart:'Parcels with early requests',unit:'By area',series:areaList('plans')}
   };
+  const profiles=Object.fromEntries(Object.entries(JSON.parse($('#ra-profiles').textContent)).map(([id,p])=>[id,{...p,...charts[id]}]));
   const find=name=>data.find(r=>r.name===name);
   const ranked=key=>data.filter(r=>r[key]>0).sort((a,b)=>b[key]-a[key]||byName(a,b));
   const list=names=>names.length<2?names[0]||'':names.slice(0,-1).join(', ')+' and '+names.at(-1);

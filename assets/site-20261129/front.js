@@ -281,3 +281,64 @@
     new IntersectionObserver(([entry], seen) => { if (entry.isIntersecting) { seen.disconnect(); draw(); } }, { rootMargin: '300px' }).observe(week);
   }
 })();
+
+/* ---- Homepage: the activity strip and the views for different readers. ---- */
+(() => {
+  'use strict';
+  const $$ = (q, r = document) => [...r.querySelectorAll(q)], Now = window.FloridaSignalNow, HOUR = 3600000;
+  const eastern = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  const MONTHS = ['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+  const clock = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(t).replace(':00', '').replace(' AM', ' a.m.').replace(' PM', ' p.m.');
+  const over = (value, now) => /T/.test(value) ? Date.parse(value) <= now : value < eastern(now);
+  // Time left, by the calendar until the day itself. Minutes only count in the last hours.
+  function left(m, now) {
+    const day = m.date, days = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(eastern(now) + 'T12:00:00Z')) / 86400000), at = Date.parse(m.starts_at);
+    const when = MONTHS[day.slice(5, 7) - 1] + ' ' + Number(day.slice(8)) + (m.starts_at ? ', ' + clock(at) : '');
+    if (days > 1) return when + ', in ' + days + ' days';
+    if (days === 1) return 'tomorrow' + (m.starts_at ? ', ' + clock(at) : '');
+    if (!m.starts_at) return 'today';
+    const minutes = Math.max(1, Math.ceil((at - now) / 60000)), h = Math.floor(minutes / 60), r = minutes % 60;
+    return 'today, ' + clock(at) + ', in ' + (h ? h + ' hr.' + (r && h < 4 ? ' ' + r + ' min.' : '') : r + ' min.');
+  }
+  const strip = document.querySelector('.pulse');
+  function refresh() {
+    const now = Date.now();
+    for (const n of $$('.pulse [data-until],.fy-meet [data-until]')) n.hidden = over(n.dataset.until, now);
+    if (!strip) return;
+    const slot = strip.querySelector('[data-pulse-next]');
+    if (slot) {
+      const rows = JSON.parse(slot.dataset.meetings).map(m => ({ ...m, status: 'scheduled', time_precision: m.starts_at ? 'minute' : 'date' }));
+      const checked = m => now - Date.parse(m.verified_at) <= m.valid_days * 24 * HOUR;
+      const on = rows.find(m => m.watch_url && Now?.running(m, now)), next = on || rows.find(m => checked(m) && Now?.upcoming([m], now, m.valid_days * 24 * HOUR).length);
+      slot.hidden = !next;
+      if (next) {
+        slot.toggleAttribute('data-live', !!on);
+        slot.querySelector('i').textContent = on ? 'Watch live: ' : 'Next meeting: ';
+        slot.querySelector('[data-when]').textContent = on ? 'set to start at ' + clock(Date.parse(on.starts_at)) : left(next, now);
+        slot.querySelector('[data-what]').textContent = next.government + ' ' + next.title;
+        slot.href = on ? on.watch_url : '/meetings/'; if (on) { slot.target = '_blank'; slot.rel = 'noopener'; } else { slot.removeAttribute('target'); slot.removeAttribute('rel'); }
+      }
+      // The second meeting never repeats the first.
+      const other = slot.nextElementSibling;
+      if (next && other && !other.hidden && other.matches('[data-until]') && other.querySelector('b').textContent === next.government + ' ' + next.title && other.dataset.until === next.starts_at) other.hidden = true;
+    }
+    strip.hidden = !$$('a', strip).some(a => !a.hidden);
+  }
+  if (strip || document.querySelector('.fy-meet')) { refresh(); setInterval(refresh, 60000); }
+
+  const box = document.querySelector('[data-foryou]');
+  if (!box) return;
+  const tabs = $$('[role=tab]', box), KEY = 'fs-view';
+  function open(tab, save) {
+    for (const t of tabs) { const on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute('aria-controls')).hidden = !on; }
+    if (save) { try { localStorage.setItem(KEY, tab.dataset.view); } catch (_) { /* The choice still works for this visit. */ } }
+  }
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => open(tab, true));
+    tab.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = tabs.indexOf(tab), to = step ? tabs[(i + step + tabs.length) % tabs.length] : e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs.at(-1) : null;
+      if (to) { e.preventDefault(); open(to, true); to.focus(); }
+    });
+  }
+  try { const kept = tabs.find(t => t.dataset.view === localStorage.getItem(KEY)); if (kept) open(kept, false); } catch (_) { /* Storage can be blocked. */ }
+})();

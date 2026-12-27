@@ -17,14 +17,16 @@
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=k=>parts.find(p=>p.type===k).value,today=get('year')+'-'+get('month')+'-'+get('day');
     return rows.filter(m=>m.status==='scheduled'&&(instant(m.starts_at)>now||(m.time_precision==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')&&Number.isFinite(Date.parse(m.date+'T00:00:00Z'))&&new Date(m.date+'T00:00:00Z').toISOString().slice(0,10)===m.date&&m.date>=today))&&instant(m.verified_at)!==null&&now-instant(m.verified_at)>=0&&now-instant(m.verified_at)<=maxAge).sort((a,b)=>{const at=instant(a.starts_at),bt=instant(b.starts_at);if(at!==null&&bt!==null)return at-bt;const day=m=>m.date||new Intl.DateTimeFormat('en-CA',{timeZone:ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(instant(m.starts_at));return day(a).localeCompare(day(b))||(at===null&&bt===null?0:at===null?1:-1);});
   }
+  // A streamed meeting stays up from its set start until four hours later, so people can still open the video.
+  function running(m,now=Date.now()){const t=instant(m.starts_at);return m.status==='scheduled'&&t!==null&&t<=now&&now<t+4*3600000;}
   function mount(w){
     const doc=w.document;
     function updateTimes(){doc.querySelectorAll('time[data-story-time]').forEach(el=>{el.textContent=timestamp(el.dateTime,Date.now(),el.dataset.storyTime);el.title=exact(el.dateTime);});}
     updateTimes();if(doc.querySelector('time[data-story-time]'))w.setInterval(updateTimes,60000);
     doc.querySelectorAll('[data-meeting-list]').forEach(list=>{
-      function updateList(){let shown=0;list.querySelectorAll('[data-calendar-item]').forEach(el=>{const days=Number(el.dataset.validDays)||0;const valid=upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:el.dataset.status||'scheduled',date:el.dataset.date,time_precision:el.dataset.timePrecision}],Date.now(),days?days*DAY:undefined).length===1;el.hidden=!valid;if(valid)shown++;});list.querySelector('[data-calendar-empty]').hidden=shown>0;}
+      function updateList(){let shown=0;list.querySelectorAll('[data-calendar-item]').forEach(el=>{const days=Number(el.dataset.validDays)||0;const valid=upcoming([{starts_at:el.dataset.startsAt,verified_at:el.dataset.verifiedAt,status:el.dataset.status||'scheduled',date:el.dataset.date,time_precision:el.dataset.timePrecision}],Date.now(),days?days*DAY:undefined).length===1,on=el.dataset.watch!==undefined&&running({starts_at:el.dataset.startsAt,status:el.dataset.status||'scheduled'});el.toggleAttribute('data-running',on);el.hidden=!valid&&!on;if(!el.hidden)shown++;});list.querySelector('[data-calendar-empty]').hidden=shown>0;}
       updateList();w.setInterval(updateList,60000);
     });
   }
-  return {instant,date,exact,timestamp,upcoming,mount};
+  return {instant,date,exact,timestamp,upcoming,running,mount};
 });

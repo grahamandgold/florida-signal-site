@@ -1,0 +1,45 @@
+{
+  "about": "Who the research tools can be set up for. The homepage and the Research page both read this file, so a view is written once. 'also' links starting with ? open the neighborhood map. 'home' says what the homepage shows first: a map layer, 'nearby' or 'meetings'.",
+  "all": {"label": "Everyone", "layer": "build"},
+  "residents": {
+    "label": "Residents and property owners", "short": "Residents and owners", "layer": "build", "home": "nearby", "picture": "nearby",
+    "why": "What’s being built, torn down or voted on near you, and what the county has on file for your address.",
+    "also": [["What’s near your address", "/nearby/", "Permits, plans and FAA cases within a mile"], ["Look up a property", "#parcel", "Value, past sales and lot lines"], ["Upcoming public meetings", "/meetings/", "Dates, live video and agendas"]],
+    "open": ["See what’s near you", "/nearby/"]
+  },
+  "developers": {
+    "label": "Developers", "layer": "build", "home": "build",
+    "why": "New construction, demolition and early planning requests side by side. Requests to the planning department often come months before a permit application.",
+    "also": [["Planning requests", "?view=developers&layer=plans#neighborhoods", "Early proposals, before a permit"], ["Demolition and construction at one address", "?view=developers&layer=paired#neighborhoods", "Where both have been filed"], ["Vacant commercial land", "?view=developers&layer=vc#neighborhoods", "Parcels by neighborhood"]]
+  },
+  "investors": {
+    "label": "Investors", "layer": "paired", "home": "paired",
+    "why": "Addresses where demolition and new construction have both been filed, which can be a sign that a property is changing. Then check its value and past sales.",
+    "also": [["Value and past sales", "#parcel", "Any address in Broward"], ["What’s rising and falling", "#today", "Applications by type of work"], ["Demolition by area", "?view=investors&layer=demo#neighborhoods", "Where buildings may come down"]]
+  },
+  "agents": {
+    "label": "Real estate agents", "layer": "home", "home": "home",
+    "why": "Where owners are putting money into their buildings, and what’s proposed near a listing. Useful before you price a home or answer a buyer’s question about the block.",
+    "also": [["What’s near a listing", "/nearby/", "Filings within a mile"], ["New construction by area", "?view=agents&layer=build#neighborhoods", "What’s going up, and where"], ["Look up a property", "#parcel", "Value, past sales and size"]]
+  },
+  "brokers": {
+    "label": "Commercial brokers", "layer": "vc", "home": "vc",
+    "why": "Where vacant commercial land sits and which parcels already have a conversation going with city planners. Our records can’t yet separate commercial alterations from residential ones.",
+    "also": [["Plans on vacant commercial land", "?view=brokers&layer=overlap#neighborhoods", "Parcels with an early request"], ["Alterations by area", "?view=brokers&layer=alter#neighborhoods", "Where buildings are being reworked"], ["Look up a property", "#parcel", "Value, past sales and lot size"]]
+  },
+  "contractors": {
+    "label": "Contractors", "layer": "alter", "home": "work",
+    "why": "Which kinds of work are most active, and where. An application doesn’t mean a job is open for bids. Many already name a contractor.",
+    "also": [["What’s rising and falling", "#today", "Applications by type of work"], ["Search by contractor", "/search/", "Permits that name a company"], ["Re-roofing by area", "?view=contractors&layer=roof#neighborhoods", "Neighborhoods with the most"]]
+  },
+  "design": {
+    "label": "Architects and engineers", "layer": "dock", "home": "dock",
+    "why": "Work that usually needs drawings: waterfront structures, new buildings, additions and early site plans. Check the scope in each file.",
+    "also": [["Planning requests", "?view=design&layer=plans#neighborhoods", "Early proposals, before a permit"], ["New construction", "?view=design&layer=build#neighborhoods", "Where it’s being proposed"], ["FAA and environmental filings", "/fort-lauderdale/neighborhoods/", "Height cases and water permits"]]
+  },
+  "land-use": {
+    "label": "Land-use attorneys", "layer": "plans", "home": "meetings", "picture": "plans",
+    "why": "Preliminary requests that may lead to a site plan, a rezoning or a public vote. One request can span several parcels.",
+    "also": [["Upcoming public meetings", "/meetings/", "Dates, live video and agendas"], ["Zoning and planning stories", "/development/", "Sorted by the last stage we confirmed"], ["Plans on vacant commercial land", "?view=land-use&layer=overlap#neighborhoods", "Parcels with an early request"]]
+  }
+}

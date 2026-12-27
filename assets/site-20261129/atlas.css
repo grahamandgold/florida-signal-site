@@ -522,3 +522,12 @@ body #main .ra.ra.ra {
   & .ra-info {padding:24px 20px}
  }
 }
+
+/* A near match says so, before and after it opens. */
+body #main .ra.ra.ra {
+  & #ra-hits[data-near] {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 16px;border:1px solid #ffcf70;border-radius:4px;color:#ffe7b8}
+  & .ra-approx {margin:12px 0 0;padding:10px 12px;border-radius:4px;background:#ffcf70;color:#14202b;font-weight:600;font-size:15px;line-height:1.4}
+  & .ra-approx[hidden] {display:none}
+  & .ra-info[data-empty] :is(#ra-facts,.ra-visit,#ra-related) {display:none}
+}
+body #main .ra.ra.ra .ra-info[data-empty] .ra-cta {margin-top:18px}

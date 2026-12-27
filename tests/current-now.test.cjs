@@ -46,3 +46,12 @@ test('a hand-checked listing stays up for its own window, then drops off',()=>{
   assert.equal(at('2027-01-20T23:00:00Z'),0,'a meeting that has started is not upcoming');
   assert.equal(N.upcoming([{...m,starts_at:'2027-03-20T18:00:00-04:00'}],Date.parse('2027-02-11T00:00:00Z'),45*86400000).length,0,'an old check publishes nothing');
 });
+
+test('a streamed meeting counts as running from its set start for four hours', () => {
+  const now = require('../assets/site-20261129/current-now.js'), start = Date.parse('2027-01-05T18:00:00-05:00'), m = { status: 'scheduled', starts_at: '2027-01-05T18:00:00-05:00' };
+  assert.equal(now.running(m, start - 1), false);
+  assert.equal(now.running(m, start), true);
+  assert.equal(now.running(m, start + 4 * 3600000 - 1), true);
+  assert.equal(now.running(m, start + 4 * 3600000), false);
+  assert.equal(now.running({ ...m, starts_at: '' }, start), false);
+});

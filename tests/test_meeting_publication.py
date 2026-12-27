@@ -157,7 +157,8 @@ class ReaderCalendarTests(unittest.TestCase):
 
     @staticmethod
     def titles(doc):
-        return [row.h3.get_text() for row in doc.select("[data-meeting-list] [data-calendar-item]")]
+        """Each board's own name. The place in front of it is checked separately."""
+        return [row.h3.get_text().removeprefix(row.h3.mark.get_text() + " ") for row in doc.select("[data-meeting-list] [data-calendar-item]")]
 
     def test_feed_row_without_an_agenda_is_never_published(self):
         # The city's data service kept listing meetings whose public pages were removed.
@@ -196,8 +197,8 @@ class ReaderCalendarTests(unittest.TestCase):
         source = payload(meeting(title="City Commission Regular Meeting", agenda_available=True))
         for doc in self.publish(source):
             self.assertEqual(self.titles(doc), ["Budget Advisory Board", "City Commission"])
-            linked = [row.h3.get_text() for row in doc.select("[data-calendar-item]") if "Read the agenda" in row.get_text()]
-            self.assertEqual(linked, ["City Commission"], "another board at the same hour must not get this agenda")
+            linked = [row.h3.get_text() for row in doc.select("[data-calendar-item]") if "Inside the agenda" in row.get_text()]
+            self.assertEqual(linked, ["Fort Lauderdale City Commission"], "another board at the same hour must not get this agenda")
 
     def test_city_cancellation_removes_only_the_matching_listing(self):
         self.checks(dict(title="City Commission", date="2026-12-15", time="1:30 PM"),
@@ -239,7 +240,43 @@ class ReaderCalendarTests(unittest.TestCase):
         self.assertEqual(note.time["datetime"], PRIOR)
         self.assertIn("Dec. 11, 2026", note.get_text())
 
+    def test_every_listing_names_its_government(self):
+        plantation = dict(government="Plantation", title="City Council", date="2027-01-13", time="6:00 PM", url="https://content.govdelivery.com/accounts/FLPLANTATION/bulletins/1")
+        self.checks(dict(), plantation)
+        for doc in self.publish(payload(meeting(title="Budget Advisory Board", agenda_available=True))):
+            places = [row.h3.mark.get_text() for row in doc.select("[data-calendar-item]")]
+            self.assertEqual(places, ["Fort Lauderdale", "Fort Lauderdale", "Plantation"])
+
+    def test_a_city_feed_never_touches_another_government(self):
+        # Two commissions can meet at the same hour. Fort Lauderdale's notice is about Fort Lauderdale.
+        self.checks(dict(government="Pompano Beach", title="City Commission", date="2026-12-15", time="1:30 PM", url="https://pompanobeachfl.gov/pages/meetings"))
+        for doc in self.publish(payload(meeting(status="cancelled"))):
+            self.assertEqual(self.titles(doc), ["City Commission"])
+        for doc in self.publish(payload(meeting(agenda_available=True))):
+            agendas = {row.h3.mark.get_text(): "Inside the agenda" in row.get_text() for row in doc.select("[data-calendar-item]")}
+            self.assertEqual(agendas, {"Fort Lauderdale": True, "Pompano Beach": False})
+
+    def test_live_video_and_agendas_come_only_from_the_government_itself(self):
+        watch, agenda = "https://www.youtube.com/CityofFortLauderdale", "https://fortlauderdale.legistar.com/View.ashx?ID=1"
+        self.checks(dict(watch=watch, agenda=agenda), dict(title="City Commission", date="2027-01-05", time="6:00 PM"))
+        for doc in self.publish(None):
+            first, second = doc.select("[data-calendar-item]")
+            self.assertEqual([(a.get_text(), a["href"]) for a in first.select(".meet-actions a")], [("Watch live", watch), ("Inside the agenda", agenda)])
+            self.assertIsNone(second.select_one(".meet-actions"), "no button without a real link")
+        for bad in (dict(watch="https://www.youtube.com/someone-else"), dict(agenda="https://example.org/agenda.pdf"), dict(government="Plantation")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.checks(bad)
+                self.publish(None)
+
+    def test_a_streamed_meeting_stays_up_while_it_runs(self):
+        for watch, kept in (("https://www.youtube.com/CityofFortLauderdale", True), ("", False)):
+            self.checks(dict(date="2026-12-15", time="6:00 PM", watch=watch))
+            start = datetime(2026, 12, 15, 23, tzinfo=timezone.utc)
+            for after, listed in ((timedelta(hours=1), kept), (timedelta(hours=4, minutes=1), False)):
+                for doc in self.publish(None, now=start + after):
+                    self.assertEqual(bool(self.titles(doc)), listed)
+
     def test_the_release_calendar_is_valid_today(self):
         for row in calendar.reviewed():
-            self.assertTrue(row["details_url"].startswith("https://www.fortlauderdale.gov/"))
+            self.assertTrue(calendar.owned(row["government"], row["details_url"]))
             self.assertGreaterEqual(row["date"], datetime.now(calendar.ZONE).date().isoformat())
