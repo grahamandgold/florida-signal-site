@@ -291,7 +291,7 @@
     if (!iso) return null;
     var p = String(iso).slice(0, 10).split("-");
     if (p.length !== 3) return null;
-    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var months = ["Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."];
     return months[Number(p[1]) - 1] + " " + Number(p[2]) + ", " + p[0];
   }
 
@@ -744,6 +744,15 @@
     "description.ilike.*roof*,permit_type.ilike.*roof*,description.ilike.*seawall*,description.ilike.*shutter*," +
     "description.ilike.*window*,description.ilike.*generator*,description.ilike.*drainage*,description.ilike.*storm*)";
 
+  // County deeds and easements stay off the public site until the Clerk confidentiality
+  // review clears them. Nothing here requests those tables. Empty this list to restore them.
+  var HELD_SOURCES = ["deeds", "easements"];
+  function released(keys) { return keys.filter(function (k) { return HELD_SOURCES.indexOf(k) < 0; }); }
+  // The permit filter reads every filing in range, and one long range can pass the
+  // service's three-second limit. Read recent months first, then older ones if there is room.
+  var PERMIT_WINDOWS = [60, 180, 365];
+  function dayBefore(days) { return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); }
+
   function createService(cfg) {
     var SB = cfg.supabaseUrl.replace(/\/$/, "") + "/rest/v1/";
     var KEY = cfg.key;
@@ -809,6 +818,7 @@
         q.append(src.lonCol, "not.is.null");
       }
       if (o.startDate) q.append(src.dateCol, "gte." + o.startDate);
+      if (o.beforeDate) q.append(src.dateCol, "lt." + o.beforeDate);
       if (o.endDate) q.append(src.dateCol, "lte." + o.endDate);
       if (o.minValuation && src.kind === "permit") q.append("valuation", "gte." + o.minValuation);
       if (o.minAmount && src.amountCol) q.append(src.amountCol, "gte." + o.minAmount);
@@ -846,17 +856,45 @@
     // The embedded reader has no totals panel. Keep just two source reads in flight.
     // On a confirmed statement timeout, repeat the identical bounded GET once,
     // after the first batch settles. Never turn a failed source into an empty result.
+    // Several short reads add up to the same newest-first list as one long read.
+    async function fetchPermits(o, signal) {
+      var limit = Math.min(o.limit || PAGE_CAP, PAGE_CAP), rows = [], before = null, partial = false;
+      for (var i = 0; i < PERMIT_WINDOWS.length && rows.length < limit; i++) {
+        var from = dayBefore(PERMIT_WINDOWS[i]), last = i === PERMIT_WINDOWS.length - 1;
+        if (o.startDate && (o.startDate > from || last)) { from = o.startDate; last = true; }
+        var part = Object.assign({}, o, { startDate: from, beforeDate: before, limit: limit - rows.length });
+        var got = null;
+        for (var attempt = 0; attempt < 3 && !got; attempt++) {
+          try { got = await fetchRows("permits", part, signal); }
+          catch (error) {
+            if (signal && signal.aborted || !error.timedOut || attempt === 2) {
+              if (!rows.length) throw error;
+              partial = true; break;
+            }
+            await new Promise(function (done) { setTimeout(done, 400 * (attempt + 1)); });
+          }
+        }
+        if (!got) break;
+        rows = rows.concat(got); before = from;
+        if (last) break;
+      }
+      return { kind: "permit", key: "permits", rows: rows, partial: partial };
+    }
     async function fetchSource(srcKey, o, signal) {
+      if (srcKey === "permits" && !o.offset && !o.countOnly) return fetchPermits(o, signal);
+      return { kind: SOURCES[srcKey].kind, key: srcKey, rows: await fetchRows(srcKey, o, signal) };
+    }
+    async function fetchRows(srcKey, o, signal) {
       var src = SOURCES[srcKey];
       var r = await fetch(urlFor(src, o), { headers: headers(false), signal: signal });
       if (!r.ok) {
         var error = new Error(srcKey + " HTTP " + r.status);
-        if (o.omitCounts && r.status === 500) {
+        if (r.status === 500) {
           try { error.timedOut = (await r.json()).code === "57014"; } catch (_) {}
         }
         throw error;
       }
-      return { kind: src.kind, key: srcKey, rows: await r.json() };
+      return r.json();
     }
     async function embedSources(wanted, o, signal, version) {
       var results = [], cursor = 0;
@@ -880,10 +918,10 @@
     return {
       PAGE_CAP: PAGE_CAP,
       // Unbounded eligible totals (server-side counts, no rows transferred).
-      SOURCE_KEYS: Object.keys(SOURCES),
+      SOURCE_KEYS: released(Object.keys(SOURCES)),
       totals: function (o) {
         var opt = o || {};
-        var keys = (o && o.sources && o.sources.length) ? o.sources : Object.keys(SOURCES);
+        var keys = released((o && o.sources && o.sources.length) ? o.sources : Object.keys(SOURCES));
         return Promise.all(keys.map(function (k) { return countFor(k, opt); })).then(function (c) {
           var out = { all: 0 };
           keys.forEach(function (k, i) { out[k] = c[i]; out.all += (c[i] || 0); });
@@ -898,7 +936,7 @@
         if (embedController) embedController.abort();
         embedController = o.omitCounts ? controller : null;
         var sig = controller ? controller.signal : undefined;
-        var wanted = o.sources && o.sources.length ? o.sources : ["permits", "faa", "fdep", "deeds", "easements"];
+        var wanted = released(o.sources && o.sources.length ? o.sources : ["permits", "faa", "fdep"]);
         var jobs = o.omitCounts ? embedSources(wanted, o, sig, mySeq) : Promise.allSettled(wanted.map(function (k) { return fetchSource(k, o, sig); }));
         var countJobs = o.omitCounts ? [] : wanted.map(function (k) { return countFor(k, o, sig); });
 
@@ -914,6 +952,7 @@
               counts[key] = { eligible: null, loaded: 0, filteredTotal: filtered, failed: true };
               return;
             }
+            if (res.value.partial) errors.push({ source: key, partial: true, message: key + " partial" });
             var loaded = 0, excluded = 0;
             res.value.rows.forEach(function (row) {
               var s = build(row, res.value.kind);
@@ -940,7 +979,7 @@
     fromPermit: fromPermit, fromFaa: fromFaa, fromFdep: fromFdep, fromClerk: fromClerk,
     fromPropertyTransfer: fromPropertyTransfer,
     applyEligibility: applyEligibility, applyIntelligence: applyIntelligence,
-    build: build, createService: createService,
+    build: build, createService: createService, HELD_SOURCES: HELD_SOURCES,
     inBroward: inBroward, money: money, fmtDate: fmtDate
   };
 })(typeof window !== "undefined" ? window : this);

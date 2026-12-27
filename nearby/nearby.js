@@ -74,7 +74,7 @@
   };
   const heading=s=>{const el=text('p',s);el.className='eyebrow';return el;};
   const label=r=>r.address||r.place||r.id;
-  const kindOf=r=>({Plan:'planning_request',Permit:'permit',Deed:'recorded_document',Easement:'recorded_document'})[r.kind];
+  const kindOf=r=>({Plan:'planning_request',Permit:'permit'})[r.kind];
   const reportFor=r=>reports.find(a=>a.dataset.kind===kindOf(r)&&a.dataset.record===r.id);
   function updatePanel(){
     $('context').hidden=['map','area','example'].every(id=>$(id).hidden);
@@ -84,17 +84,16 @@
   function example(){
     const box=$('example'); box.replaceChildren();box.hidden=true;
     const plan=records.find(r=>r.id==='UDP-PDMR-26182'&&r.folio==='504217100130');
-    const deed=records.find(r=>r.id==='121188942'&&r.linked===plan?.id&&r.folio===plan?.folio);
-    if(!plan||!deed)return;
+    if(!plan)return;
     box.hidden=false;
     const image=new Image(254,188);
     image.src='/assets/site-20261129/two-lots.svg';
-    image.alt='Two adjoining lots on SW 29th Avenue. The deed covered 1769, shown in teal.';
+    image.alt='Two adjoining lots on SW 29th Avenue. One planning request covers both.';
     const figure=text('figure','');
     figure.append(image,text('span','1769'),text('span','1841'),text('span','SW 29th Ave'));
     const facts=text('div','');
-    facts.append(heading('Follow one property'),text('h2','A deed, then a plan'),
-      text('p',dayLabel(deed.day)+' · Deed recorded'),text('p',dayLabel(plan.day)+' · Planning request'));
+    facts.append(heading('Follow one property'),text('h2','One plan, two lots'),
+      text('p','Planning request filed '+dayLabel(plan.day)));
     const button=action('Explore 1769 SW 29th Ave →',()=>choose(plan));
     box.append(figure,facts,button);
     const story=reportFor(plan);
@@ -105,12 +104,12 @@
     for(const area of areas(center,context)){
       box.hidden=false;
       const stats=text('dl','');
-      for(const [count,metric] of [[area.s,'Home transfers'],[area.plans,'Parcels with plans'],[area.demo,'Demolition sites']]){
+      for(const [count,metric] of [[area.build,'New construction'],[area.plans,'Parcels with plans'],[area.demo,'Demolition sites']]){
         const row=text('div','');row.append(text('dt',metric),text('dd',count.toLocaleString('en-US')));stats.append(row);
       }
       box.append(heading('Neighborhood at this point'),text('h2',[area.name,area.city].filter(Boolean).join(', ')),stats,
-        text('p','Across the neighborhood in 2026. Transfers of $100K+ from Sept. 14 to Dec. 8, planning from June 16 to Dec. 11 and demolition applications from Sept. 14 to Dec. 12.'),
-        link('Compare neighborhoods →','/research/?area='+encodeURIComponent(area.name)+'&layer=s#neighborhoods'));
+        text('p','Across the neighborhood in 2026. Construction and demolition applications from Sept. 14 to Dec. 12, and planning requests from June 16 to Dec. 11.'),
+        link('Compare neighborhoods →','/research/?area='+encodeURIComponent(area.name)+'&layer=build#neighborhoods'));
     }
   }
   function reporting(rows){
@@ -127,7 +126,7 @@
   function record({r,d},index){
     const li=document.createElement('li');li.tabIndex=-1;
     li.style.setProperty('--kind',colors[r.kind]);
-    const detail=text('div',''),tag=text('small',({Plan:'Planning request',Deed:'Recorded deed',Easement:'Recorded easement',Permit:'Permit filing',FAA:'FAA case'})[r.kind]+' · '+dayLabel(r.day));
+    const detail=text('div',''),tag=text('small',({Plan:'Planning request',Permit:'Permit filing',FAA:'FAA case'})[r.kind]+' · '+dayLabel(r.day));
     if(r.archive||r.kind==='Plan')tag.append(' · Selected record');
     detail.append(tag,text('b',label(r)));
     if(r.description)detail.append(text('p',r.description));
@@ -139,11 +138,6 @@
       card.prepend(text('code',r.folio),' · ');refs.append(card);
     }
     detail.append(refs);
-    if(r.linked){
-      const note=text('p','Linked mortgage ');
-      note.append(text('code',r.mortgage),' · Later request on the same parcel ',text('code',r.linked));
-      detail.append(note);
-    }
     li.append(text('span',String(index+1)),detail,text('strong',d<0.005?'< 0.01 mi':d.toFixed(2)+' mi'));
     return li;
   }
@@ -234,7 +228,7 @@
     const q=street(val);if(q.length<2)return;
     const seen=new Set();
     for(const r of records){
-      if(!street(r.address||'').includes(q)&&![r.id,r.folio,r.mortgage].some(v=>v&&plain(v).includes(plain(val))))continue;
+      if(!street(r.address||'').includes(q)&&![r.id,r.folio].some(v=>v&&plain(v).includes(plain(val))))continue;
       const key=r.lat+','+r.lon+' '+r.address;
       if(seen.has(key))continue;
       seen.add(key);

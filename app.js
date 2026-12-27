@@ -54,6 +54,7 @@
   const numberFormat = new Intl.NumberFormat("en-US");
   const compactFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
   const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  function dollars(value) { return '<span class="money">' + escapeHtml(moneyFormat.format(value)) + "</span>"; }
   const now = new Date();
   const NO_WATCHED_MEETINGS = "No upcoming meetings from the city boards we track on Legistar in the next 30 days.";
   const CURRENT_MONTH_START = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-01";
@@ -74,11 +75,13 @@
   function titleCase(value) {
     return String(value || "").toLowerCase().replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }).replace(/\b(Llc|Inc|Nw|Ne|Sw|Se)\b/g, function (m) { return m.toUpperCase(); });
   }
+  const AP = { Jan: 'Jan.', Feb: 'Feb.', Mar: 'March', Apr: 'April', Jun: 'June', Jul: 'July', Aug: 'Aug.', Sep: 'Sept.', Oct: 'Oct.', Nov: 'Nov.', Dec: 'Dec.' };
+  const apMonths = text => text.replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => AP[m]);
   function formatDate(value, options) {
     if (!value) return "Record date pending";
     const date = new Date(value.length === 10 ? value + "T12:00:00-04:00" : value);
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat("en-US", options || { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(date);
+    return apMonths(new Intl.DateTimeFormat("en-US", options || { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(date));
   }
   function formatNumber(value, compact) {
     const num = Number(value);
@@ -466,7 +469,7 @@
       return '<div class="signal-row-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><a class="signal-row" href="' + recordUrl(record) + '">' +
         '<div class="signal-row__date">' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", timeZone: "America/New_York" })) + '</div>' +
         '<div>' + placeSignature(record) + taxonomyLine(tags) + '<h3>' + escapeHtml(address) + '</h3><p class="signal-row__meta">' + escapeHtml(scope) + ', ' + escapeHtml(contractor) + '</p><p class="signal-row__meta">' + escapeHtml(record.permit_number || "No permit number yet") + '</p></div>' +
-        '<div class="signal-row__value"><strong>' + (Number.isFinite(value) && value > 0 ? escapeHtml(moneyFormat.format(value)) : "Filed") + '</strong><span>' + (Number.isFinite(value) && value > 0 ? "declared value" : "public record") + '</span></div>' +
+        '<div class="signal-row__value"><strong>' + (Number.isFinite(value) && value > 0 ? dollars(value) : "Filed") + '</strong><span>' + (Number.isFinite(value) && value > 0 ? "declared value" : "public record") + '</span></div>' +
         '<span class="signal-row__arrow" aria-hidden="true">→</span></a>' + recordShareMarkup(record) + '</div>';
     }).join("");
     const note = el("#signal-source-note");
@@ -753,7 +756,7 @@
     const tags = recordTaxonomy(record);
     return placeSignature(record) + '<div class="popup-kicker">' + escapeHtml(record.permit_type || "Permit record") + '</div>' +
       '<div class="popup-title">' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</div>' +
-      '<div class="popup-meta">' + escapeHtml(record.description || record.permit_number || "Public record") + (Number.isFinite(value) && value > 0 ? "<br><strong>" + escapeHtml(moneyFormat.format(value)) + " declared value</strong>" : "") + '</div>' +
+      '<div class="popup-meta">' + escapeHtml(record.description || record.permit_number || "Public record") + (Number.isFinite(value) && value > 0 ? "<br><strong>" + dollars(value) + " declared value</strong>" : "") + '</div>' +
       '<p class="popup-record-clock">Applied ' + escapeHtml(formatDate(record.applied_date, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + ' · ' + escapeHtml(record.permit_number || "record ID pending") + '</p>' +
       '<div class="popup-actions" aria-label="Investigate this filing">' +
         '<a href="' + escapeHtml(investigate.street) + '" target="_blank" rel="noreferrer" title="Open nearby Google Street View"><span aria-hidden="true">◉</span>Street</a>' +
@@ -1067,7 +1070,7 @@
       tags.push("template:" + template);
       return '<a class="neighborhood-profile neighborhood-profile--' + (index % 3) + ' neighborhood-profile--' + template + '" data-signal-tags="' + taxonomyAttribute(tags) + '" href="' + PUBLIC_ROUTES.neighborhoods + '?area=' + encodeURIComponent(item.name) + '">' + fieldMap(item, index) + '<div class="neighborhood-profile__content">' +
         '<div><span class="neighborhood-profile__rank">' + escapeHtml(dateSpan) + '</span><h3>' + escapeHtml(item.name) + '</h3>' + taxonomyLine(tags) + '</div>' +
-        '<dl><div><dt>Mapped filings</dt><dd>' + formatNumber(item.count) + '</dd></div><div><dt>Declared value</dt><dd>' + (declared > 0 ? escapeHtml(moneyFormat.format(declared)) : 'Not listed') + '</dd></div><div><dt>Storm-related</dt><dd>' + formatNumber(storm) + '</dd></div><div><dt>Contractors</dt><dd>' + formatNumber(operators) + '</dd></div></dl>' +
+        '<dl><div><dt>Mapped filings</dt><dd>' + formatNumber(item.count) + '</dd></div><div><dt>Declared value</dt><dd>' + (declared > 0 ? dollars(declared) : 'Not listed') + '</dd></div><div><dt>Storm-related</dt><dd>' + formatNumber(storm) + '</dd></div><div><dt>Contractors</dt><dd>' + formatNumber(operators) + '</dd></div></dl>' +
         '<span class="neighborhood-profile__link">See filings</span></div></a>';
     }).join("");
   }
@@ -1157,9 +1160,8 @@
       key.open = !window.matchMedia("(max-width: 900px)").matches;
       key.innerHTML = '<summary>Record key</summary><div class="map-key__body">' +
         '<span>Numbers group nearby records</span>' +
-        '<span>Deeds and easements · Broward</span>' +
-        '<span>FAA and environmental filings</span>' +
-        '<span>Permits · Fort Lauderdale only</span>' +
+        '<span>FAA and environmental filings: Broward</span>' +
+        '<span>Permits: Fort Lauderdale only</span>' +
         '<span><i style="background:#00b8dc"></i>Application</span>' +
         '<span><i style="background:#071b32"></i>$500K+ declared</span>' +
         '<span><i style="background:#1767ff"></i>Storm-related</span>' +
@@ -1357,7 +1359,7 @@
      Adds a curated, clustered, multi-source Signal layer on top of the existing map.
      Preserves all legacy behaviour: the raw permit points layer, storm lens, overlays and heat
      map are untouched. Only eligible Signals render; excluded ones never reach the map. */
-  const SIGNAL_SOURCE_KEYS = ["permits", "faa", "fdep", "deeds", "easements"];
+  const SIGNAL_SOURCE_KEYS = ["permits", "faa", "fdep"]; // County deeds are on hold. See HELD_SOURCES in signals.js.
   const AMOUNT_SOURCES = { permits: 1, deeds: 1, easements: 1 };
   const CITY_SOURCES = { deeds: 1, easements: 1 };
 
@@ -1526,7 +1528,7 @@
     // Only counts and date windows cross the embed boundary.
     if (window.location && new URLSearchParams(window.location.search).get("embed")==="map") {
       const names={permits:"Fort Lauderdale permits",faa:"Broward FAA filings",fdep:"Environmental filings",deeds:"Deeds",easements:"Easements"};
-      const format=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+      const format=iso=>apMonths(new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}));
       const coverage=SIGNAL_SOURCE_KEYS.map(key=>{
         const counts=signalState.counts[key];
         const name=names[key]+' · ';
@@ -1562,7 +1564,6 @@
     // Sources are grouped by what the reader is looking for, not by which agency published them.
     const SOURCE_IN_FAMILY = {
       "development": [["permits", "Permits, demolition & storm work"]],
-      "property-money": [["deeds", "Property transfers (deeds)"], ["easements", "Easements"]],
       "environment": [["fdep", "FDEP environmental permits"]],
       "skyline": [["faa", "FAA cases & cranes"]]
     };
@@ -1586,7 +1587,7 @@
       '<div class="signal-controls__row"><p class="signal-readout" id="signal-count-readout">Loading…</p></div>' +
       '<form class="signal-search" data-signal-search>' +
         '<label class="signal-field signal-field--grow"><span>Search</span>' +
-          '<input type="search" data-signal-query placeholder="Address, owner or permit number" value="' + escapeHtml(signalState.search.query) + '"></label>' +
+          '<input type="search" data-signal-query placeholder="Address, permit number or project" value="' + escapeHtml(signalState.search.query) + '"></label>' +
         '<button type="submit">Search</button>' +
       '</form>' +
       '<div class="signal-results" id="signal-search-results" hidden></div>' +
@@ -1609,13 +1610,14 @@
             return '<option value="' + escapeHtml(c) + '"' + (f.municipality === c ? " selected" : "") + '>' + escapeHtml(c) + '</option>';
           }).join("") + '</select></label>' : '') +
       '</div>' +
-      (f.minAmount > 0 ? '<p class="signal-note">Amount filter applies to permits and deeds only. FAA and FDEP records state no amount and are unaffected.</p>' : '') +
+      (f.minAmount > 0 ? '<p class="signal-note">The amount filter applies to permits only. FAA and environmental filings state no amount, so they stay on the map.</p>' : '') +
       (cities.length ? '<p class="signal-note">' + escapeHtml(SITUS_CITY_NOTE) + '. It filters deeds and easements only.</p>' : '') +
-      '<ul class="signal-legend">' + Object.keys(V.LAYER_LABEL).map(function (k) {
+      '<ul class="signal-legend">' + Object.keys(V.LAYER_LABEL).filter(k => k !== "deed" && k !== "easement").map(function (k) {
         return '<li><i style="background:' + V.LAYER_COLOR[k] + '"></i>' + escapeHtml(V.LAYER_LABEL[k]) + '</li>';
       }).join("") + '</ul>' +
       '<p class="signal-empty" id="signal-empty-state" hidden>No records match. Choose a longer period or turn a source back on.</p>' +
-      ((signalState.errors && signalState.errors.length) ? '<p class="signal-error">Temporarily unavailable: ' + escapeHtml(signalState.errors.map(function (e) { return e.source; }).join(', ')) + '. Records from these sources are missing, not zero.</p>' : '');
+      ((signalState.errors && signalState.errors.length) ? '<p class="signal-error">Temporarily unavailable: ' + escapeHtml(signalState.errors.map(function (e) { return e.partial ? 'older ' + e.source : e.source; }).join(', ')) + '. These records are missing, not zero.</p>' : '') +
+      '<p class="signal-note" data-source-loads>' + escapeHtml(signalState.loads || '') + '</p>';
 
     els("[data-signal-source]", host).forEach(function (box) {
       box.addEventListener("change", function () { signalState.filters.sources[box.dataset.signalSource] = box.checked; loadSignalsForView(); });
@@ -1665,10 +1667,8 @@
     let results = [];
     try {
       if (parsed.kind === "folio" || parsed.kind === "instrument") {
-        const opts = { limit: 50, offset: 0, sources: ["deeds", "easements"] };
-        if (parsed.kind === "folio") opts.folio = parsed.q; else opts.instrument = parsed.q;
-        const res = await signalState.service.load(opts);
-        results = res.signals || [];
+        // Folios and instrument numbers belong to county records, which are not on the public map.
+        results = [];
       }
       if (!results.length) {
         const needle = parsed.q.toLowerCase();
@@ -1697,8 +1697,8 @@
     if (st.searching) { host.innerHTML = '<p class="signal-loading">Searching…</p>'; return; }
     if (!st.results.length) {
       host.innerHTML = '<p class="signal-empty">No match for “' + escapeHtml(st.query) + '”. ' +
-        'Searched: address, folio, Clerk instrument, permit number, owner and party names across permits, deeds, easements, FDEP and FAA. ' +
-        'Mortgages, liens, lis pendens and judgments are not searchable on the map — the Clerk’s public files carry no parcel for them.</p>';
+        'This box searches the records now on the map: Fort Lauderdale permits and Broward FAA and environmental filings. ' +
+        '<a href="/search/?q=' + encodeURIComponent(st.query) + '">Search every Fort Lauderdale permit</a>. County deeds and mortgages are not included.</p>';
       return;
     }
     host.innerHTML = '<p class="signal-results__head">' + formatNumber(st.results.length) + ' match' + (st.results.length === 1 ? "" : "es") + '</p>' +
@@ -1830,6 +1830,25 @@
     }, 420);   // debounce pan/zoom
   }
 
+  // When each source last loaded, from the collectors' own receipts. Never the page time or the newest filing date.
+  async function readSourceLoads() {
+    try {
+      const response = await fetch(apiUrl("/api/data-health"), { cache: "no-store" });
+      if (!response.ok) throw new Error("Unavailable");
+      const sources = (await response.json()).sources || [];
+      const day = value => formatDate(value, { month: "short", day: "numeric", timeZone: "America/New_York" });
+      const parts = [["permits", "City permits"], ["faa", "FAA filings"], ["fdep", "Environmental filings"]].map(function (pair) {
+        const source = sources.find(function (row) { return row.id === pair[0]; });
+        const at = source && (source.fetched_at || source.health_receipt_at);
+        if (!at) return pair[1] + ": load time unavailable";
+        if (source.status === "error") return pair[1] + ": the " + day(at) + " update failed, so recent ones may be missing";
+        return pair[1] + ": loaded " + day(at);
+      });
+      signalState.loads = parts.join(". ") + ".";
+    } catch (_) { signalState.loads = "Load times are unavailable right now."; }
+    els("[data-source-loads]").forEach(function (node) { node.textContent = signalState.loads; });
+  }
+
   async function initSignalLayer() {
     if (!state.map || !window.FloridaSignalV1 || !el("[data-signal-controls]")) return;
     var host = el("[data-signal-controls]");
@@ -1838,6 +1857,7 @@
     // Unbounded eligible totals first (server-side counts only — no rows transferred).
     if (new URLSearchParams(location.search).get("embed")!=="map") signalState.service.totals({}).then(function (t) { signalState.totals = t; renderSignalCounts(); }).catch(function () {});
     host.addEventListener("change", function () { state.map.closePopup(); });
+    readSourceLoads();
     await loadSignalsForView();
     var popupAutoPan = false;
     state.map.on("autopanstart", function () { popupAutoPan = true; });
@@ -1932,7 +1952,7 @@
         placeSignature(record) +
         taxonomyLine(tags) +
         (isAssociationRecord(record) && record.owner_name ? '<p class="lead-card__association">Association: ' + escapeHtml(titleCase(record.owner_name)) + '</p>' : '') +
-        '<dl><div><dt>Scope</dt><dd>' + escapeHtml(record.work_type ? titleCase(record.work_type.replace(/_/g, " ")) : record.permit_type || "Permit") + '</dd></div><div><dt>Value</dt><dd>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Not listed") + '</dd></div><div><dt>Contractor</dt><dd>' + escapeHtml(operator) + '</dd></div><div><dt>Status</dt><dd>' + escapeHtml(record.status || "Filed") + '</dd></div></dl>' +
+        '<dl><div><dt>Scope</dt><dd>' + escapeHtml(record.work_type ? titleCase(record.work_type.replace(/_/g, " ")) : record.permit_type || "Permit") + '</dd></div><div><dt>Value</dt><dd>' + (value > 0 ? dollars(value) : "Not listed") + '</dd></div><div><dt>Contractor</dt><dd>' + escapeHtml(operator) + '</dd></div><div><dt>Status</dt><dd>' + escapeHtml(record.status || "Filed") + '</dd></div></dl>' +
         '<span class="lead-card__id">' + escapeHtml(record.permit_number || "Permit ID pending") + '</span><span class="lead-card__map-cta">Open on map</span></button>' + recordShareMarkup(record) + '</div>';
     }).join("");
     els("[data-lead-index]", list).forEach(function (button) {
@@ -2003,7 +2023,7 @@
       (matches.length ? '<div class="record-result-list">' + matches.map(function (record, index) {
         const value = Number(permitDeclaredValue(record) || 0);
         const tags = recordTaxonomy(record).concat(["format:search-result"]);
-        return '<div class="record-result-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><button class="record-result" type="button" data-record-result="' + index + '"><span class="record-result__type">' + escapeHtml(record.permit_type || record.permit_category || "Permit") + '</span><strong>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</strong>' + placeSignature(record) + taxonomyLine(tags) + '<span>' + escapeHtml(record.contractor_name ? titleCase(record.contractor_name) : "Contractor not listed") + '</span><em>' + (value > 0 ? escapeHtml(moneyFormat.format(value)) : "Value not listed") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</em></button>' + recordShareMarkup(record) + '</div>';
+        return '<div class="record-result-wrap" data-signal-tags="' + taxonomyAttribute(tags) + '"><button class="record-result" type="button" data-record-result="' + index + '"><span class="record-result__type">' + escapeHtml(record.permit_type || record.permit_category || "Permit") + '</span><strong>' + escapeHtml(titleCase(String(record.address || "Address pending").replace(/\s+/g, " "))) + '</strong>' + placeSignature(record) + taxonomyLine(tags) + '<span>' + escapeHtml(record.contractor_name ? titleCase(record.contractor_name) : "Contractor not listed") + '</span><em>' + (value > 0 ? dollars(value) : "Value not listed") + ' · ' + escapeHtml(formatDate(recordDate(record), { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })) + '</em></button>' + recordShareMarkup(record) + '</div>';
       }).join("") + '</div>' : '<p class="record-search__empty">Try a street name, permit number, company, or work type such as roof, seawall or demolition.</p>');
     els("[data-record-result]", resultsNode).forEach(function (button) {
       button.addEventListener("click", function () {
@@ -2094,25 +2114,22 @@
     const meetingList = el("#meeting-list");
     if ((!date || !title || !meta || !agenda || !video) && !meetingList && !el("#graphic-desk")) return;
     try {
-      const response = await fetch(apiUrl("/api/meetings"), { cache: "no-store" });
+      const response = await fetch("/meetings/calendar.json", { cache: "no-store" });
       if (!response.ok) throw new Error("Meeting calendar unavailable");
       const payload = await response.json();
       if (!Array.isArray(payload.meetings)) throw new Error("Invalid meeting response");
+      // The publisher already matched these rows to the city's own pages. Drop any that have started
+      // or whose check has expired since the page was built.
       const meetings = payload.meetings.filter(meeting => {
-        if (!meeting || typeof meeting.title !== "string" || /cancelled|canceled|postponed/i.test((meeting.status || "") + " " + meeting.title)) return false;
+        if (!meeting || typeof meeting.title !== "string" || meeting.status !== "scheduled") return false;
         const age = Date.now() - Date.parse(meeting.verified_at);
-        return Number.isFinite(age) && age >= 0 && age <= 36 * 3600000;
+        const limit = (Number(meeting.valid_days) || 1.5) * 86400000;
+        const starts = meeting.starts_at ? Date.parse(meeting.starts_at) : Date.parse(meeting.date + "T23:59:59-05:00");
+        return Number.isFinite(age) && age >= 0 && age <= limit && starts > Date.now();
       });
-      const checked = Date.parse(payload.updated_at);
-      const age = Date.now() - checked;
-      const fresh = Number.isFinite(age) && age >= 0 && age <= 36 * 3600000;
-      // Editorial schedules and industry listings carry separate verification clocks.
-      const onlySeparateSources = payload.meetings.every(meeting => meeting && typeof meeting.source === "string"
-        && meeting.source.trim() && meeting.source.trim() !== "Fort Lauderdale Legistar");
-      const officialEmpty = onlySeparateSources && (payload.official_watched_count === 0 || payload.official_watched_count === undefined);
-      const verifiedEmpty = payload.partial === false && payload.official_calendar_complete === true && officialEmpty && !meetings.length;
-      if (!fresh || (!meetings.length && !verifiedEmpty)) throw new Error("Incomplete meeting response");
-      state.calendarStatus = verifiedEmpty ? "verified-empty" : payload.partial ? "partial" : "available";
+      if (!meetings.length) throw new Error("No verified meetings");
+      const verifiedEmpty = false;
+      state.calendarStatus = "available";
       state.meetings = meetings;
       if (date && title && meta && agenda && video && meetings.length) {
         let meetingIndex = 0;
@@ -2410,7 +2427,7 @@
         '<a class="publish-social publish-social--facebook" data-network="Facebook" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(pageUrl) + '" target="_blank" rel="noreferrer" aria-label="Share on Facebook">f</a>' +
         '<button type="button" data-share-card data-share-url="' + escapeHtml(pageUrl) + '" data-share-title="' + escapeHtml(shareTitle) + '" aria-label="Share this graphic">↗</button>' +
         '<button type="button" data-copy-embed data-embed-code="' + escapeHtml(embedCode) + '">&lt;/&gt; Embed</button>' +
-        '<button type="button" data-report-add data-report-id="graphic:' + escapeHtml(slug) + '" data-report-title="' + escapeHtml(shareTitle) + '" data-report-meta="' + escapeHtml(settings.stamp || applicationWindowStamp) + '" data-report-url="' + escapeHtml(settings.href || pageUrl) + '" data-report-tags="' + taxonomyAttribute(tags) + '" aria-label="Add graphic to Field Brief" title="Add to Field Brief">＋</button></div></div></article>';
+        '<button type="button" data-report-add data-report-id="graphic:' + escapeHtml(slug) + '" data-report-title="' + escapeHtml(shareTitle) + '" data-report-meta="' + escapeHtml(settings.stamp || applicationWindowStamp) + '" data-report-url="' + escapeHtml(settings.href || pageUrl) + '" data-report-tags="' + taxonomyAttribute(tags) + '" aria-label="Add graphic to My Report" title="Add to My Report">＋</button></div></div></article>';
     }
 
     const applicationTotalLabel = state.applicationDatesAvailable ? formatNumber(applicationTotal) : "Unavailable";
@@ -3248,7 +3265,7 @@
         '<a class="publish-social publish-social--facebook" data-network="Facebook" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(settings.url) + '" target="_blank" rel="noreferrer" aria-label="Share on Facebook">f</a>' +
         '<button type="button" data-surface-share aria-label="Share this visual" title="Share">' + (compactTools ? '↗' : 'Share') + '</button>' +
         (embedCode ? '<button type="button" data-surface-embed aria-label="Copy embed code" title="Embed">' + (compactTools ? '&lt;/&gt;' : '&lt;/&gt; Embed') + '</button>' : '') +
-        '<button type="button" class="surface-report" data-report-add data-report-id="surface:' + escapeHtml(settings.url) + '" data-report-title="' + escapeHtml(settings.title) + '" data-report-meta="Florida Signal map or diagram · source window shown on the visual" data-report-url="' + escapeHtml(settings.url) + '" data-report-tags="format:visual city:fort-lauderdale county:broward-county" aria-label="Add to Field Brief" title="Add to Field Brief">' + (compactTools ? '＋' : '＋ Report') + '</button>';
+        '<button type="button" class="surface-report" data-report-add data-report-id="surface:' + escapeHtml(settings.url) + '" data-report-title="' + escapeHtml(settings.title) + '" data-report-meta="Florida Signal map or diagram · source window shown on the visual" data-report-url="' + escapeHtml(settings.url) + '" data-report-tags="format:visual city:fort-lauderdale county:broward-county" aria-label="Add to My Report" title="Add to My Report">' + (compactTools ? '＋' : '＋ Report') + '</button>';
       const share = el("[data-surface-share]", rail);
       const copy = el("[data-surface-copy]", rail);
       const embed = el("[data-surface-embed]", rail);
@@ -3302,15 +3319,15 @@
     launcher.className = "field-brief-launcher";
     launcher.type = "button";
     launcher.setAttribute("data-field-brief-open", "");
-    launcher.setAttribute("aria-label", "Open your Florida Signal Field Brief");
+    launcher.setAttribute("aria-label", "Open My Report");
     launcher.title = "Open your collected Florida Signal report";
-    launcher.innerHTML = '<svg class="field-brief-launcher__icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M8.5 6.5h12l3 3v16h-15z"></path><path d="M20.5 6.5v4h4"></path><path d="M12 15h8M12 19h5"></path><path class="field-brief-launcher__plus" d="M23.5 18.5v9M19 23h9"></path></svg><span><small>Your report</small><strong>Field Brief</strong></span><b data-field-brief-count>0</b>';
+    launcher.innerHTML = '<svg class="field-brief-launcher__icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M8.5 6.5h12l3 3v16h-15z"></path><path d="M20.5 6.5v4h4"></path><path d="M12 15h8M12 19h5"></path><path class="field-brief-launcher__plus" d="M23.5 18.5v9M19 23h9"></path></svg><span><small>Your report</small><strong>My Report</strong></span><b data-field-brief-count>0</b>';
 
     const drawer = document.createElement("section");
     drawer.className = "field-brief-drawer";
     drawer.hidden = true;
-    drawer.setAttribute("aria-label", "Florida Signal Field Brief builder");
-    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close Field Brief"></button><div class="field-brief-drawer__panel"><header><div><p>Florida Signal · field intelligence</p><h2>Build your report.</h2><span>Collect permits, meetings, maps and diagrams. Every item keeps its source link and place tags.</span></div><button type="button" data-field-brief-close aria-label="Close Field Brief">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p data-field-brief-status aria-live="polite"></p></footer></div>';
+    drawer.setAttribute("aria-label", "My Report");
+    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close My Report"></button><div class="field-brief-drawer__panel"><header><div><p>Florida Signal · field intelligence</p><h2>Build your report.</h2><span>Collect permits, meetings, maps and diagrams. Every item keeps its source link and place tags.</span></div><button type="button" data-field-brief-close aria-label="Close My Report">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p data-field-brief-status aria-live="polite"></p></footer></div>';
     // On Research the brief lives in the header, clear of chart labels and controls.
     (el('body[data-inside=research] .ra-top') || document.body).appendChild(launcher);
     document.body.appendChild(drawer);
@@ -3379,20 +3396,20 @@
       if (event.target.closest("[data-field-brief-close]")) { closeDrawer(); return; }
       const remove = event.target.closest("[data-field-brief-remove]");
       if (remove) { items = items.filter(function (item) { return item.id !== remove.getAttribute("data-field-brief-remove"); }); persist(); render(); return; }
-      if (event.target.closest("[data-field-brief-clear]")) { items = []; persist(); render(); status.textContent = "Field Brief cleared."; return; }
+      if (event.target.closest("[data-field-brief-clear]")) { items = []; persist(); render(); status.textContent = "My Report cleared."; return; }
       if (event.target.closest("[data-field-brief-copy]")) {
         try { await navigator.clipboard.writeText(reportText()); status.textContent = "Report copied with links."; }
-        catch (error) { window.prompt("Copy your Florida Signal Field Brief", reportText()); }
+        catch (error) { window.prompt("Copy your My Report from Florida Signal", reportText()); }
         return;
       }
       if (event.target.closest("[data-field-brief-share]")) {
         if (!items.length) { status.textContent = "Add at least one item first."; return; }
         if (navigator.share) {
-          try { await navigator.share({ title: "Florida Signal Field Brief", text: reportText(), url: window.location.origin + PUBLIC_ROUTES.home }); status.textContent = "Share sheet opened."; return; }
+          try { await navigator.share({ title: "My Report from Florida Signal", text: reportText(), url: window.location.origin + PUBLIC_ROUTES.home }); status.textContent = "Share sheet opened."; return; }
           catch (error) { if (error && error.name === "AbortError") return; }
         }
         try { await navigator.clipboard.writeText(reportText()); status.textContent = "Report copied—paste it into Notes or a message."; }
-        catch (error) { window.prompt("Copy your Florida Signal Field Brief", reportText()); }
+        catch (error) { window.prompt("Copy your My Report from Florida Signal", reportText()); }
         return;
       }
       if (event.target.closest("[data-field-brief-print]")) {
@@ -3400,7 +3417,7 @@
         const printWindow = window.open("", "_blank");
         if (!printWindow) { status.textContent = "Allow pop-ups to print this report."; return; }
         const rows = items.map(function (item, index) { return '<article><span>' + String(index + 1).padStart(2, "0") + '</span><div><h2>' + escapeHtml(item.title) + '</h2><p>' + escapeHtml(item.meta || "") + '</p><a href="' + escapeHtml(item.url || "") + '">' + escapeHtml(item.url || "") + '</a><small>' + escapeHtml((item.tags || "").replace(/\s+/g, " · ")) + '</small></div></article>'; }).join("");
-        printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Florida Signal Field Brief</title><style>*{box-sizing:border-box}body{margin:38px;color:#071b32;font:14px Arial,sans-serif}header{position:relative;padding:24px 0;border-top:8px solid #00a596;border-bottom:1px solid #cbd8dc}header img{width:330px}header p{margin:8px 0 0;color:#63788b;text-transform:uppercase;letter-spacing:.12em;font-size:10px}main{margin-top:24px}article{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid #d8e1e4;break-inside:avoid}article>span{color:#009f91;font-weight:700}h2{margin:0 0 5px;font:24px Georgia,serif}p{margin:0 0 7px;color:#52697c}a{color:#007c72;font-size:10px;overflow-wrap:anywhere}small{display:block;margin-top:7px;color:#8797a3;font-size:8px;text-transform:uppercase}footer{margin-top:30px;padding-top:12px;border-top:2px solid #071b32;font-size:9px;color:#63788b}@media print{body{margin:12mm}}</style></head><body><header><img src="' + window.location.origin + '/assets/lockup-2026-v2.png" alt="Florida Signal"><p>Field Brief · ' + escapeHtml(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })) + ' ET · ' + items.length + ' saved item' + (items.length === 1 ? '' : 's') + '</p></header><main>' + rows + '</main><footer>Florida Signal · Development Intelligence · Powered by Graham &amp; Gold LLC · Every item links to its cited public-record surface.</footer></body></html>');
+        printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>My Report from Florida Signal</title><style>*{box-sizing:border-box}body{margin:38px;color:#071b32;font:14px Arial,sans-serif}header{position:relative;padding:24px 0;border-top:8px solid #00a596;border-bottom:1px solid #cbd8dc}header img{width:330px}header p{margin:8px 0 0;color:#63788b;text-transform:uppercase;letter-spacing:.12em;font-size:10px}main{margin-top:24px}article{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid #d8e1e4;break-inside:avoid}article>span{color:#009f91;font-weight:700}h2{margin:0 0 5px;font:24px Georgia,serif}p{margin:0 0 7px;color:#52697c}a{color:#007c72;font-size:10px;overflow-wrap:anywhere}small{display:block;margin-top:7px;color:#8797a3;font-size:8px;text-transform:uppercase}footer{margin-top:30px;padding-top:12px;border-top:2px solid #071b32;font-size:9px;color:#63788b}@media print{body{margin:12mm}}</style></head><body><header><img src="' + window.location.origin + '/assets/lockup-2026-v2.png" alt="Florida Signal"><p>My Report · ' + escapeHtml(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })) + ' ET · ' + items.length + ' saved item' + (items.length === 1 ? '' : 's') + '</p></header><main>' + rows + '</main><footer>Florida Signal · Development Intelligence · Powered by Graham &amp; Gold LLC · Every item links to its cited public-record surface.</footer></body></html>');
         printWindow.document.close();
         printWindow.focus();
         window.setTimeout(function () { printWindow.print(); }, 500);

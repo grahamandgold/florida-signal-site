@@ -32,8 +32,7 @@
   let returnFocus=null,busy=false,complete=false;
   function openSignup(trigger){
     returnFocus=menu?.contains(trigger)?toggle:trigger;closeMenu();
-    if(!busy&&!complete){form.reset();emailStep.hidden=false;zipStep.hidden=true;email.required=true;zip.required=false;status.textContent='';status.classList.remove('status-error');submit.disabled=false;submit.textContent='Join '+C.FREE_WEEKLY_DISPLAY_NAME+' →';}
-    $('#signup-context').textContent=C.FREE_WEEKLY_DISPLAY_NAME+' · Free newsletter';
+    if(!busy&&!complete){form.reset();emailStep.hidden=false;zipStep.hidden=true;email.required=true;zip.required=false;status.textContent='';status.classList.remove('status-error');submit.disabled=false;submit.textContent='Get the free newsletter';}
     dialog.showModal();(complete?$('.close-dialog',dialog):zipStep.hidden?email:zip).focus();
   }
   dialog?.addEventListener('close',()=>{(returnFocus?.getClientRects().length?returnFocus:toggle)?.focus();});
@@ -56,54 +55,18 @@
     busy=true;submit.disabled=true;$('#signup-back').disabled=true;submit.textContent='Saving…';status.classList.remove('status-error');status.textContent='Saving your signup…';track('newsletter_submit');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const result=await C.subscribe(fetch,base,payload,controller.signal);complete=true;status.textContent=result.message;submit.textContent='Signup saved ✓';form.reset();track('newsletter_signup_saved',{status:result.status});
-    }catch(err){status.classList.add('status-error');status.textContent=err.name==='AbortError'?'We could not confirm whether your signup was saved. Try again, or email desk@thefloridasignal.com for help.':err.message;submit.disabled=false;submit.textContent='Try again →';track('newsletter_error',{status:'api_error'});}
+      const result=await C.subscribe(fetch,base,payload,controller.signal);complete=true;status.textContent=result.message;submit.textContent='Signup saved';form.reset();track('newsletter_signup_saved',{status:result.status});
+    }catch(err){status.classList.add('status-error');status.textContent=err.name==='AbortError'?'We could not confirm whether your signup was saved. Try again, or email desk@thefloridasignal.com for help.':err.message;submit.disabled=false;submit.textContent='Try again';track('newsletter_error',{status:'api_error'});}
     finally{clearTimeout(timer);busy=false;$('#signup-back').disabled=complete;}
   });
-  function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
-  function date(value){if(!/^\d{4}-\d{2}-\d{2}/.test(value||''))return 'date not supplied';const d=new Date(value.slice(0,10)+'T12:00:00Z');return Number.isNaN(d.valueOf())?'date not supplied':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'});}
-  let version=0,recordController=null;
-  const recordForm=$('#record-search'),query=$('#record-query'),results=$('#search-results'),resultStatus=$('#results-status');
-  async function searchRecords(){
-    const current=++version;recordController?.abort();recordController=null;results.replaceChildren();
-    const q=C.cleanQuery(query.value);
-    if(q.length<2){resultStatus.textContent='Enter at least two characters.';return;}
-    recordController=new AbortController();const controller=recordController,timer=setTimeout(()=>controller.abort(),8000);
-    resultStatus.textContent='Searching…';resultStatus.classList.remove('status-error');
-    $('#full-map-link').href='/fort-lauderdale/neighborhoods/?q='+encodeURIComponent(q);
-    try{
-      const rows=await C.search(fetch,q,controller.signal,$('#search-field').value);if(current!==version)return;
-      for(const r of rows){
-        const article=el('article','','record-item'),body=el('div',''),label=el('p','Filed '+date(r.applied_date),'eyebrow'),h=el('h2','');
-        const link=el('a',r.address||r.permit_number);link.href='/fort-lauderdale/neighborhoods/?permit='+encodeURIComponent(r.permit_number);h.append(link);
-        const summary=el('p',r.description||r.permit_type||'Open the source record for scope.');
-        const meta=el('p',[r.contractor_name,r.status,r.permit_number].filter(Boolean).join(', '),'meta');
-        const actions=el('div','','record-actions'),source=el('a','Open on the map','text-link');source.href=link.href;actions.append(source);body.append(label,h,summary,meta);if(r.issued_date)body.append(el('p','Issued '+date(r.issued_date),'small'));body.append(actions);article.append(body);
-        if(r.valuation!==null&&r.valuation!==''&&Number.isFinite(Number(r.valuation))){const value=el('div',new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(r.valuation)),'record-value');value.append(el('p','Declared job value'));article.append(value);}
-        results.append(article);
-      }
-      if(rows.length){const note=el('p','Status can change. Check the ','small'),city=el('a','city permit portal');city.href='https://aca3.accela.com/FTL';city.target='_blank';city.rel='noopener';note.append(city,' for the latest.');results.append(note);}
-      resultStatus.textContent=rows.length?(rows.length===24?'Showing the 24 newest matches.':rows.length+' matching '+(rows.length===1?'record.':'records.')):'No matching permits in our copy of the city records. A filing may still exist.';
-      track('record_search',{record_type:'permit',result_count:rows.length,status:'available'});
-    }catch(err){if(current!==version)return;resultStatus.textContent='Search is temporarily unavailable. Try again, or use the field map below.';resultStatus.classList.add('status-error');track('record_search',{record_type:'permit',status:'unavailable'});}
-    finally{clearTimeout(timer);}
-  }
-  recordForm?.addEventListener('submit',e=>{e.preventDefault();searchRecords();});
-  if(recordForm){const params=new URLSearchParams(location.search);query.value=params.get('q')?.slice(0,80)||'';const field=params.get('field');if(['address','permit_number','contractor_name','description'].includes(field))$('#search-field').value=field;else if(/^(BLD|PLB|PXA|ELE|MEC|FIR)[A-Z0-9_.-]+$/i.test(query.value))$('#search-field').value='permit_number';if(query.value)searchRecords();}
-  const map=$('#live-map'),mapForm=$('#map-search');
-  function mapSearch(value){location.assign(C.mapSearchUrl(value));}
-  mapForm?.addEventListener('submit',e=>{e.preventDefault();track('map_search',{section:'map'});mapSearch($('#map-query').value);});
-  if(map){const q=new URLSearchParams(location.search).get('q');if(q){$('#map-query').value=q.slice(0,80);mapSearch(q);}}
-  const news=$('#news-items');
-  if(news){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
-    fetch(base+'/api/cms',{headers:{Accept:'application/json'},credentials:'omit',signal:controller.signal}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(payload=>{
-      const stories=C.publicStories(payload);
-      for(const s of stories){const article=el('article','','story-row'),body=el('div',''),category=el('p',s.category||'Public brief','eyebrow'),h=el('h2',''),link=el('a',s.title);link.href='/fort-lauderdale/briefs/?story='+encodeURIComponent(s.id);h.append(link);body.append(category,h,el('p',String(s.summary||'')),el('p','Published '+date(s.published_at),'meta'));article.append(body);news.append(article);}
-      $('#news-status').textContent=stories.length?stories.length+' public '+(stories.length===1?'brief.':'briefs.'):'No public briefs are available here yet. Explore the research tools below, or join The Broward Lede for updates.';
-    }).catch(()=>{$('#news-status').textContent='Public briefs are temporarily unavailable. Explore the research tools below, or check back later.';}).finally(()=>clearTimeout(timer));
-  }
-  const clock=$('[data-source-clock]');
-  if(clock)clock.textContent='Dates describe the filing or public decision. An application is not an approval. Details appear with each record.';
+  // front.js reports its own actions through the same consent check.
+  document.addEventListener('fs-track',e=>track(e.detail.name,e.detail.properties));
+  // An email typed on the page carries into the signup, which then asks for the ZIP code.
+  document.addEventListener('fs-signup',e=>{
+    openSignup(e.detail.from);if(busy||complete)return;
+    email.value=e.detail.email;track('newsletter_cta',{placement:'main'});
+    if(!email.checkValidity())return;
+    track('signup_email_step');emailStep.hidden=true;email.required=false;zipStep.hidden=false;zip.required=true;zip.focus();
+  });
   track('page_view');
 })();

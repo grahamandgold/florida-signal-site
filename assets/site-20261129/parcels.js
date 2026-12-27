@@ -80,7 +80,7 @@
     if(!data||!point){box.textContent='Nearby records unavailable.';return}
     const radius=+$('radius').value*1609.344;
     const hits=[];
-    for(const [kind,label] of Object.entries({planning:'Planning',sales:'Deed',permits:'Permit',faa:'FAA'})){
+    for(const [kind,label] of Object.entries({planning:'Planning',permits:'Permit',faa:'FAA'})){
       for(const r of data[kind]){
         const distance=point.distanceTo([r[2],r[3]]);
         if(distance<=radius)hits.push({kind,label,distance,r});
@@ -93,7 +93,7 @@
     box.append(status);
     for(const {label,r,distance,kind} of hits){
       const link=document.createElement('a');
-      link.href=kind==='planning'?r[6]:kind==='sales'?'https://bcpa.net/RecInfo.asp?URL_Folio='+encodeURIComponent(r[5]):kind==='permits'?'/fort-lauderdale/neighborhoods/?permit='+encodeURIComponent(r[0]):'https://oeaaa.faa.gov/oe3a/main/#/search/records';
+      link.href=kind==='planning'?r[6]:kind==='permits'?'/fort-lauderdale/neighborhoods/?permit='+encodeURIComponent(r[0]):'https://oeaaa.faa.gov/oe3a/main/#/search/records';
       link.textContent=`${label} · ${r[0]} · ${(distance/1609.344).toFixed(2)} mi`;
       link.title=r[4]+' · '+r[1];box.append(link);
     }

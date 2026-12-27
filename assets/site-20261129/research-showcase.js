@@ -28,7 +28,9 @@
     const nf=new Intl.NumberFormat('en-US'),fmt=x=>x===null?'—':nf.format(x);
     const all=q=>[...d.querySelectorAll(q)];
     const text=(q,value)=>all(q).forEach(e=>e.textContent=value);
-    function date(value){if(!value)return 'date unavailable';const x=new Date(/^\d{4}-\d{2}-\d{2}$/.test(value)?value+'T12:00:00Z':value);return Number.isNaN(x.valueOf())?'date unavailable':x.toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'});}
+    const MONTHS=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+    function ap(x){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric',day:'numeric',year:'numeric'}).formatToParts(x),get=k=>p.find(q=>q.type===k).value;return MONTHS[get('month')-1]+' '+get('day')+', '+get('year');}
+    function date(value){if(!value)return 'date unavailable';const x=new Date(/^\d{4}-\d{2}-\d{2}$/.test(value)?value+'T12:00:00Z':value);return Number.isNaN(x.valueOf())?'date unavailable':ap(x);}
     function node(tag,value,cls){const e=d.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;}
     async function json(url,options={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{for(let attempt=0;attempt<2;attempt++){const r=await w.fetch(url,{...options,credentials:'omit',signal:controller.signal});if(attempt===0&&r.status>=500){await new Promise(resolve=>w.setTimeout(resolve,300));continue;}if(!r.ok)throw new Error('Data unavailable ('+r.status+')');return await r.json();}}finally{clearTimeout(timer);}}
     const read=(table,params)=>json(BASE+table+'?'+new URLSearchParams(params),{headers:{apikey:KEY,Accept:'application/json'}});

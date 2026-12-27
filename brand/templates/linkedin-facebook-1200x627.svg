@@ -12,7 +12,7 @@
 
   <text x="72" y="265.75" fill="#41D7E9" font-family="Archivo, &#39;Helvetica Neue&#39;, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="2.7">[ MODULE LABEL ]</text>
 
-  <text fill="#FFFFFF" font-family="Newsreader, Georgia, &#39;Times New Roman&#39;, serif" font-size="60" font-weight="400" letter-spacing="-1.08">
+  <text fill="#FFFFFF" font-family="Archivo, Arial, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.08">
     <tspan x="72" y="339.75">[ ONE-SENTENCE VERIFIED</tspan>
     <tspan x="72" y="405.75">FINDING ]</tspan>
   </text>

@@ -12,7 +12,7 @@
   color:#091c2c;
   padding:3px 6px;
   white-space:nowrap;
-  font:650 13px/1.22 Archivo, sans-serif;
+  font:650 13px/1.22 var(--sans);
   letter-spacing:normal;
   border-radius:3px;
   box-shadow:0 0 0 1px #102337, 0 2px 3px #05142544;
@@ -29,7 +29,7 @@
   box-shadow:0 0 0 1.5px #071b30;
 }
 .leaflet-container .fs-pin-card .fs-area-name {
-  font:650 14px/1.35 Archivo, sans-serif;
+  font:650 14px/1.35 var(--sans);
   margin-bottom:6px;
   padding-bottom:4px;
   border-bottom:1px solid currentColor;
@@ -63,7 +63,7 @@
 .inside-atlas body[data-inside="field"]:not(.map-embed) #main .map-publish-tools--map::before {
   content:"Share map";
   margin-right:auto;
-  font:620 15px/1.25 Archivo, sans-serif;
+  font:620 15px/1.25 var(--sans);
   color:#eef7ff;
 }
 @media(min-width:961px) {

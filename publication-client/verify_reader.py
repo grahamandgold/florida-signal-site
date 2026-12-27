@@ -1,5 +1,5 @@
 """Verify the generated reader artifact against its signed public projection."""
-import json,sys
+import json,re,sys
 from pathlib import Path
 from bs4 import BeautifulSoup
 from client import key
@@ -74,11 +74,30 @@ def verify(root):
  approved={a['canonical_path'] for a in data['articles']}
  if any(a.get('href') not in approved for a in nearby.select('#nb-reporting a')):
   raise ValueError('Unexpected article in Nearby')
- for page,selector in [('','.ed-tasks'),('research','.ra-top'),('search','main'),('map','main'),('fort-lauderdale/neighborhoods','main')]:
+ for page in ['','search','research','fort-lauderdale/neighborhoods']:
   doc=BeautifulSoup((root/(page or homepage.READER)/'index.html').read_text(),'html.parser')
-  if not all(doc.select_one(part+' a[href="/nearby/"]') for part in [selector,'.ed-pages','#ed-menu']):
-   raise ValueError('Missing Nearby navigation on /'+page)
+  if not doc.select_one('main a[href="/nearby/"]'):raise ValueError('Missing Nearby link on /'+page)
+ verify_public_pages(root)
  for folder in ['members','member-ops','member-tests','publication-client','supabase','cms','ops','tests']:
   if (root/folder).exists():raise ValueError('Private/source material in reader artifact')
  print('Verified',len(ids),'approved reader articles, canonical identities and source exclusions')
+def verify_public_pages(root):
+ """Release rules every rendered page has to meet."""
+ for file in root.rglob('*.html'):
+  page='/'+file.relative_to(root).as_posix();text=file.read_text()
+  if 'buy.stripe.com' in text or 'checkout.stripe.com' in text:raise ValueError('Checkout link on '+page)
+  if 'broward_property_transfer' in text:raise ValueError('Held county records on '+page)
+  scripts=re.findall(r'<script[^>]*\bsrc="([^"?]+)',text)
+  if len(scripts)!=len(set(scripts)):raise ValueError('A script loads twice on '+page)
+ for style in [*root.glob('*.css'),*(root/'assets/site-20261129').rglob('*.css'),*(root/'nearby').glob('*.css')]:
+  if re.search(r'Newsreader|Georgia',style.read_text()):raise ValueError('Serif type in '+style.name)
+ for script in [*root.glob('*.js'),*(root/'assets/site-20261129').glob('*.js'),*(root/'nearby').glob('*.js')]:
+  if 'buy.stripe.com/' in script.read_text() and script.name!='analytics.js':raise ValueError('Checkout link in '+script.name)
+ for name in ['fort-lauderdale/brand','templates','preview' if not homepage.MODE else 'my-signal']:
+  if (root/name).exists():raise ValueError('Page is not for the public site: '+name)
+ sample=json.loads((root/'assets/site-20261129/broward-sample.json').read_text())
+ if sample.get('sales'):raise ValueError('County deed sample must stay out of the public build')
+ atlas=json.loads((root/'assets/site-20261129/atlas-20261212.json').read_text())
+ if any('s' in row for row in atlas):raise ValueError('County transfer counts must stay out of the public build')
+
 if __name__=='__main__':verify(sys.argv[1])

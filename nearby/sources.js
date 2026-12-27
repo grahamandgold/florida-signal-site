@@ -5,13 +5,13 @@
   const client=window.FloridaSignalClient;
   const inside=window.FloridaSignalV1.inBroward;
   const base='/assets/site-20261129/';
-  const county='https://officialrecords.broward.org/AcclaimWeb/';
   const air='https://oeaaa.faa.gov/oeaaa/oe3a/main/#/search/records';
-  const dayLabel=day=>new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const MONTHS=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+  const dayLabel=day=>{const [y,m,d]=day.slice(0,10).split('-').map(Number);return MONTHS[m-1]+' '+d+', '+y;};
   const dates=(a,b)=>dayLabel(a)+' – '+dayLabel(b);
-  const colors={Plan:'#69e8db',Deed:'#ffce85',Easement:'#dab6ff',FAA:'#9cc9ff',Permit:'#f4f8ff'};
-  const title={Plan:'Plans',Deed:'Deeds',Easement:'Easements',FAA:'FAA cases',Permit:'Permits'};
-  const deed=(id,day,lat,lon,address,folio,kind)=>({id,day,lat,lon,address,folio,kind,url:county,source:'Clerk search'});
+  // County deeds and easements are off the public site until the Clerk confidentiality review clears them.
+  const colors={Plan:'#69e8db',FAA:'#9cc9ff',Permit:'#f4f8ff'};
+  const title={Plan:'Plans',FAA:'FAA cases',Permit:'Permits'};
   const validDay=day=>/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().startsWith(day);
   function examples(sample){
     const result=[];
@@ -19,13 +19,6 @@
       if(!/^UDP-PDMR-\d+$/.test(id)||!validDay(day)||!inside(lat,lon)||!address||!/^\w{12}$/.test(folio)||
          !url.startsWith('https://aca-prod.accela.com/FTL/Cap/CapDetail.aspx?'))continue;
       result.push({id,day,lat,lon,address,folio,kind:'Plan',source:'City filing',url});
-    }
-    // Two reviewed deed chains from the public edition. No inferred mortgages,
-    // no use of proximity as evidence of a common parcel or project.
-    for(const [id,day,lat,lon,address,folio,,mortgage,,,request] of sample.sales){
-      const plan=result.find(p=>p.id===request&&p.folio===folio&&p.day>day);
-      if(!plan||!request||!validDay(day)||!inside(lat,lon)||!/^\d+$/.test(id)||!/^\d+$/.test(mortgage))continue;
-      result.push({...deed(id,day,lat,lon,address,folio,'Deed'),linked:plan.id,mortgage,archive:true});
     }
     if(!result.length)throw Error('No checked examples');
     return result;
@@ -48,19 +41,7 @@
       ['Planning requests',async()=>{
         const rows=examples(await read(base+'broward-sample.json'));
         const days=rows.filter(r=>r.kind==='Plan').map(r=>r.day).sort();
-        return {rows,notice:'Fort Lauderdale · selected records, '+dates(days[0],days.at(-1))+'. Includes earlier deeds with a linked mortgage where reviewed.'};
-      }],
-      ['Deeds and easements',async()=>{
-        const {today,sources}=await health;
-        const layer=sources.get('property-transfer-snapshot'),clerk=sources.get('broward');
-        const end=layer?.event_through;
-        if(layer?.status!=='current'||!['current','delayed'].includes(clerk?.status)||!validDay(end)||
-           end!==clerk.event_through||end>today||Date.parse(today)-Date.parse(end)>7*86400000)throw Error('Transfer check');
-        const data=await client.countyRecords(fetch,'transfers',end,signal);
-        const rows=data.rows.filter(r=>inside(r.latitude,r.longitude)).map(r=>deed(r.instrument_number,r.recording_date,
-          r.latitude,r.longitude,r.address,r.folio_canonical,r.doc_type_code==='EAS'?'Easement':'Deed'));
-        return {rows,warning:clerk.status==='delayed'?'Clerk records through '+dayLabel(end)+' (delayed)':'',
-          notice:'Broward · '+dates(data.start,end)+'. One verified parcel per instrument. Only direct folio matches.'};
+        return {rows,notice:'Fort Lauderdale · selected records, '+dates(days[0],days.at(-1))+'.'};
       }],
       ['FAA cases',async()=>{
         const {today,sources}=await health;

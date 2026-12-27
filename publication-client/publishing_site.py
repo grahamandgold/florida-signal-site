@@ -23,6 +23,7 @@ SM='http://www.sitemaps.org/schemas/sitemap/0.9'
 NEWS='http://www.google.com/schemas/sitemap-news/0.9'
 X.register_namespace('',SM); X.register_namespace('news',NEWS)
 
+AP_MONTHS=('Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.')
 def fragment(s): return BeautifulSoup(s,'html.parser')
 def title(a): return a.get('display_headline') or a['headline']
 def asset_url(url):return url[len(ORIGIN):] if url.startswith(ORIGIN+'/assets/') else url
@@ -42,7 +43,7 @@ def photo_figure(m, *, home=False):
     return '<figure class="'+('home-news-photo' if home else 'article-photo')+'">'+image+('<figcaption>'+E(caption)+'</figcaption>' if caption else '')+'</figure>'
 def stamp(value, *, exact=False):
     d=W.instant(value).astimezone(ZoneInfo('America/New_York'))
-    label=d.strftime('%b. %-d, %Y')
+    label=AP_MONTHS[d.month-1]+d.strftime(' %-d, %Y')
     return '<time datetime="'+E(value,quote=True)+'"'+('' if exact else ' data-story-time="published"')+'>'+E(label)+'</time>'
 @lru_cache(maxsize=1)
 def coverage():
@@ -203,7 +204,7 @@ def build_site(store, shell, destination, *, featured_article_id=None, asset_fil
                 if empty and rows:empty['hidden']=''
             (stage/'index.html').write_text(str(home))
             index=BeautifulSoup(template,'html.parser');main=index.select_one('main');main.clear()
-            main.append(fragment('<section class="page-intro"><h1>Local reporting</h1><p class="dek">Reporting on the places, projects and decisions shaping Broward County.</p><a href="/rss.xml">RSS feed</a></section><section class="story-list">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
+            main.append(fragment('<section class="wrap page-top"><h1>News</h1><p class="dek">Development, construction and public decisions in Broward County.</p></section><section class="story-list wrap">'+(''.join(card(a) for a in manifest['articles']) if rows else '<p>Our first articles are in editorial review.</p>')+'</section>'))
             (stage/'news/index.html').write_text(str(index))
             for name,data in feed_files(manifest['articles'],now).items():(stage/name).write_bytes(data)
             sitemap=stage/'sitemap.xml'

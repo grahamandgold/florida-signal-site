@@ -1,89 +1,69 @@
 <?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://thefloridasignal.com/nearby/</loc>
-    <changefreq>daily</changefreq>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/neighborhoods/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/broward-record/</loc>
-    <lastmod>2026-07-17</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/graphics/</loc>
-    <lastmod>2026-07-17</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/meetings/</loc>
-    <lastmod>2026-07-17</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/storm/</loc>
-    <lastmod>2026-07-17</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/fort-lauderdale/method/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://thefloridasignal.com/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://thefloridasignal.com/news/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://thefloridasignal.com/newsletters/</loc>
-    <lastmod>2026-12-14</lastmod>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/newsletters/condo-watch/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <loc>https://thefloridasignal.com/development/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://thefloridasignal.com/research/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/about/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://thefloridasignal.com/search/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://thefloridasignal.com/map/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <loc>https://thefloridasignal.com/site-brief/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/newsletters/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/newsletters/condo-watch/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/meetings/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/nearby/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/fort-lauderdale/neighborhoods/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/about/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://thefloridasignal.com/privacy/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://thefloridasignal.com/news/fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T/</loc>
@@ -140,9 +120,5 @@
   <url>
     <loc>https://thefloridasignal.com/news/fsa_01M8Q3HK18ADBA4739BWWFK08E/</loc>
     <lastmod>2026-12-01T16:17:38.318419Z</lastmod>
-  </url>
-  <url>
-    <loc>https://thefloridasignal.com/meetings/</loc>
-    <lastmod>2026-12-01</lastmod>
   </url>
 </urlset>
