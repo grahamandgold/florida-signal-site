@@ -186,6 +186,20 @@ test('the weekly permit map draws once, fits its frame and says so when records 
   await expect(page.locator('[data-week-map]')).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
 });
 
+test('the map caption and the preview cards give the same week, even when its last day was quiet', async ({ page }) => {
+  await page.goto(readerHome);
+  const through = await page.locator('[data-week-map]').getAttribute('data-through');
+  test.skip(!through, 'The build adds the finished week');
+  const quiet = new Date(Date.parse(through + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+  await permits(page, r => r.request().url().includes('lat.is.null') ? r.fulfill({ headers: cors, json: [] }) : r.fulfill({ headers: { ...cors, 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' }, json: [{ permit_number: 'A', address: '101 First Ave', lat: 26.115, lon: -80.14, applied_date: quiet, permit_type: 'Roof' }] }));
+  await page.reload();
+  const week = page.locator('[data-week-map]');
+  await week.scrollIntoViewIfNeeded();
+  await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
+  const dates = async l => (await l.textContent()).match(/\w+\.? \d+(?:, \d{4})? – \w+\.? \d+, \d{4}/)[0];
+  expect(await dates(week.locator('figcaption'))).toBe(await dates(page.locator('[data-snapshot=heat]')));
+});
+
 test('the identity strip says what Florida Signal is without burying the lead story', async ({ page }) => {
   test.skip(!process.env.SITE_BASE_URL, 'The build adds the page styles');
   for (const [width, height, most] of [[1440, 900, 90], [768, 1024, 140], [390, 844, 155], [320, 700, 160]]) {

@@ -143,6 +143,16 @@ test('research shows one tool at a time, and links, Back and saved dates all hol
   await expect(page.locator('.field-brief-drawer')).toContainText('lives only in this browser');
 });
 
+test('each tool’s address opens at the top of that tool, not partway down', async ({page}) => {
+  for (const hash of ['#neighborhoods','#today','#parcel','#data-room-live-map']) {
+    await page.goto('/about/');
+    await page.goto('/research/' + hash);
+    await expect(page.locator('#data-room-map-window')).not.toBeEmpty();
+    await page.waitForTimeout(500);
+    await expect(page.locator('.ra-nav')).toBeInViewport();
+  }
+});
+
 test('trends hold back a change when records are missing or start too late', async ({page}) => {
   const file = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../assets/site-20261129/research-data.json'),'utf8'));
   const end = R.window(file, 7);

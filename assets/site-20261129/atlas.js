@@ -59,12 +59,16 @@
     if(id==='ra-sequence')$('#ra-sequence').open=true;
     if(changed)window.dispatchEvent(new Event('resize')); // Maps measure themselves once they are visible.
     if(!move||!id)return;
-    const whole=nav.some(a=>a.hash==='#'+id)&&id!=='neighborhoods'||id==='overview';
+    const whole=nav.some(a=>a.hash==='#'+id)||id==='overview';
     requestAnimationFrame(()=>{(whole?$('.ra-nav'):document.getElementById(id))?.scrollIntoView({block:'start'});});
   }
   addEventListener('hashchange',()=>showTool(true));
   document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.hash===location.hash&&HOMES[a.hash.slice(1)])showTool(true);});
   showTool(!!location.hash);
+  // The browser returns to the address's own element once the page finishes loading. Put the tool back at its top, unless the reader has moved.
+  let moved=false;
+  for(const type of ['wheel','touchmove','keydown'])addEventListener(type,()=>{moved=true;},{once:true,passive:true});
+  addEventListener('load',()=>{if(!moved&&location.hash)showTool(true);});
 
   /* ---- Professional views: each opens on its own layer, chart and reading. ---- */
   const areaList=(key,names=[])=>()=>[...new Set([...ranked(key).slice(0,4).map(r=>r.name),...names,active.name])].slice(0,5).map(name=>[name,find(name)[key],key,name]);
@@ -507,7 +511,9 @@
     if(initial){
       initial=false;
       const target=document.getElementById(location.hash.slice(1));
-      if(target&&root.contains(target)&&target.offsetParent)target.scrollIntoView();
+      // The menu's own addresses open at the top of their tool. Only deeper links land on one chart.
+      const tab=[...document.querySelectorAll('.ra-nav a')].some(a=>a.hash===location.hash);
+      if(!tab&&target&&root.contains(target)&&target.offsetParent)target.scrollIntoView();
     }
   };
 })();

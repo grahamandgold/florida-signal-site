@@ -252,11 +252,13 @@
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000), root = '/assets/site-20261129/maps/leaflet-1.9.4/leaflet';
       try {
         // The same seven full days as the preview pictures. If the site hasn't been rebuilt lately, use today instead.
-        const last = Date.parse(week.dataset.through + 'T16:00:00Z'), end = Date.now() - last < 4 * 86400000 && last < Date.now() ? new Date(last) : new Date();
+        const last = Date.parse(week.dataset.through + 'T16:00:00Z'), daily = Date.now() - last < 4 * 86400000 && last < Date.now(), end = daily ? new Date(last) : new Date();
         const read = () => C.fieldRecords((...a) => fetch(...a), end, controller.signal);
         const lines = fetch('/assets/site-20261129/ftl-neighborhoods.geojson').then(r => r.ok ? r.json() : null).catch(() => null);
         const [data] = await Promise.all([read().catch(() => new Promise(r => setTimeout(r, 600)).then(read)), css(root + '.css'), script(root + '.js')]);
-        const city = await lines, rest = await C.unlocatedFilings((...a) => fetch(...a), data.start, data.rows.reduce((d, r) => r.applied_date > d ? r.applied_date : d, data.start), controller.signal).catch(() => null);
+        // A finished day with few filings still counts. Only today's unfinished day is trimmed to what has arrived.
+        const through = daily ? data.day : data.rows.reduce((d, r) => r.applied_date > d ? r.applied_date : d, data.start);
+        const city = await lines, rest = await C.unlocatedFilings((...a) => fetch(...a), data.start, through, controller.signal).catch(() => null);
         box.replaceChildren();
         const L = window.L, map = L.map(box, { scrollWheelZoom: false, preferCanvas: true, minZoom: 10, maxZoom: 18, zoomSnap: .5 });
         map.fitBounds([[26.085, -80.2], [26.21, -80.09]]); base(L, map);
@@ -273,8 +275,7 @@
           return { name: areaName(f.properties.OFFICIALNAME), count: data.rows.filter(r => inside([r.lon, r.lat], rings)).length, center: [(Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...xs) + Math.max(...xs)) / 2] }; });
         const busiest = areas.filter(a => a.count > 1).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, small ? 3 : 4);
         names(map, busiest);
-        const days = data.rows.map(r => r.applied_date).sort();
-        caption.textContent = filed(data.rows.length, rest) + ' ' + day(days[0], false) + ' – ' + day(days.at(-1)) + '. ' + (busiest.length ? 'Yellow labels show the neighborhoods with the most. ' : '') + 'Tap a dot to see what was filed.';
+        caption.textContent = filed(data.rows.length, rest) + ' ' + day(data.start, false) + ' – ' + day(through) + '. ' + (busiest.length ? 'Yellow labels show the neighborhoods with the most. ' : '') + 'Tap a dot to see what was filed.';
         week.dataset.state = 'ready'; week.fsMap = map;
       } catch (_) {
         week.dataset.state = 'unavailable';
