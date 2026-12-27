@@ -139,6 +139,7 @@ test('any Broward address opens a map with streets and road names, even with no 
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:844});
     await page.goto('/nearby/');
+    await expect(page.locator('#controls')).toBeVisible({timeout:25000});
     await page.locator('#address').pressSequentially('1500 East Las Olas');
     await expect(page.locator('#map')).toBeVisible();
     await expect(page.locator('#map-key')).toContainText('1500 E LAS OLAS BLVD');
