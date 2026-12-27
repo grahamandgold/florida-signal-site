@@ -1,15 +1,26 @@
 {
   "north-ocean": {
-    "lat": 26.15482,
-    "lon": -80.10168,
-    "z": 17,
+    "lat": 26.1543,
+    "lon": -80.1014,
+    "z": 19,
     "year": 2025,
-    "caption": "North Ocean Boulevard near 2001 N. Ocean Blvd., Fort Lauderdale.",
-    "alt": "Condo buildings between the Intracoastal Waterway and the beach along North Ocean Boulevard.",
-    "sha256": "01381f9560a6c031e81d955fd417de2a23352311308c64cec28eb6679536234c",
+    "caption": "The Vue’s two towers at 2001 and 2011 N. Ocean Blvd., Fort Lauderdale. The gold line is the county’s approximate lot line.",
+    "alt": "The Vue’s two red-roofed towers, outlined in gold, on the west side of North Ocean Boulevard, with a hotel and the beach across the road.",
+    "sha256": "bd9d986b7eabf2b76571e2b422effd59fc20afeca197d588060d2c45c8b2b907",
     "article": "fsa_01M8Q51CJ2D1DDRVZ16M1WSW1T",
     "revision": "rev_A1B335618092464397CA0D9CE9",
-    "area": "North Ocean Boulevard near The Vue"
+    "area": "North Ocean Boulevard near The Vue",
+    "street": {
+      "pano": "lv_bk2KUUpCZPQeIOHcRgQ",
+      "lat": 26.1547878,
+      "lon": -80.101257,
+      "heading": 232,
+      "pitch": 20,
+      "zoom": 0.55,
+      "captured": "May 2024",
+      "title": "The Vue from North Ocean Boulevard",
+      "fov": 110
+    }
   },
   "hall-of-fame": {
     "lat": 26.1164,

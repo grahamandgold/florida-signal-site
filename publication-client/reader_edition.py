@@ -6,10 +6,10 @@ from zoneinfo import ZoneInfo
 import hashlib, html, json, re
 from urllib.parse import urlsplit
 import markets, homepage
-import front_page, story_visuals
+import front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20261227' # Change with any edit to the shared styles or scripts.
+VERSION='20261230' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
@@ -26,9 +26,16 @@ def brand():
  def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
  return f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
 
-NAV=[('/news/','News'),('/development/','Development'),('/research/','Research'),('/search/','Maps & Records'),('/newsletters/','Newsletters'),('/about/','About')]
+NAV=[('/news/','News'),('/development/','Development'),('/research/','Intelligence'),('/newsletters/','Newsletters'),('/about/','About')]
+# Everything under Intelligence. Every address here is an existing page or a view inside one.
+TOOLS=[
+ ('Property research',[('/search/','Permit search','Fort Lauderdale applications by address'),('/research/#parcel','Property lookup','Broward lots, aerials and nearby records'),('/nearby/','What’s nearby','Filings within a mile of any spot')]),
+ ('Market research',[('/research/#neighborhoods','Compare neighborhoods','86 Fort Lauderdale areas'),('/research/#today','Filing trends','What’s being filed, and how often'),('/fort-lauderdale/neighborhoods/','Maps and records','Permits, FAA and environmental filings'),('/research/#value-universe','Property values','Values tied to permit applications')]),
+ ('Government activity',[('/meetings/','Public meetings','Dates checked on city pages'),('/research/?layer=plans#neighborhoods','Planning requests','Early proposals, before a permit')]),
+ ('Your research',[('/research/#my-report','My Report','Records you’ve saved in this browser')]),
+]
 # A page that isn't in the menu still shows which section it belongs to.
-SECTIONS={'/meetings/':'/search/','/nearby/':'/search/','/fort-lauderdale/neighborhoods/':'/search/','/newsletters/condo-watch/':'/newsletters/'}
+SECTIONS={'/meetings/':'/research/','/nearby/':'/research/','/search/':'/research/','/fort-lauderdale/neighborhoods/':'/research/','/newsletters/condo-watch/':'/newsletters/'}
 
 def shell(s,coverage,home=False):
  member = s.select_one("header a.header-member")
@@ -41,16 +48,19 @@ def shell(s,coverage,home=False):
  for l in s.select('link[rel=icon]'):l['href']=lock+'icons/favicon-32.png'
  logo=brand()
  if homepage.MODE:s.body['data-cover-active']=''
- def links(items):return ''.join(f'<a href="{url}">{html.escape(label)}</a>' for url,label in items)
+ def links(items,drop):return ''.join(drop if url=='/research/' else f'<a href="{url}">{html.escape(label)}</a>' for url,label in items)
+ def group(name,items,detail):return f'<div><p>{name}</p>'+''.join(f'<a href="{url}">{html.escape(label)}'+(f'<small>{html.escape(note)}</small>' if detail else '')+'</a>' for url,label,note in items)+'</div>'
+ panel=f'<details class="ed-drop"><summary>Intelligence</summary><div class="ed-panel"><a class="ed-overview" href="/research/">Florida Signal Intelligence<small>Maps, property records and filing trends for our coverage area</small></a>'+''.join(group(*g,True) for g in TOOLS)+'</div></details>'
+ listed='<a href="/research/">Intelligence</a><div class="ed-tools">'+''.join(group(*g,False) for g in TOOLS)+'</div>'
  s.header.replace_with(frag(f'''<header class="site-header ed-head">
  <a class="ed-brand" href="/" aria-label="Florida Signal home">{logo}</a>
- <nav class="ed-pages" aria-label="Main">{links(NAV)}</nav>
+ <nav class="ed-pages" aria-label="Main">{links(NAV,panel)}</nav>
  <a class="ed-find" href="/search/" aria-label="Search permits">{icon('search')}</a>
  <a class="ed-sub" href="/site-brief/">Request a Site Brief</a>
  <button type="button" class="ed-open" aria-label="Open menu" aria-haspopup="dialog" aria-controls="ed-menu" aria-expanded="false">{icon('menu')}</button>
  </header><dialog id="ed-menu" aria-label="Menu">
  <div class="ed-inner"><div class="ed-mast"><a class="ed-brand" href="/" aria-label="Florida Signal home">{logo}</a><button type="button" aria-label="Close menu" class="ed-close">{icon('x')}</button></div>
- <nav aria-label="All sections">{links(NAV+[('/meetings/','Public meetings')])}</nav>
+ <nav aria-label="All sections">{links(NAV,listed)}</nav>
  <a class="ed-trial" href="/site-brief/">Request a Site Brief</a>
  <a class="ed-lede" href="/newsletters/">Get the free newsletter</a></div></dialog>'''))
  if member:
@@ -66,6 +76,8 @@ def mark_section(s,path):
  for link in s.select('.ed-pages a,#ed-menu nav a'):
   if link['href']==path:link['aria-current']='page'
   elif link['href']==current:link['aria-current']='true'
+ for link in s.select('.ed-pages .ed-drop summary'):
+  if current=='/research/':link['data-current']=''
 
 def footer(s):
  # One footer for every page.
@@ -121,6 +133,7 @@ def apply_edition(out, feed, featured=None):
     home=read(base/'index.html')
     shell(home,coverage,True)
     front_page.home(home,feed['articles'],cards,featured)
+    snapshots.install(out,home,articles)
     save(base/'index.html',home)
     file=base/'development/index.html'
     if file.is_file():

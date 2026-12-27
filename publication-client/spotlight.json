@@ -1,0 +1,12 @@
+{
+  "about": "The homepage property feature. Change these values to feature another project. It shows only while the story is published at this exact revision, so a correction or withdrawal takes it down until an editor checks it again. image names an entry in story_places.json; parcels is a GeoJSON file of county outlines.",
+  "article": "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3",
+  "revision": "rev_01M8S6BF8VGAQ6TACMJGK4454B",
+  "headline": "Two properties. One development proposal.",
+  "text": "A request filed Nov. 13 describes 38 townhouses across two neighboring lots on SW 29th Avenue in Fort Lauderdale. Look up either address alone and you’d see half the plan.",
+  "image": "sw-29",
+  "parcels": "riverland-parcel.json",
+  "lots": {"504217100130": "1769 SW 29th Ave.", "504217100140": "1841 SW 29th Ave."},
+  "explore": "/research/?parcel=504217100130#parcel",
+  "nearby": "/nearby/#view-sw-29"
+}

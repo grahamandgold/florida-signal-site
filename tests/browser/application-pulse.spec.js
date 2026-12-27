@@ -36,7 +36,7 @@ for (const scenario of cases) {
       if (url.origin === siteOrigin) return route.continue();
       return route.abort();
     });
-    await page.goto('/fort-lauderdale/graphics/');
+    await page.goto('/fort-lauderdale/graphics/#today');
     const card = page.locator('#application-pulse');
     await expect(page.locator('#data-room-application-count')).toHaveText(scenario.expected);
     if (scenario.expected === 'Unavailable') {

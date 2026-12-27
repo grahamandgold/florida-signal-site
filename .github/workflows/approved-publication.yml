@@ -43,6 +43,7 @@ jobs:
         env:
           MEMBERS_ACTIVE: ${{ vars.MY_SIGNAL_LOGIN_ENABLED }}
           FEATURED_ARTICLE: ${{ vars.FEATURED_ARTICLE_ID }}
+          MAPS_KEY: ${{ vars.GOOGLE_MAPS_KEY }}
         run: |
           args=()
           if [ "$MEMBERS_ACTIVE" = 'true' ]; then args+=(--members-active); fi

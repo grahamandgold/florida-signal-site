@@ -83,7 +83,7 @@ body[data-tone=light] main .story-note{margin-top:6px;font-size:var(--t6);line-h
 .ed-lead>a{display:block}
 body[data-tone=light] main .ed-lead>a,body[data-tone=light] main .ed-row h3 a,body[data-tone=light] main .story-list h3 a{color:var(--fs-ink);text-decoration:none}
 body[data-tone=light] main :is(.ed-lead>a:hover h2,.ed-row h3 a:hover,.story-list h3 a:hover){text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--fs-teal);text-underline-offset:4px}
-.ed-lead img{width:100%;height:auto;aspect-ratio:16/9.4;object-fit:cover;border-radius:3px}
+.ed-lead img{display:block;width:100%;height:auto;aspect-ratio:16/9.4;object-fit:cover;border-radius:3px}
 body[data-tone=light] main .ed-lead h2{margin-top:20px;font-size:var(--t1);line-height:1.05}
 body[data-tone=light] main .ed-lead .credit{margin-top:14px;font-size:var(--t6);line-height:1.4;color:var(--fs-muted)}
 .front-list{border-top:2px solid var(--fs-ink)}
@@ -268,3 +268,114 @@ body[data-inside] #main :is(.signal-row__value,.record-result) .money{font-size:
 body[data-inside] #main .neighborhood-profile dd .money{font-size:18px}
 .leaflet-container,.leaflet-container :is(.leaflet-control-zoom a,.leaflet-popup-content){font-family:var(--sans)!important}
 body[data-edition] .skip-link:focus{color:var(--fs-ink);background:#fff}
+/* homepage map: the same navy geography as Research */
+.week-canvas.leaflet-container{background:#1b4a63}
+.week-canvas .leaflet-tile-pane{filter:grayscale(1) invert(1) sepia(.72) hue-rotate(163deg) saturate(1.6) brightness(1.32)}
+.week-canvas .leaflet-control-zoom{border:0}
+body[data-tone=light] main .week-canvas .leaflet-control-zoom a{display:grid;place-items:center;width:44px;height:44px;border:1px solid #7393ad;border-radius:4px;background:#081d32;color:#fff;text-decoration:none}
+.map-names{position:absolute;inset:0;z-index:450;overflow:hidden;pointer-events:none}
+.map-names span{position:absolute;padding:3px 6px;border-radius:3px;white-space:nowrap;font:600 13px/1.25 var(--sans)}
+.map-names .town{background:#071b30d9;color:#f7fcff}
+.map-names .area{background:#ffe6a8;color:#091c2c;font-weight:700;box-shadow:0 0 0 1px #102337}
+.map-names i{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffe6a8;box-shadow:0 0 0 2px #071b30}
+body[data-edition] #main label.fs-lines{align-self:flex-start;width:fit-content}
+/* homepage identity strip: who we are and where we cover, above the lead stories */
+.identity{background:#fff;border-bottom:1px solid var(--fs-line)}
+.identity .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 clamp(20px,2.4vw,32px);padding-block:14px}
+body[data-tone=light] main .identity h1{font:700 21px/1.15 var(--head);letter-spacing:-.015em}
+.identity h1 span{display:block}
+body[data-tone=light] main .identity p{max-width:56ch;padding-left:clamp(20px,2.4vw,32px);border-left:1px solid var(--fs-line);font-size:16px;line-height:1.45;color:var(--fs-body);text-wrap:pretty}
+body[data-tone=light] main .identity .coverage{position:relative;display:flex;align-items:flex-end;gap:8px;color:var(--fs-muted);font:400 14px/19px var(--sans);text-decoration:none;white-space:nowrap}
+.coverage svg{flex:none;width:auto;height:48px}
+.coverage .fl{fill:#bfd2de}
+.coverage .co{fill:var(--fs-teal);stroke:var(--fs-teal);stroke-width:1.6;stroke-linejoin:round}
+.coverage .to{fill:none;stroke:var(--fs-teal);stroke-width:1.3}
+.coverage b{display:block;font-weight:650;font-size:16px;line-height:21px;color:var(--fs-ink)}
+.coverage:hover b{text-decoration:underline;text-decoration-color:var(--fs-teal);text-underline-offset:3px}
+.identity+.front{padding-top:clamp(20px,2vw,28px)}
+@media(max-width:899px){
+  .identity .wrap{grid-template-columns:minmax(0,1fr) auto;gap:8px 20px}
+  body[data-tone=light] main .identity p{grid-row:2;grid-column:1/-1;max-width:none;padding:0;border:0;text-wrap:balance}
+}
+@media(max-width:599px){
+  .identity .wrap{grid-template-columns:minmax(0,1fr);gap:4px;padding-block:12px}
+  body[data-tone=light] main .identity h1{font-size:min(20px,4.5vw)}
+  .identity h1 span{display:inline}
+  body[data-tone=light] main .identity p{grid-row:auto;font-size:15px;line-height:1.4}
+  body[data-tone=light] main .identity .coverage{gap:6px;margin-top:2px}
+  .coverage:after{content:"";position:absolute;inset:-8px 0 -6px}
+  .coverage svg{height:32px}
+  .coverage b{display:inline;font-size:14px;line-height:inherit}
+}
+@media(max-width:339px){.coverage b{display:block}}
+/* Intelligence menu: works without scripts, and edition.js closes it on Escape or an outside click */
+.ed-drop{position:relative}
+.ed-drop summary{display:flex;align-items:center;gap:6px;min-height:46px;list-style:none;cursor:pointer;font:600 15px/1.2 var(--sans);color:#f6fbff;white-space:nowrap}
+.ed-drop summary::-webkit-details-marker{display:none}
+.ed-drop summary:after{content:"";width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ed-drop[open] summary:after{margin-top:4px;transform:rotate(225deg)}
+.ed-drop summary:is(:hover,[data-current]){color:var(--fs-aqua)}
+.ed-drop summary[data-current]{box-shadow:inset 0 -2px var(--fs-aqua)}
+.ed-drop summary:focus-visible,.ed-panel a:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
+.ed-panel{position:absolute;top:calc(100% + 12px);left:50%;z-index:1100;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;box-sizing:border-box;width:620px;padding:24px 28px 26px;border:1px solid #2a4961;border-radius:6px;background:#0b2238;box-shadow:0 18px 44px rgba(3,12,22,.5);transform:translateX(-50%)}
+.ed-panel p{margin:0 0 4px;font:600 14px/1.4 var(--sans);color:#ffd98a}
+body[data-edition] .ed-head .ed-panel a{display:block;min-height:0;padding:7px 0;font:600 16px/1.3 var(--sans);color:#f6fbff;white-space:normal;box-shadow:none}
+.ed-panel a small{display:block;margin-top:1px;font:400 14px/1.4 var(--sans);color:#b9cddc}
+body[data-edition] .ed-head .ed-panel a:is(:hover,[aria-current=page]){color:var(--fs-aqua);text-decoration:underline;text-underline-offset:3px}
+.ed-panel a:hover small{color:#b9cddc}
+.ed-panel .ed-overview{grid-column:1/-1;padding-bottom:16px!important;border-bottom:1px solid #2a4961}
+#ed-menu .ed-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;padding:14px 0 18px;border-bottom:1px solid #3a5369}
+#ed-menu .ed-tools p{margin:0;font:600 14px/1.4 var(--sans);color:#ffd98a}
+#ed-menu .ed-tools a{display:flex;min-height:44px;padding:0;border:0;font:500 16px/1.3 var(--sans);letter-spacing:0}
+/* homepage: Intelligence feature, property spotlight, market activity */
+.intro{display:grid;gap:4px}
+body[data-tone=light] main .navy .dek{color:#d5e3ee}
+.tool-cards{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.tool-cards img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:4px;background:#0a2134}
+body[data-tone=light] main .tool-cards a{display:block;color:#f6fbff;text-decoration:none}
+.tool-cards b{display:block;margin-top:12px;font:700 20px/1.25 var(--head);letter-spacing:-.015em;color:var(--fs-aqua);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+body[data-tone=light] main .tool-cards a:hover b{text-decoration-thickness:2px}
+.tool-cards a:hover img{outline:2px solid var(--fs-aqua)}
+body[data-tone=light] main .tool-cards p{margin-top:4px;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
+body[data-tone=light] main .all-tools{margin-top:28px}
+.spot{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px clamp(32px,4.4vw,60px);align-items:center}
+.spot-pic{margin:0;min-width:0}.spot-view{position:relative}
+.spot-view img,.spot-view svg{display:block;width:100%;height:auto;border-radius:3px}.spot-view svg{position:absolute;inset:0}
+.spot-view span{position:absolute;padding:3px 8px;border-radius:3px;background:#071b30;color:#fff;font:650 14px/1.3 var(--sans);transform:translate(-50%,-50%)}
+body[data-tone=light] main .spot-pic figcaption{margin-top:8px;font:400 var(--t6)/1.5 var(--sans)!important;color:var(--fs-muted)}
+.bar-key{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:var(--t6)}
+body[data-tone=light] main .bar-key{margin-top:20px}
+.bar-key span:before{content:"";display:inline-block;width:14px;height:10px;margin-right:8px;background:var(--fs-teal)}.bar-key .was:before{background:#a9bfcd}
+.bars{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--fs-line)}
+body[data-tone=light] main .bars a{display:grid;grid-template-columns:168px minmax(0,1fr);gap:3px 16px;padding:11px 0;border-bottom:1px solid var(--fs-line);color:var(--fs-ink);text-decoration:none;font-size:var(--t5)}
+body[data-tone=light] main .bars a:hover b{text-decoration:underline;text-underline-offset:3px}
+.bars b{grid-row:1/3;align-self:center;font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;font:600 15px/18px var(--sans);font-variant-numeric:tabular-nums}
+.bar i{width:calc(var(--n)*.88);min-width:2px;height:13px;background:var(--fs-teal)}
+.bar.was{font-weight:400;color:var(--fs-muted)}.bar.was i{background:#a9bfcd}
+.near-card{padding:clamp(22px,2.6vw,34px);border-radius:6px;background:var(--fs-wash);align-self:start}
+body[data-tone=light] main .near-card .btn{margin-top:18px}
+#site-brief .finding{align-self:start}
+@media(max-width:999px){.tool-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}.spot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:599px){.tool-cards{gap:22px 14px}.tool-cards b{margin-top:9px;font-size:17px}body[data-tone=light] main .tool-cards p{font-size:15px;line-height:1.4}body[data-tone=light] main .bars a{grid-template-columns:104px minmax(0,1fr);font-size:16px}.bars b{line-height:1.25}}
+/* live Street View over the aerial */
+.street{position:relative;overflow:hidden;border-radius:3px}
+.street iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;transition:opacity .5s}
+.street[data-live] iframe{opacity:1}.street[data-free] iframe{pointer-events:auto}
+.street .street-photo{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .5s}
+.street[data-photo] .street-photo{opacity:1}
+.street-button{position:absolute;bottom:30px;left:12px;z-index:2;min-height:44px;padding:0 16px;border:1px solid #7393ad;border-radius:4px;background:#061524;color:#fff;font:600 15px/1.2 var(--sans);cursor:pointer}
+.street[data-street-photo]:not([data-free]) .street-button{top:12px;right:12px;bottom:auto;left:auto}
+.street-button:hover{background:#0f2c44}.street-button:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
+@media(max-width:599px){
+  .street[data-street]:not([data-street-photo]) img{aspect-ratio:4/3}
+  .street:not([data-free]) iframe{width:125%;height:125%;transform:scale(.8);transform-origin:0 0}
+}
+/* one matching research link after a story */
+.story-research{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px 28px;align-items:center;margin-top:44px;padding:22px 24px;border-radius:6px;background:var(--fs-navy)}
+.story-research:not(:has(img)){grid-template-columns:minmax(0,1fr)}
+.story-research img{display:block;width:100%;height:auto;border-radius:3px}
+body[data-tone=light] main .story-research h2{margin:0;font-size:var(--t3);line-height:1.2;color:#f6fbff}
+body[data-tone=light] main .story-research p{margin-top:6px;font-size:16px;line-height:1.5;color:#d5e3ee}
+body[data-tone=light] main .story-research .btn{margin-top:14px;min-height:46px;padding:10px 20px;border-color:var(--fs-aqua);background:var(--fs-aqua);color:var(--fs-navy)}
+@media(max-width:599px){.story-research{grid-template-columns:minmax(0,1fr);padding:18px}}

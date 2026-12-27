@@ -34,7 +34,7 @@
     const safe=client.eventPayload(detail.event,detail.properties||{});
     if(!safe)return null;
     const properties={};
-    for(const key of ['placement','status','section','method','record_type','result_count'])if(Object.hasOwn(safe.properties,key))properties[key]=safe.properties[key];
+    for(const key of ['placement','status','section','method','record_type','result_count','promo'])if(Object.hasOwn(safe.properties,key))properties[key]=safe.properties[key];
     return {name:safe.event,properties};
   }
   function install(w){

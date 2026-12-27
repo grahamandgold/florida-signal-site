@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from signed_feed import verify_envelope
 from publishing_site import build_site,media_file
 from meeting_snapshot import refresh_meetings,meeting_digest,choose_snapshot
+import research_data
 from bs4 import BeautifulSoup
 
 FEED='https://floridasignal.grahamandgold.com/api/publication-feed'
@@ -35,6 +36,14 @@ def fetch_meeting_snapshot(previous):
   current_meetings=None
  return choose_snapshot(current_meetings,previous)
 def decode(raw):return json.loads(raw)
+def install_research(work,destination):
+ # Today's file if this run rebuilt it, else the published one, else the reviewed copy in the shell. The dates travel inside it.
+ fresh=work/'research.json'
+ if not fresh.is_file():
+  try:fresh.write_bytes(get('https://thefloridasignal.com/'+research_data.FILE))
+  except (HTTPException,OSError,ValueError):return
+ target=destination/research_data.FILE;data=decode(fresh.read_bytes())
+ if data.get('version')==1 and data['through']>=decode(target.read_bytes())['through']:shutil.copyfile(fresh,target)
 def key(path):return Ed25519PublicKey.from_public_bytes(base64.b64decode(Path(path).read_text().strip(),validate=True))
 def current(public_key,minimum):
  e=decode(get(FEED));return e,verify_envelope(e,public_key,minimum_generation=minimum)
@@ -114,9 +123,12 @@ def main():
   e,projection=current(k,minimum)
   if not previous and identity(projection['articles'])!=bootstrap['articles']:raise ValueError('Initial cutover does not match the reviewed live articles')
   meetings=fetch_meeting_snapshot(previous.get('meeting_snapshot') if previous else None)
+  (args.work/'research.json').unlink(missing_ok=True)
+  research,research_changed=research_data.refresh(Path(__file__).resolve().parents[1],previous.get('research') if previous else None,args.work)
   (args.work/'envelope.json').write_text(json.dumps(e))
+  (args.work/'research-state.json').write_text(json.dumps(research))
   (args.work/'meetings.json').write_text(json.dumps(meetings))
-  changed=not previous or projection['manifest_hash']!=previous['signed_publication']['payload']['publication']['manifest_hash'] or meeting_digest(meetings)!=previous.get('meeting_hash')
+  changed=not previous or projection['manifest_hash']!=previous['signed_publication']['payload']['publication']['manifest_hash'] or meeting_digest(meetings)!=previous.get('meeting_hash') or research_changed
   if os.environ.get('GITHUB_OUTPUT'):
    with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('changed='+str(changed).lower()+'\n')
   print(json.dumps({'generation':projection['generation'],'approved_articles':len(projection['articles']),'changed':changed}))
@@ -134,12 +146,13 @@ def main():
   shell=gate_member_shell(args.shell,args.work/'reader-shell',args.members_active)
   result=build_site(ProjectionStore(projection),shell,args.destination,asset_files=assets,member_login_active=args.members_active,featured_article_id=args.featured_article or None)
   meetings=decode((args.work/'meetings.json').read_bytes());refresh_meetings(args.destination,meetings)
+  install_research(args.work,args.destination)
   from reader_edition import apply_edition, brand
   import homepage
   apply_edition(args.destination,projection,args.featured_article)
   homepage.install(args.destination,brand())
   verify_member_gate(args.destination,args.members_active)
-  state={'signed_publication':e,'meeting_hash':meeting_digest(meetings),'meeting_snapshot':meetings}
+  state={'signed_publication':e,'meeting_hash':meeting_digest(meetings),'meeting_snapshot':meetings,'research':decode((args.work/'research-state.json').read_bytes())}
   (args.destination/'publication-state.json').write_text(json.dumps(state,separators=(',',':')))
   print(json.dumps({k:result[k] for k in ('generation','manifest_hash','articles')}))
  else:

@@ -43,8 +43,8 @@
   async function subscribe(fetcher,base,payload,signal) {
     return signupResult(await jsonRequest(fetcher,base+'/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(payload),signal}));
   }
-  const EVENTS = new Set(['page_view','newsletter_cta','signup_email_step','newsletter_submit','newsletter_signup_saved','newsletter_error','signup_validation_error','record_search','map_search','contact_email_click','sample_request','tool_open','share_click','brief_inquiry','coverage_request']);
-  const ENUMS={placement:new Set(['header','mobile_menu','main','footer']),status:new Set(['synced','pending','local_only','api_error','required_topic','native_validation','available','unavailable']),section:new Set(['email','zip','topics','map','search','research']),method:new Set(['native','copy','email']),record_type:new Set(['permit'])};
+  const EVENTS = new Set(['page_view','newsletter_cta','signup_email_step','newsletter_submit','newsletter_signup_saved','newsletter_error','signup_validation_error','record_search','map_search','contact_email_click','sample_request','tool_open','share_click','brief_inquiry','coverage_request','intelligence_promo','research_tool','report_start']);
+  const ENUMS={placement:new Set(['header','mobile_menu','main','footer']),status:new Set(['synced','pending','local_only','api_error','required_topic','native_validation','available','unavailable']),section:new Set(['email','zip','topics','map','search','research']),method:new Set(['native','copy','email']),record_type:new Set(['permit']),promo:new Set(['overview','map','neighborhoods','property','nearby','spotlight','market','brief','story'])};
   function eventPayload(name,properties={},path='/',mobile=false) {
     if(!EVENTS.has(name))return null;
     const safe={device:mobile?'mobile':'desktop',source:'public-site-20261129'};
@@ -100,6 +100,15 @@
     }
     return {start,day,rows};
   }
+  // The same week's filings that have no location. Context for the map's count, so a failure never blocks the map.
+  async function unlocatedFilings(fetcher,start,day,signal) {
+    const url=new URL(RECORDS);
+    url.search=new URLSearchParams({select:'permit_type',and:'(applied_date.gte.'+start+',applied_date.lte.'+day+')',region:'eq.FTL',or:'(lat.is.null,lon.is.null)',order:'permit_number.asc',limit:'1000'});
+    const response=await fetcher(url.toString(),{headers:{apikey:PUBLIC_KEY},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
+    const rows=response.ok&&await response.json();
+    if(!Array.isArray(rows)||rows.length>=1000)throw Error('Filing count unavailable');
+    return {total:rows.length,paperwork:rows.filter(r=>r.permit_type==='Contractor Document Updates').length};
+  }
   function validDay(s){
     return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
   }
@@ -117,5 +126,5 @@
     }
     return {start,day,rows};
   }
-  return Object.freeze({fieldRecords,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,attribution,signupPayload,signupResult,subscribe,eventPayload,publicStories});
+  return Object.freeze({fieldRecords,unlocatedFilings,countyRecords,FREE_WEEKLY_ID,FREE_WEEKLY_DISPLAY_NAME,apiBase,cleanQuery,mapSearchUrl,attribution,signupPayload,signupResult,subscribe,eventPayload,publicStories});
 });

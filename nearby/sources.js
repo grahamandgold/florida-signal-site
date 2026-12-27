@@ -65,7 +65,7 @@
     ];
     const [layers,context]=await Promise.all([
       Promise.allSettled(checks.map(([,run])=>run())),
-      Promise.all([read(base+'ftl-neighborhoods.geojson'),read(base+'atlas-20261212.json')]).catch(()=>null)
+      Promise.all([read(base+'ftl-neighborhoods.geojson'),read(base+'atlas-20261212.json'),read(base+'research-data.json')]).catch(()=>null)
     ]);
     const records=new Map(),notes=[],issues=[];
     layers.forEach((layer,i)=>{
@@ -99,8 +99,10 @@
   }
   function areas(point,context){
     if(!context)return [];
-    const [geo,atlas]=context;
-    if(!Array.isArray(geo?.features)||!Array.isArray(atlas))return [];
+    const [geo,atlas,file]=context,research=window.FloridaSignalResearch;
+    if(!Array.isArray(geo?.features)||!Array.isArray(atlas)||!research)return [];
+    const span=research.window(research.check(file),90),count=layer=>research.tally(file,layer,span.start,span.end).areas;
+    const build=count('build'),demo=count('demo'),dates=research.dates(span.start,span.end);
     const names=new Set();
     for(const {geometry,properties} of geo.features){
       if(geometry?.type!=='Polygon')continue;
@@ -108,7 +110,7 @@
       if(inRing(point.lat,point.lon,edge)&&!holes.some(h=>inRing(point.lat,point.lon,h)))names.add(properties.OFFICIALNAME);
     }
     // The polygon collection and atlas in this context cover Fort Lauderdale only.
-    return atlas.filter(r=>names.has(r.official)).map(r=>({...r,city:'Fort Lauderdale'}));
+    return atlas.filter(r=>names.has(r.official)).map(r=>{const i=file.areas.indexOf(r.official.trim());return {...r,build:build[i],demo:demo[i],dates,city:'Fort Lauderdale'};});
   }
   window.NearbySources={load,areas,colors,title,dayLabel};
 })();

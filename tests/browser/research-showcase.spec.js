@@ -17,7 +17,7 @@ test('promotes actual source totals and dated graphics on the Research page',asy
   await expect(page.locator('[data-application-total]')).toHaveText('2');
   await expect(page.locator('.research-day')).toHaveCount(14);
   if(!finished)await expect(page.locator('[data-recording-date]')).toContainText('Nov. 20, 2026');
-  await expect(page.locator('main').getByRole('link',{name:finished?'Open the field map':'Open the full field map →'}).first()).toHaveAttribute('href','/fort-lauderdale/neighborhoods/');
+  await expect(page.locator('main a',{hasText:finished?'Open the field map':'Open the full field map →'}).first()).toHaveAttribute('href','/fort-lauderdale/neighborhoods/');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('unavailable sources remain unavailable rather than fabricated zero activity',async({page})=>{
@@ -47,7 +47,7 @@ test('value ranges, filing types and contractor totals have distinct accessible 
     return r.fulfill({json:[]});
   });
   await page.goto('/research/?view=developers#today');
-  await expect(page.locator('[data-snapshot-date]')).toContainText('snapshot updated Dec. 13, 2026.');
+  await expect(page.locator('[data-snapshot-date]')).toContainText('All permit records on file, updated Dec. 13, 2026.');
   expect(calls).toContain('700');
   expect(calls).not.toContain('1');
   expect(calls).not.toContain('40');
