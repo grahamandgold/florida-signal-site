@@ -26,6 +26,8 @@ jobs:
           /tmp/fs-reader-validation/bin/pip install --disable-pip-version-check -r publication-client/requirements.txt
           /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_official_meeting_source.py -v
           /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_meeting_publication.py -v
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_research_data.py -v
+          /tmp/fs-reader-validation/bin/python -m unittest discover -s tests -p test_daily_refresh.py -v
       - name: Build the candidate without deploying
         uses: actions/jekyll-build-pages@v1
         with:
@@ -54,6 +56,13 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           curl --fail --silent --retry 5 --retry-connrefused "$SITE_BASE_URL/publication-state.json" -o /dev/null
           npx --no-install playwright test tests/browser/published-reader.spec.js
+  data-refresh:
+    if: github.event_name == 'schedule'
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    uses: ./.github/workflows/data-refresh.yml
   database-clock-regression:
     runs-on: ubuntu-latest
     steps:

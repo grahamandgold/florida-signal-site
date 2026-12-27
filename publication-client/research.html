@@ -13,7 +13,7 @@
     <li><a href="/nearby/"><img src="/assets/site-20261129/snapshots/nearby.svg" width="640" height="400" alt="" loading="lazy"><b>What’s nearby</b></a><p>Permits, plans and FAA cases within a mile of a spot.</p><small>Permits in Fort Lauderdale. FAA cases countywide.</small></li>
     <li><a href="#today"><b>Filing trends</b></a><p>What’s being filed, and whether it’s rising or falling.</p><small>Fort Lauderdale. Applications through <span data-research-through>the last full day</span>.</small></li>
     <li><a href="/search/"><b>Permit search</b></a><p>Applications by address, contractor or type of work.</p><small>Fort Lauderdale.</small></li>
-    <li><a href="/research/?layer=plans#neighborhoods"><b>Planning requests</b></a><p>Early proposals, often months before a permit.</p><small>Fort Lauderdale. Requests through Dec. 11, 2026.</small></li>
+    <li><a href="/research/?layer=plans#neighborhoods"><b>Planning requests</b></a><p>Early proposals, often months before a permit.</p><small>Fort Lauderdale. Requests through <span data-plans-through></span>.</small></li>
     <li><a href="/meetings/"><b>Public meetings</b></a><p>Dates checked on the city’s own pages.</p><small>Fort Lauderdale boards.</small></li>
   </ul>
   <p class="ra-next">Not sure where to start? <a href="#parcel">Look up an address</a>. Looking outside Fort Lauderdale? County parcels, aerials and FAA cases cover all of Broward. For anything else, <a href="mailto:desk@thefloridasignal.com?subject=Coverage%20request">tell us where you need coverage</a>.</p>
@@ -35,7 +35,7 @@
 </div>
 <section class="ra-atlas" id="neighborhoods" data-tool="overview neighborhoods" aria-labelledby="ra-question">
   <div class="ra-start">
-    <p class="ra-tag">Fort Lauderdale, <span id="ra-dates">Sept. 14 – Dec. 12, 2026</span></p>
+    <p class="ra-tag">Fort Lauderdale, <span id="ra-dates"></span></p>
     <h2 id="ra-question" aria-live="polite">Where new construction is being proposed</h2>
     <p id="ra-finding"></p>
     <div class="ra-controls">
@@ -65,26 +65,22 @@
 <section id="places" data-tool="overview neighborhoods">
   <div class="ra-title"><div><p class="ra-tag">Fort Lauderdale</p><h2>What the records reveal</h2></div></div>
   <div class="ra-notes">
-    <article><p class="ra-tag">Flagler Village, June 16 – Dec. 11, 2026</p><h3>Development plans on vacant commercial land</h3>
+    <article data-finding="planning.vacant"><p class="ra-tag"></p><h3>Development plans on vacant commercial land</h3>
       <div class="ra-blocks" aria-hidden="true"></div>
-      <p>City planners received early requests tied to seven Flagler Village parcels. Two of them were among the 77 classified as vacant commercial land in July. A request is a first conversation with the city, not an approval.</p>
-      <button data-pick="plans" data-place="Flagler Village">See planning requests on the map ↑</button>
+      <p data-finding-text></p>
+      <button data-pick="plans">See planning requests on the map ↑</button>
     </article>
-    <article><p class="ra-tag">Citywide, Sept. 14 – Dec. 12, 2026</p><h3>Impact protection in window and door filings</h3>
-      <div class="ra-stack"><span>370 window and door applications</span><span>308 with a description</span><span>224 mention impact</span></div>
-      <p>Among applications with a description, nearly three in four mention “impact.” They cover 190 addresses. The wording alone can’t show what was installed.</p>
-      <button data-pick="impact" data-place="Poinsettia Heights">See impact mentions on the map ↑</button>
+    <article data-finding="impact.mentions"><p class="ra-tag"></p><h3>Impact protection in window and door filings</h3>
+      <div class="ra-stack"></div>
+      <p data-finding-text></p>
+      <button data-pick="impact">See impact mentions on the map ↑</button>
     </article>
     <article id="ra-paired"><p class="ra-tag" data-paired-dates>Citywide</p><h3 data-paired-title>Addresses with both demolition and construction filings</h3>
       <div class="ra-compare" data-paired-bars></div>
       <p data-paired-text>An address with both filings may be headed for a full rebuild, or the two could cover different work. Check each file.</p>
       <button data-pick="paired">See both filings on the map ↑</button>
       <details class="ra-details ra-timeline" id="ra-sequence"><summary>Two filing timelines, start to finish</summary>
-        <p>Two Victoria Park addresses had both kinds of applications this fall. The order differed. These are individual cases, not a pattern.</p>
-        <div class="ra-track"><b>Demolition filed first, 2 days apart</b>
-          <div class="ra-events"><p>Oct. 19, 2026: demolition<code>BLD-GEN-26100390</code></p><p>Oct. 21, 2026: new construction<code>BLD-GEN-26100430</code></p></div></div>
-        <div class="ra-track"><b>Construction filed first, 55 days apart</b>
-          <div class="ra-events"><p>Sept. 29, 2026: new construction<code>BLD-GEN-26090527</code></p><p>Nov. 23, 2026: demolition<code>BLD-GEN-26110508</code></p></div></div>
+        <p data-timelines></p>
         <p>A shared address doesn’t show that the work is related or approved.</p>
       </details>
     </article>
@@ -115,7 +111,7 @@
       <label class="ra-choice">Nearby records<select id="ra-radius"><option value=".25">¼ mile</option><option value=".5" selected>½ mile</option><option value="1">1 mile</option></select></label>
       <div id="ra-nearby" aria-live="polite"></div>
       <a href="/nearby/">Search nearby records by distance →</a>
-      <p class="ra-fine">Distances run from the center of the selected lot. This list is a sample, and dates differ by source. Not every property has permits, plans or reporting here. <a href="#methodology">See coverage</a></p>
+      <p class="ra-fine">Distances run from the center of the selected lot. This list covers building permit applications from the last 30 days in Fort Lauderdale, FAA cases from the last 90 days and selected planning requests. Not every property has permits, plans or reporting here. <a href="#methodology">See coverage</a></p>
       <p class="ra-brief"><b>Researching a specific property?</b> <a id="ra-brief" href="/site-brief/#request">Request a detailed Site Brief</a></p>
     </div>
   </div>
@@ -135,10 +131,10 @@
 <section id="methodology">
   <h2>What these tools count</h2>
   <details class="ra-details"><summary>Sources, dates and limits</summary>
-   <p><b>Building work.</b> New construction, demolition, alterations, additions, pools, waterfront work, windows and doors, re-roofing, shutters and generators come from Fort Lauderdale’s permit system. We rebuild the counts once a day. <span id="ra-method-dates"></span> The date used is the day an application was filed. An application isn’t a permit, a construction start or finished work.</p>
+   <p><b>Building work.</b> New construction, demolition, alterations, additions, pools, waterfront work, windows and doors, re-roofing, shutters and generators come from Fort Lauderdale’s permit system. We rebuild the counts every morning. <span id="ra-method-dates"></span> The date used is the day an application was filed. An application isn’t a permit, a construction start or finished work.</p>
    <p><b>How we count.</b> The city sometimes gives one application a temporary number and then a final one. We count it once. Neighborhood figures count addresses, so a condo tower counts once however many units file. Share compares each type with all addresses that filed any of these types in the same area. Areas with fewer than 10 are hatched.</p>
    <p><b>Comparing periods.</b> We compare a period only with the same number of days just before it. We don’t compare with dates before May 1, 2026, because the city’s earlier records use vaguer labels: many dock and pool permits were filed under “Structural Permit.” That also rules out year-over-year figures for now. We hold back a change when records are missing from either period, and we don’t give a percentage when the earlier count is under 20.</p>
-   <p><b>Fixed snapshots.</b> Three sets don’t update daily. Planning requests cover June 16 through Dec. 11, 2026. Impact mentions cover Sept. 14 through Dec. 12, 2026, because the city’s detailed descriptions arrive late. Vacant land uses the county’s property types as of July 19, 2026, which say nothing about whether land is for sale or can be developed.</p>
+   <p><b>Fixed snapshots.</b> Three sets don’t update daily. Planning requests cover <span data-fixed="plans"></span>. Impact mentions cover <span data-fixed="impact"></span>, because the city’s detailed descriptions arrive late. Vacant land uses the county’s property types as of <span data-fixed="land"></span>, which say nothing about whether land is for sale or can be developed.</p>
    <p><b>Areas.</b> Points fall within <a href="https://gis.fortlauderdale.gov/arcgis/rest/services/GeneralPurpose/gisdata/MapServer/61">Fort Lauderdale association boundaries</a>. Some overlap or leave gaps, so neighborhood figures won’t add up to the city total. Zero means no match in the records we have. County deeds aren’t included.</p>
    <p><a href="/about/#methodology">How we report</a> · <a href="https://aca-prod.accela.com/FTL/Default.aspx">City records</a> · <a href="https://www.broward.org/RecordsTaxesTreasury/Records/Pages/PublicRecordsSearch.aspx">County records</a> · <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">Census TIGER/Line basemap</a></p>
   </details>

@@ -70,28 +70,28 @@ class Compile(unittest.TestCase):
 
 
 class Refresh(unittest.TestCase):
-    OLD = {'built': '2026-08-01', 'collected': '2026-07-31T22:00:00', 'digest': 'x'}
+    OLD = {'built': '2026-08-01T05:10', 'collected': '2026-08-01T22:00:00', 'digest': 'x'}
 
-    def run_at(self, hour, minute=2, state=OLD, marker='2026-08-01T22:00:03', build=None):
-        now = datetime(2026, 8, 2, hour + 4, minute, tzinfo=timezone.utc)
-        with tempfile.TemporaryDirectory() as work, mock.patch.object(D, 'read', return_value=[{'updated_at': marker}]) as read, \
-                mock.patch.object(D, 'build', **(build or {'return_value': {'built': '2026-08-02', 'collected': '2026-08-01T22:00:01', 'n': 1}})) as made:
-            result = D.refresh(ROOT, state, work, now)
-            return result, read.call_count, made.call_count, (Path(work) / 'research.json').is_file()
+    def due(self, day, hour, minute=0, seen='2026-08-01T22:00:00', state=OLD):
+        return D.due(state, seen, datetime(2026, 8, day, hour, minute, tzinfo=D.ZONE))
 
-    def test_rebuilds_once_when_the_source_moved(self):
-        (state, changed), _, made, wrote = self.run_at(7)
-        self.assertEqual((state['built'], changed, made, wrote), ('2026-08-02', True, 1, True))
-        self.assertEqual(self.run_at(8, state=state)[1:], (0, 0, False))
+    def test_every_morning_after_five_and_whenever_records_land(self):
+        self.assertEqual(self.due(2, 4, 59), '')
+        self.assertEqual(self.due(2, 5), 'morning rebuild')
+        self.assertEqual(self.due(2, 11, 37), 'morning rebuild')  # A late start still counts.
+        self.assertEqual(self.due(2, 5, 30, state={**self.OLD, 'built': '2026-08-02T05:01'}), '')
+        self.assertEqual(self.due(2, 1, 12, seen='2026-08-01T22:11:56'), 'new records')
+        self.assertEqual(self.due(2, 14, 47, seen='2026-08-02T08:03:00', state={**self.OLD, 'built': '2026-08-02T05:01'}), 'new records')
 
-    def test_waits_for_morning_the_top_of_the_hour_and_new_records(self):
-        self.assertEqual(self.run_at(3)[1:3], (0, 0))
-        self.assertEqual(self.run_at(9, minute=25)[1:3], (0, 0))
-        self.assertEqual(self.run_at(9, marker=self.OLD['collected'])[1:3], (1, 0))
+    def test_never_reads_while_the_nightly_report_is_loading(self):
+        for hour, minute in ((21, 50), (22, 12), (23, 14)):
+            self.assertEqual(self.due(2, hour, minute, seen='2026-08-02T22:11:56'), '')
+        self.assertEqual(self.due(2, 23, 15, seen='2026-08-02T22:11:56'), 'new records')
 
-    def test_a_failed_source_keeps_the_published_file(self):
-        (state, changed), _, _, wrote = self.run_at(7, build={'side_effect': OSError('down')})
-        self.assertEqual((state, changed, wrote), (self.OLD, False, False))
+    def test_next_refresh_follows_eastern_time_through_a_clock_change(self):
+        self.assertEqual(D.upcoming(datetime(2026, 11, 1, 5, 30, tzinfo=timezone.utc)), '2026-11-01T05:00')
+        self.assertEqual(D.upcoming(datetime(2026, 11, 1, 10, 30, tzinfo=timezone.utc)), '2026-11-01T23:15')
+        self.assertEqual(D.upcoming(datetime(2026, 11, 2, 4, 30, tzinfo=timezone.utc)), '2026-11-02T05:00')
 
 
 if __name__ == '__main__':

@@ -103,6 +103,7 @@
     if(!Array.isArray(geo?.features)||!Array.isArray(atlas)||!research)return [];
     const span=research.window(research.check(file),90),count=layer=>research.tally(file,layer,span.start,span.end).areas;
     const build=count('build'),demo=count('demo'),dates=research.dates(span.start,span.end);
+    const planned=research.fixedDates(file,'plans');research.useFixed(file,atlas);
     const names=new Set();
     for(const {geometry,properties} of geo.features){
       if(geometry?.type!=='Polygon')continue;
@@ -110,7 +111,7 @@
       if(inRing(point.lat,point.lon,edge)&&!holes.some(h=>inRing(point.lat,point.lon,h)))names.add(properties.OFFICIALNAME);
     }
     // The polygon collection and atlas in this context cover Fort Lauderdale only.
-    return atlas.filter(r=>names.has(r.official)).map(r=>{const i=file.areas.indexOf(r.official.trim());return {...r,build:build[i],demo:demo[i],dates,city:'Fort Lauderdale'};});
+    return atlas.filter(r=>names.has(r.official)).map(r=>{const i=file.areas.indexOf(r.official.trim());return {...r,build:build[i],demo:demo[i],dates,planned,city:'Fort Lauderdale'};});
   }
   window.NearbySources={load,areas,colors,title,dayLabel};
 })();

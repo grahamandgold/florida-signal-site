@@ -20,7 +20,8 @@
       "captured": "May 2024",
       "title": "The Vue from North Ocean Boulevard",
       "fov": 110
-    }
+    },
+    "near": "The Vue condo"
   },
   "hall-of-fame": {
     "lat": 26.1164,
@@ -32,7 +33,8 @@
     "sha256": "c441efdbb6e93540a9574fab3253aae359ff8d2bc44363645d34ddc8e3479cdd",
     "article": "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1",
     "revision": "rev_01M8QT8PQ1PN15XXF96VM6B388",
-    "area": "Swimming Hall of Fame waterfront"
+    "area": "Swimming Hall of Fame waterfront",
+    "near": "the Swimming Hall of Fame"
   },
   "hallandale": {
     "lat": 25.987,
@@ -100,7 +102,8 @@
     "sha256": "6b6b9dfe5727468072a83f2cc60c5efbc15a63610fb0b449f4da2cbe66ba945c",
     "article": "fsa_01M8Q3HK18Y6HKSVFWWPVEMTA3",
     "revision": "rev_01M8S6BF8VGAQ6TACMJGK4454B",
-    "area": "SW 29th Avenue, blocks 1700 and 1800"
+    "area": "SW 29th Avenue, blocks 1700 and 1800",
+    "near": "the SW 29th Avenue lots"
   },
   "sistrunk": {
     "lat": 26.12917,
@@ -112,7 +115,8 @@
     "sha256": "5cd66e7dff1e7ed7882dd6b239f047d2890a48f77e5b8acf30a9e3cd7b73eb42",
     "article": "fsa_01M8Q3HK18J09H0RJ6XJD7QEGQ",
     "revision": "rev_01M8S6BF8S417JM17278FKANTT",
-    "area": "Sistrunk Boulevard near NW Eighth Avenue"
+    "area": "Sistrunk Boulevard near NW Eighth Avenue",
+    "near": "the Sistrunk View site"
   },
   "north-federal": {
     "lat": 26.202871,
@@ -124,7 +128,8 @@
     "sha256": "c4869b5eee3b45e80c5dcf1f1bc5e6165ec443335bb52106bb3a015e3af25149",
     "article": "fsa_01M8Q3HK18YE73423CDV6G6YF7",
     "revision": "rev_01M8QT8PQ0C18KC125MYJZJQT9",
-    "area": "6000 N. Federal Highway"
+    "area": "6000 N. Federal Highway",
+    "near": "6000 N. Federal Highway"
   },
   "english-park": {
     "lat": 26.139714,
@@ -147,7 +152,8 @@
     "sha256": "4f1fd1573cd6c31de1284f11b31b6c8c4877fd4461c519c324767f91bcc795c3",
     "article": "fsa_01M8Q3HK18H406JYF4WAAD3T28",
     "revision": "rev_01M8QT8PQ01E1BVW90J6CM5VFY",
-    "area": "6301 NW Fifth Way"
+    "area": "6301 NW Fifth Way",
+    "near": "6301 NW Fifth Way"
   },
   "adderley": {
     "lat": 26.128586,
@@ -159,7 +165,8 @@
     "sha256": "7cb63835a6e6150cfb7662cfb00d637e4cbab6d331a6d2050b2fcece69d550e6",
     "article": "fsa_01M8Q3HK18W9CH4PAW60PPPR82",
     "revision": "rev_01M8QT8PQ0B98000JQRTTQ652K",
-    "area": "501 NW Seventh Avenue"
+    "area": "501 NW Seventh Avenue",
+    "near": "501 NW Seventh Avenue"
   },
   "broward": {
     "lat": 26.136,

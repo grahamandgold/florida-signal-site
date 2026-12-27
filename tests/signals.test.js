@@ -78,8 +78,8 @@ ok("caveat denies construction implication", /does NOT mean construction has sta
 ok("height surfaced", /240 ft/.test(crane.evidence_summary || ""), crane.evidence_summary);
 ok("source url built", /oeaaa\.faa\.gov/.test(crane.source_record_url || ""));
 const dated=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/site-20261129/broward-sample.json'),'utf8'));
-ok('all dated markers pass the county polygon',Object.values(dated).flat().every(r=>V.inBroward(r[2],r[3])));
-ok('104 separate FAA cases remain',new Set(dated.faa.map(r=>r[0])).size===104);
+ok('all dated markers pass the county polygon',['planning','permits','faa','early'].flatMap(k=>dated[k]).every(r=>V.inBroward(r[2],r[3])));
+ok('each FAA case is listed once',dated.faa.length>0&&new Set(dated.faa.map(r=>r[0])).size===dated.faa.length);
 ok('Aventura is outside the county despite the source flag',!V.build({...faaCrane,lat:25.963167,lon:-80.149417},'faa').public_eligibility);
 ok('Miami Gardens area is outside',!V.inBroward(25.958578,-80.212));
 ok('Hallandale Beach stays in',V.inBroward(25.983955,-80.140766));

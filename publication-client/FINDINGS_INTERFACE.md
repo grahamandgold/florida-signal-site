@@ -1,4 +1,33 @@
-# Reviewed findings and homepage controls
+# Findings, reviewed findings and homepage controls
+
+## findings.json: one source for every output
+
+`https://thefloridasignal.com/findings.json` holds every recurring number and headline, rebuilt with the site. The homepage and the Research page read the same file. GrahamFetch graphics, newsletters, scripts, story tips and briefs should read it instead of counting again.
+
+- `through`, `collected`, `built` and `next` say how current it is. `digest` matches the counts file.
+- Each finding has an `id` that never changes (`applications.build.90`, `market.30`, `filings.7`, `both.90`), its dates, what was counted (`basis`), the ranking, and ready wording in `headline` and `change`.
+- Use a finding only when `usable` is true. `hold` says why not.
+- State a change only with the wording in `change`. If `comparable` is false, there is no change to report.
+- "Applications" are never permits issued, work started or projects finished. `addresses` counts buildings once.
+- Pictures that match the findings: `/assets/site-20261129/snapshots/neighborhoods.svg`, `heat.svg` and `nearby.svg`.
+
+`findings.py` makes it with arithmetic and fixed sentences. No AI calls.
+
+## Backend count feed (needed)
+
+Planning requests, impact mentions and vacant land come from tables the public site can't read, and shouldn't. The site accepts counts instead. Add a `research` key to the `payload` of the public `dashboard_cache` row, in the job that already builds it:
+
+```json
+{
+  "version": 1,
+  "plans":  {"from": "YYYY-MM-DD", "through": "YYYY-MM-DD", "areas": {"Official association name": [parcels_with_requests, of_those_vacant_commercial]}},
+  "impact": {"from": "YYYY-MM-DD", "through": "YYYY-MM-DD", "applications": 0, "described": 0, "mention": 0, "addresses": 0,
+             "areas": {"Official association name": [addresses_with_window_applications, addresses_mentioning_impact]}},
+  "land":   {"through": "YYYY-MM-DD", "areas": {"Official association name": [parcels, vacant_residential, vacant_commercial, vacant_industrial]}}
+}
+```
+
+Use the queries in `atlas-planning.sql`, `atlas-permit.sql` and `atlas-parcel.sql` with rolling dates, and the names in `ftl-neighborhoods.geojson`. Leave out areas with zero. Counts only: no parcel numbers, names or addresses. `through` must be the last day fully collected. The site checks names, dates and totals, ignores a bad part, and shows a good one on the next rebuild. No site change is needed.
 
 ## How reviewed findings can join later
 

@@ -1,0 +1,66 @@
+name: Morning data refresh
+# GitHub starts scheduled jobs late, sometimes by hours, and skips some. City records land by about 10:30 p.m.,
+# so any one of these starts before 5 a.m. puts the new day on the site in time. The hourly site check calls this too.
+on:
+  schedule:
+    - cron: '23 23 * * *'
+      timezone: 'America/New_York'
+    - cron: '47 0 * * *'
+      timezone: 'America/New_York'
+    - cron: '13 2 * * *'
+      timezone: 'America/New_York'
+    - cron: '37 3 * * *'
+      timezone: 'America/New_York'
+    - cron: '2 5 * * *'
+      timezone: 'America/New_York'
+    - cron: '34 5 * * *'
+      timezone: 'America/New_York'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  issues: write
+concurrency:
+  group: florida-signal-data-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compare the live site with its sources
+        id: check
+        run: python3 publication-client/refresh_health.py --output "$GITHUB_OUTPUT"
+      - name: Start the publisher when newer records are waiting
+        if: steps.check.outputs.due == 'true'
+        run: |
+          recent="$(gh run list --workflow approved-publication.yml --limit 10 --json createdAt,event --jq '[.[] | select(.event != "schedule" and (now - (.createdAt | fromdateiso8601)) < 1500)] | length')"
+          if [ "$recent" = 0 ]; then gh workflow run approved-publication.yml --ref main; fi
+          for _ in $(seq 24); do
+            sleep 25
+            : > /tmp/refresh-check
+            python3 publication-client/refresh_health.py --output /tmp/refresh-check > /dev/null || true
+            if grep -q '^due=false$' /tmp/refresh-check; then break; fi
+          done
+      - name: Report
+        id: report
+        run: |
+          python3 publication-client/refresh_health.py --output "$GITHUB_OUTPUT" > /tmp/report.md
+          cat /tmp/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open, update or close the data incident
+        run: |
+          title='Public data refresh needs attention'
+          number="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')"
+          if [ "${{ steps.report.outputs.attention }}" = true ]; then
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file /tmp/report.md; else gh issue create --title "$title" --body-file /tmp/report.md; fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Recovered. $(sed -n 3p /tmp/report.md)"
+          fi

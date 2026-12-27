@@ -48,3 +48,21 @@ test('the checked-in file is whole and carries no address, name or permit number
   live.filings.forEach((n, i) => assert.ok(live.mapped[i] <= n));
   assert.doesNotMatch(JSON.stringify({ ...live, areas: [] }), /BLD-|[A-Z]{2,} (AVE|ST|BLVD)/);
 });
+test('the page and the shared findings file reach the same counts, leaders and wording', () => {
+  const run = `import sys,json;from datetime import datetime,timezone
+sys.path.insert(0,'publication-client');import findings as F,research_data as D
+data=json.load(open(D.FILE));print(json.dumps([F.applications(data,k,d) for d in F.PERIODS for k in F.WORK]+[F.rebuilds(data)]))`;
+  const made = JSON.parse(require('node:child_process').execFileSync('python3', ['-c', run], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 24 }));
+  assert.equal(made.length, 41);
+  for (const f of made.slice(0, 40)) {
+    const layer = f.id.split('.')[1], w = R.window(live, f.days), t = R.tally(live, layer, w.start, w.end);
+    const c = R.compare(live, layer, w.start, w.end, (a, b) => R.tally(live, layer, a, b).applications);
+    assert.deepEqual([w.start, w.end, t.applications, t.addresses], [f.from, f.through, f.applications, f.addresses], f.id);
+    assert.equal(R.sentence(c, f.days), f.change, f.id);
+    assert.equal(c.percent ?? null, f.change_percent, f.id);
+    const top = Math.max(...t.areas);
+    assert.deepEqual([top, t.areas.filter(n => n === top && n).length], [f.leader_addresses, f.leaders.length], f.id);
+  }
+  const both = made[40], w = R.window(live, 90), pair = R.both(live, 'build', 'demo', w.start, w.end);
+  assert.deepEqual([pair.addresses, Math.max(...pair.areas)], [both.addresses, both.leader_addresses]);
+});

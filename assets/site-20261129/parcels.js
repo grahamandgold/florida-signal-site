@@ -95,7 +95,7 @@
     hits.sort((a,b)=>a.distance-b.distance);
     box.replaceChildren();
     const status=document.createElement('p');
-    status.textContent=hits.length?`${hits.length} in this sample`:'No matches in this sample.';
+    status.textContent=hits.length?`${hits.length} found`:'None found at this distance.';
     box.append(status);
     for(const {label,r,distance,kind} of hits){
       const link=document.createElement('a');

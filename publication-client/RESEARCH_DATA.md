@@ -2,18 +2,22 @@
 
 Last reviewed Dec. 26, 2026.
 
-| Tool | Source | Built or live | Window | Area | Known limits |
-|---|---|---|---|---|---|
-| Compare neighborhoods, Filing trends table, homepage activity chart and previews | Public permit records, through `research_data.py` | Rebuilt once a day into `research-data.json` | May 1, 2026 to the last full day collected | Fort Lauderdale, 86 association areas | Missing same-day permits Nov. 2–18, 2026 |
-| Planning requests, Plans on vacant commercial land | City planning pre-applications, `atlas-20261212.json` | Fixed | June 16 – Dec. 11, 2026 | Fort Lauderdale | The planning feed (`pdmr`) has reported an error since Dec. 11 |
-| Impact mentions | City permit detail text, `atlas-20261212.json` | Fixed | Sept. 14 – Dec. 12, 2026 | Fort Lauderdale | Only 18 of 87 December window and door records had detail text on Dec. 26 |
-| Vacant land | County property types, `atlas-20261212.json` | Fixed | July 19, 2026 | Fort Lauderdale | Not a statement about availability or zoning |
-| Homepage map, heat map | Public permit records | Live query | Last seven full days | Fort Lauderdale | Only filings with a location |
-| Activity map pins | Public permit records | Live query | Newest 700 this month | Fort Lauderdale | A sample, and labeled as one |
-| Filings by day | Public permit records | Live query | 14 calendar days | Fort Lauderdale | Days after the last full collection are marked "not yet" |
-| Property values, common filings, contractors | `dashboard_cache` | Live query of a daily snapshot | All records on file | Fort Lauderdale | A property can appear more than once |
-| Property lookup | County parcel service | Live query | Current county map, 2025 aerials | Broward County | The nearby list is a fixed sample |
-| What's nearby | Permits, FAA cases, selected planning records | Live query | 7 days, 90 days, selected | Permits in Fort Lauderdale, FAA countywide | |
+| On the site | Source | How it updates | Weak point |
+|---|---|---|---|
+| Homepage preview pictures, captions, activity chart and headline | Public permit records | Rebuilt overnight and every morning | GitHub starts jobs late |
+| Research headline, ranking, neighborhood map, comparisons (7, 30, 90, 180 days) | Same file | Same | Same |
+| Demolition and construction finding, filing timelines | Same rows, matched by exact address | Same | A shared address isn't proof of one project |
+| Story research cards | Same file | Same | None of their own |
+| Property lookup's nearby list | Permits (30 days), FAA (90 days), hand-picked planning requests | Same, except planning | Planning entries are chosen by hand |
+| Homepage map, heat map | Public permit records | Live in the browser, for the file's last seven full days | Database timeouts show "unavailable," never zero |
+| Activity map pins | Public permit records | Live, newest 700 in 31 days | A sample, and labeled as one |
+| Filings by day | Public permit records | Live. Unfinished days read "not yet" | Same |
+| Property values, common filings, contractors | `dashboard_cache` | Live. The backend rebuilds it daily | Backend job |
+| What's nearby | Permits, FAA cases, hand-picked planning requests | Live, except planning | FAA hides itself if its source is stale |
+| Public meetings | City calendar service, checked against `city_calendar.json` | Every publishing run | The hand-checked list needs a look every 45 days |
+| Planning layers, plans on vacant land | Private planning records | Held at the dates in `held_findings.json` | Needs the count feed in FINDINGS_INTERFACE.md |
+| Impact mentions | Private permit descriptions | Held | Same |
+| Vacant land | County parcel table | Held | Too large to count through the public connection |
 
 ## Counting rules
 
@@ -31,4 +35,13 @@ Last reviewed Dec. 26, 2026.
 
 ## Refresh
 
-`client.py fetch` runs with every scheduled publishing check. After 6 a.m. Eastern, in the first ten minutes of an hour, it asks the public dashboard row whether records are newer than the published file. If so, it rebuilds the file, and the site publishes once. The schedule itself is unchanged.
+1. The city's nightly report lands about 10:10 p.m. Eastern and mirrors in batches. Nothing is read between 9:50 and 11:15 p.m.
+2. Any publishing run after that sees newer records and rebuilds. The first run after 5 a.m. rebuilds again even if nothing is new, which picks up corrections and added locations.
+3. `data-refresh.yml` starts several times overnight and the hourly site check calls it too, because GitHub starts scheduled jobs hours late. Between Dec. 7 and Dec. 26, 2026 at least one of two scheduled jobs started between 11 p.m. and 5 a.m. on 18 of 20 nights.
+4. The counts file, the nearby list and `findings.json` are published together or not at all. A new file is refused if it ends earlier than the published one or if more than 2 percent of older filings, locations or applications have vanished.
+5. The last day shown is the one before the latest import. About 5 percent of a day's filings arrive the next night. An ordinary weekday far below its usual volume is held back too. City holidays are expected to be quiet.
+6. A failure leaves the last verified files in place with their own dates.
+
+## Health report
+
+`python3 publication-client/refresh_health.py` prints it. The "Morning data refresh" workflow puts it in each run's summary, starts the publisher when records are waiting, and opens or closes one issue titled "Public data refresh needs attention." Source status comes from the existing `/api/data-health` feed.

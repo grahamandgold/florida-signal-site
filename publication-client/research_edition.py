@@ -1,9 +1,14 @@
 """Unify the research entry points after the approved reader is rendered."""
 
 import json
+from datetime import date
+from html import escape as E
 from pathlib import Path
 
 from bs4 import BeautifulSoup as Soup
+
+import findings
+import research_data as D
 
 OLD = "/fort-lauderdale/graphics/"
 NEW = "/research/"
@@ -16,6 +21,66 @@ def navigation(doc):
     for a in doc.select("a[href]"):
         if a["href"].startswith(OLD) and "?embed=" not in a["href"]:
             a["href"] = NEW + a["href"][len(OLD):]
+
+
+def fill(doc, out):
+    """Every number, name and date on Research, from the shared findings. A finding with no records drops off the page."""
+    data = json.loads((out / D.FILE).read_text())
+    single = json.loads((out / D.RECORD_FILE).read_text())
+    found = findings.index(json.loads((out / findings.FILE).read_text()))
+    day = date.fromisoformat
+    through = D.ap(day(data["through"]))
+    for slot in doc.select("[data-research-through]"):
+        slot.string = through
+    doc.select_one("#ra-method-dates").string = f"They run from {D.ap(day(data['from']))} through {through}, the last full day collected."
+    lead = found["applications.build.90"]
+    doc.select_one("#ra-dates").string = D.dates(day(lead["from"]), day(lead["through"]))
+    doc.select_one("#ra-finding").string = lead["headline"]
+    doc.select_one("#ra-change").string = f"Citywide applications: {lead['applications']:,}. {lead['change']}"
+    fixed = data["fixed"]
+    doc.select_one("[data-plans-through]").string = D.ap(day(fixed["plans"]["through"]))
+    for slot in doc.select("[data-fixed]"):
+        part = fixed[slot["data-fixed"]]
+        slot.string = (D.ap(day(part["from"])) + " through " if part.get("from") else "") + D.ap(day(part["through"]))
+    for card in doc.select("[data-finding]"):
+        f = found.get(card["data-finding"])
+        if not f:
+            card.decompose()
+            continue
+        plans = f["id"] == "planning.vacant"
+        card.select_one(".ra-tag").string = f"{f['area'] if plans else 'Citywide'}, {f['period']}"
+        card.select_one("[data-finding-text]").string = f"{f['headline']} {f['detail']} {f['limits']}"
+        card.button["data-place"] = f["area"]
+        blocks = card.select_one(".ra-blocks")
+        if blocks and f["vacant"] > 77:
+            blocks.decompose()
+        elif blocks:
+            blocks.append(Soup("".join(f'<i style="background:{"#ffcf78" if i < f["on_vacant"] else "#29516a"}"></i>' for i in range(f["vacant"])), "html.parser"))
+        stack = card.select_one(".ra-stack")
+        if stack:
+            stack.append(Soup(f"<span>{f['applications']:,} window and door applications</span><span>{f['described']:,} with a description</span><span>{f['mention']:,} mention impact</span>", "html.parser"))
+    timelines(doc, single.get("timelines") or [])
+
+
+def timelines(doc, pairs):
+    slot = doc.select_one("[data-timelines]")
+    if not pairs:
+        doc.select_one("#ra-sequence").decompose()
+        return
+    work = {"demo": ("Demolition", "demolition"), "build": ("Construction", "new construction")}
+    where = [D.short(p["area"]) for p in pairs if p["area"]]
+    place = f" in {findings.names(sorted(set(where)))}" if len(where) == len(pairs) else ""
+    if len(pairs) == 1:
+        slot.string = f"One address{place} had both kinds of applications in the last 180 days. This is an individual case, not a pattern."
+        doc.select_one("#ra-sequence summary").string = "One filing timeline, start to finish"
+    else:
+        slot.string = f"Two addresses{place} had both kinds of applications in the last 180 days. The order differed. These are individual cases, not a pattern."
+    tracks = []
+    for p in pairs:
+        order = [p["first"], "build" if p["first"] == "demo" else "demo"]
+        events = "".join(f"<p>{D.ap(date.fromisoformat(p[k][0]))}: {work[k][1]}<code>{E(p[k][1])}</code></p>" for k in order)
+        tracks.append(f'<div class="ra-track"><b>{work[p["first"]][0]} filed first, {p["days"]} {"day" if p["days"] == 1 else "days"} apart</b><div class="ra-events">{events}</div></div>')
+    slot.insert_after(Soup("".join(tracks), "html.parser"))
 
 
 def build(out, pages, stories=None):
@@ -80,6 +145,7 @@ def build(out, pages, stories=None):
     doc.main.append(
         Soup(Path(__file__).with_name("research.html").read_text(), "html.parser")
     )
+    fill(doc, out)
     doc.select_one("#ra-live").replace_with(live)
     link = doc.select_one("#ra-related a")
     if not (out / link["href"].strip("/") / "index.html").is_file():

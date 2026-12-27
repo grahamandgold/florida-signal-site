@@ -35,7 +35,7 @@
   ];
   const SNAPSHOT={plans:'June 16 – Dec. 11, 2026',overlap:'June 16 – Dec. 11, 2026',impact:'Sept. 14 – Dec. 12, 2026',vc:'July 19, 2026',vr:'July 19, 2026',vi:'July 19, 2026'};
   const EDITION='Sept. 14 – Dec. 12, 2026';
-  const PERIODS=[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[182,'Last 6 months'],[365,'Last 12 months']];
+  const PERIODS=[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[180,'Last 180 days'],[365,'Last 12 months']];
   const menu=$('#ra-layer'),chooser=$('#ra-hood'),map=$('#ra-map'),views=$('#ra-view'),copy=$('#ra-copy');
   const period=$('#ra-period'),trendPeriod=$('#ra-trend-period'),from=$('#ra-from'),to=$('#ra-to');
   const byName=(a,b)=>a.name.localeCompare(b.name);
@@ -272,6 +272,10 @@
   function init(rows,file){
     if(rows.length!==86)throw Error('Incomplete areas');
     data=rows;research=file;
+    if(file?.fixed){
+      R.useFixed(file,rows);
+      for(const [key,part] of Object.entries({plans:'plans',overlap:'plans',impact:'impact',vc:'land',vr:'land',vi:'land'}))SNAPSHOT[key]=R.fixedDates(file,part);
+    }
     if(file){window.fsResearchThrough=file.through;document.dispatchEvent(new Event('fs-research-file'));}
     for(const r of data){r.windowSnapshot=r.window;r.i=file?file.areas.indexOf(r.official.trim()):-1;}
     if(file&&data.some(r=>r.i<0))research=null;
@@ -305,7 +309,7 @@
       const options=PERIODS.filter(([n])=>R.window(research,n).start>=research.from).map(([n,t])=>`<option value="${n}">${t}</option>`).join('')+'<option value="custom">Choose dates…</option>';
       period.innerHTML=trendPeriod.innerHTML=options;
       for(const el of [from,to]){el.min=research.from;el.max=research.through;}
-      const asked=params.get('dates')||params.get('days');
+      const asked=params.get('dates')||params.get('days')?.replace(/^182$/,'180');
       if(!(asked&&(/_/.test(asked)||PERIODS.some(([n])=>String(n)===asked))&&setSpan(asked)&&span.start>=research.from))setSpan(90);
       const choose=el=>{
         if(el.value==='custom'){
@@ -372,7 +376,6 @@
     new ResizeObserver(()=>{if(map.clientWidth&&small!==(map.clientWidth<450)){small=!small;render()}}).observe(map);
     if(location.hash)showTool(true);
   }
-  $('.ra-blocks').innerHTML='<i></i>'.repeat(77);
   Promise.all([
     fetch('/assets/site-20261129/atlas-20261212.json').then(r=>r.json()),
     R.load().catch(()=>null)

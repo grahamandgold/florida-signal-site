@@ -163,7 +163,7 @@ test('trends hold back a change when records are missing or start too late', asy
   await expect(row('Re-roofing')).toContainText('Records missing');
   await expect(row('Re-roofing')).not.toContainText('%');
   await expect(page.locator('#ra-trend-gaps')).toContainText('never reached us');
-  await page.locator('#ra-trend-period').selectOption('182');
+  await page.locator('#ra-trend-period').selectOption('180');
   await expect(row('Demolition')).toContainText('No comparison');
   await expect(page.locator('#ra-trend-note')).toContainText('too early for a fair comparison');
 });
@@ -239,4 +239,28 @@ test('old graphic links lead to the appropriate section within Research',async (
   await page.goto('/fort-lauderdale/graphics/#place-lens');
   await expect(page).toHaveURL(/\/research\/#neighborhoods$/);
   await expect(page.locator('#ra-question')).toBeVisible();
+});
+
+test('a new leader in the daily file changes the ranking, the finding and the map without any page edit', async ({page}) => {
+  const file = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../assets/site-20261129/research-data.json'),'utf8'));
+  const target = file.areas.findIndex(a => a.startsWith('Rio Vista')), last = file.filings.length - 1;
+  for (let i = 0; i < 60; i++) file.applications.push([last - i % 30, 0, 900000 + i, target]);
+  await page.route('**/research-data.json*', r => r.fulfill({ json: file }));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/about/');
+    await page.goto('/research/#neighborhoods');
+    await expect(page.locator('#ra-finding')).toContainText('Rio Vista has the most');
+    await expect(page.locator('#ra-ranking b').first()).toHaveText(/^[6-9]\d$/);
+    await expect(page.locator('.ra-polys .ra-selected title')).toContainText('Rio Vista');
+  }
+});
+
+test('the nearby list and filing timelines carry the daily file’s dates', async ({page}) => {
+  await page.goto('/research/?parcel=504217100130#parcel');
+  await expect(page.locator('#ra-nearby')).toContainText('found');
+  await page.goto('/about/');
+  await page.goto('/research/#ra-sequence');
+  await expect(page.locator('#ra-sequence .ra-track').first()).toContainText(/filed first, \d+ days? apart/);
+  await expect(page.locator('#places')).not.toContainText('undefined');
 });

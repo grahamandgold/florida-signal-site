@@ -47,6 +47,18 @@
     const shared = (x, y) => [...x].filter(v => y.has(v)).length;
     return { addresses: shared(a.places, b.places), areas: a.sets.map((s, i) => shared(s, b.sets[i])) };
   }
+  // Planning, impact and vacant land come from counts with their own dates. Newer counts travel in the daily file.
+  function fixedDates(data, key) {
+    const part = data?.fixed?.[key];
+    return part ? part.from ? dates(part.from, part.through) : ap(part.through) : '';
+  }
+  function useFixed(data, rows) {
+    const put = { plans: ['plans', 'overlap'], impact: ['window', 'impact'], land: ['plots', 'vr', 'vc', 'vi'] };
+    for (const [key, names] of Object.entries(put)) {
+      const areas = data?.fixed?.[key]?.areas;
+      if (areas) for (const r of rows) names.forEach((name, i) => { r[name] = areas[r.official.trim()]?.[i] || 0; });
+    }
+  }
   function filings(data, start, end, key = 'filings') {
     return data[key].slice(Math.max(0, span(data.from, start) - 1), span(data.from, end)).reduce((n, x) => n + x, 0);
   }
@@ -76,5 +88,5 @@
     if (Math.abs(result.percent) < 10) return 'About the same as ' + prior + ', which had ' + before + '.';
     return way + ' ' + Math.abs(result.percent) + '% from ' + before + ' in ' + prior + '.';
   }
-  return Object.freeze({ FILE, SMALL, check, load, window, tally, both, filings, compare, sentence, overlaps, dates, ap, shift, span, valid, plural });
+  return Object.freeze({ FILE, SMALL, check, load, window, tally, both, filings, fixedDates, useFixed, compare, sentence, overlaps, dates, ap, shift, span, valid, plural });
 });
