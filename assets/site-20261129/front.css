@@ -27,6 +27,7 @@ body[data-edition] .ed-foot nav{display:flex;flex-wrap:wrap;gap:0 28px;justify-c
 body[data-edition] .ed-foot nav a{display:flex;align-items:center;min-height:44px;font:500 15px/1.3 var(--sans);color:#e0ecf8;text-decoration:none}
 body[data-edition] .ed-foot nav a:hover{text-decoration:underline}
 body[data-edition] .ed-foot p.small{grid-column:1/-1;margin:0;font:400 var(--t6)/1.6 var(--sans);color:#b9cddf}
+body[data-edition] .ed-foot p.small a{text-decoration:underline;text-underline-offset:3px}
 body[data-edition] footer:has(.ed-foot) .fs-analytics-settings{display:block;width:min(1200px,100% - 2*var(--gut));margin:4px auto 0;min-height:44px;padding:0;border:0;background:none;text-align:left;font:400 var(--t6)/1.4 var(--sans);color:#b9cddf;text-decoration:underline}
 @media(max-width:759px){.ed-foot{grid-template-columns:1fr;gap:12px}body[data-edition] .ed-foot nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
 
@@ -368,7 +369,7 @@ body[data-tone=light] main .near-card .btn{margin-top:18px}
 .street[data-street-photo]:not([data-free]) .street-button{top:12px;right:12px;bottom:auto;left:auto}
 .street-button:hover{background:#0f2c44}.street-button:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
 @media(max-width:599px){
-  .street[data-street]:not([data-street-photo]) img{aspect-ratio:4/3}
+  .street[data-street]:not([data-street-photo]) img{aspect-ratio:4/3;object-fit:cover}
   .street:not([data-free]) iframe{width:125%;height:125%;transform:scale(.8);transform-origin:0 0}
 }
 /* one matching research link after a story */

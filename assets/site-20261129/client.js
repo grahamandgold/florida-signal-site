@@ -35,7 +35,9 @@
     return {status:synced?'synced':data.delivery==='local_only'?'local_only':'pending',message:synced?'Your signup is saved. Watch for '+FREE_WEEKLY_DISPLAY_NAME+'. If you previously unsubscribed, email desk@thefloridasignal.com to rejoin.':'Your signup is saved. Email delivery is still being confirmed. Contact desk@thefloridasignal.com if you need help.'};
   }
   async function jsonRequest(fetcher,url,options={}) {
-    const response=await fetcher(url,options);
+    let response;
+    try { response=await fetcher(url,options); }
+    catch (error) { throw error.name==='AbortError'?error:new Error('We couldn’t reach our service. Check your connection and try again, or email desk@thefloridasignal.com.'); }
     if(!response.ok)throw new Error(response.status===429?'Too many requests. Please wait a few minutes and try again.':'The service is temporarily unavailable. Please try again or contact desk@thefloridasignal.com.');
     try { return await response.json(); }
     catch (_) { throw new Error('We could not read the service response. Please try again or contact desk@thefloridasignal.com.'); }

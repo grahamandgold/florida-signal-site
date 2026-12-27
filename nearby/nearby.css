@@ -117,3 +117,5 @@ body[data-page=nearby] #main {
   & .nb-input svg{left:9px}
  }
 }
+/* Hold the search form's place while the page starts, so nothing jumps. */
+@media (scripting:enabled){#main #controls[data-wait][hidden]{display:block!important;visibility:hidden}}

@@ -441,3 +441,15 @@ body[data-inside=research] .field-brief-ask {flex-basis:100%;margin:6px 0 0;font
  }
 }
 body[data-inside=research][data-edition][data-desk] #main .ra .ra-top h1 {font-size:clamp(29px,3.4vw,46px)!important;line-height:1.08!important}
+/* My Report: dark text and a visible close button on the light panel, and even buttons that leave the list room on a phone. */
+body .field-brief-drawer__panel header :is(span,button) {color:#3f5a6e}
+body .field-brief-drawer__panel header>button {border-color:#8aa0b0}
+body .field-brief-list {color:var(--ink,#0b2033)}
+body .field-brief-list h3 {color:#0b2033}
+body .field-brief-drawer__panel>footer {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:18px 26px 20px}
+body .field-brief-drawer__panel>footer button {width:100%;margin:0}
+@media (max-width:700px) {
+  body .field-brief-drawer__panel>header {padding:22px 64px 16px 20px}
+  body .field-brief-empty {min-height:260px;padding:20px}
+  body .field-brief-drawer__panel>footer {padding:14px 20px 16px}
+}

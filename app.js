@@ -78,11 +78,16 @@
   }
   const AP = { Jan: 'Jan.', Feb: 'Feb.', Mar: 'March', Apr: 'April', Jun: 'June', Jul: 'July', Aug: 'Aug.', Sep: 'Sept.', Oct: 'Oct.', Nov: 'Nov.', Dec: 'Dec.' };
   const apMonths = text => text.replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => AP[m]);
+  const dateFormats = {};
   function formatDate(value, options) {
     if (!value) return "Record date pending";
     const date = new Date(value.length === 10 ? value + "T12:00:00-04:00" : value);
     if (Number.isNaN(date.getTime())) return value;
-    return apMonths(new Intl.DateTimeFormat("en-US", options || { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(date));
+    options = options || { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" };
+    // Building a formatter is slow on phones, and a map asks for hundreds of dates.
+    const key = JSON.stringify(options);
+    dateFormats[key] = dateFormats[key] || new Intl.DateTimeFormat("en-US", options);
+    return apMonths(dateFormats[key].format(date));
   }
   function formatNumber(value, compact) {
     const num = Number(value);
@@ -867,7 +872,7 @@
         html: '<span style="--record-color:' + escapeHtml(color) +
           ';--record-size:' + (radius * 2) + 'px" aria-hidden="true"></span>'})
     });
-    marker.openRecord = function (keyboard) { openPinRecord(map, marker, html, keyboard); };
+    marker.openRecord = function (keyboard) { openPinRecord(map, marker, typeof html === "function" ? html() : html, keyboard); };
     marker.on("click", function () { marker.openRecord(false); });
     marker.on("keydown", function (event) {
       const key = event.originalEvent.key;
@@ -885,7 +890,7 @@
       if (!hasMapCoordinates(record)) return;
       const marker = recordMarker(map, [Number(record.lat), Number(record.lon)], markerColor(record),
         Number(permitDeclaredValue(record) || 0) >= 500000 ? 7 : 5,
-        record.address || record.permit_number || "Permit filing", mapPopup(record), Number(permitDeclaredValue(record)||0)>=500000);
+        record.address || record.permit_number || "Permit filing", function () { return mapPopup(record); }, Number(permitDeclaredValue(record)||0)>=500000);
       marker.record = record;
       if (record.permit_number) marker.signalId = "permit:" + String(record.permit_number).trim();
       marker.addTo(state.markerLayer);
@@ -3368,8 +3373,10 @@
     const drawer = document.createElement("section");
     drawer.className = "field-brief-drawer";
     drawer.hidden = true;
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
     drawer.setAttribute("aria-label", "My Report");
-    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close My Report"></button><div class="field-brief-drawer__panel"><header><div><h2>My Report</h2><span>Records you’ve saved, each with a link to its source. The list lives only in this browser. We can’t see it, and clearing your browser data erases it. It holds up to 50 items.</span></div><button type="button" data-field-brief-close aria-label="Close My Report">×</button></header><div class="field-brief-list" data-field-brief-list></div><footer><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p class="field-brief-ask">Want someone to dig into these? My Report is a free list you build. A <b>Site Brief</b> is research our desk does on one property for $495. <a href="/site-brief/?from=report#request" data-report-start>Start a Site Brief request with this list</a>. You’ll see it before anything is sent.</p><p data-field-brief-status aria-live="polite"></p></footer></div>';
+    drawer.innerHTML = '<button class="field-brief-drawer__backdrop" type="button" data-field-brief-close aria-label="Close My Report"></button><div class="field-brief-drawer__panel"><header role="presentation"><div><h2>My Report</h2><span>Records you’ve saved, each with a link to its source. The list lives only in this browser. We can’t see it, and clearing your browser data erases it. It holds up to 50 items.</span></div><button type="button" data-field-brief-close aria-label="Close My Report">×</button></header><div class="field-brief-list" data-field-brief-list tabindex="0" role="region" aria-label="Saved records"></div><footer role="presentation"><button type="button" data-field-brief-share>Send / Notes</button><button type="button" data-field-brief-copy>Copy report</button><button type="button" data-field-brief-print>Print / PDF</button><button type="button" data-field-brief-clear>Clear</button><p class="field-brief-ask">Want someone to dig into these? My Report is a free list you build. A <b>Site Brief</b> is research our desk does on one property for $495. <a href="/site-brief/?from=report#request" data-report-start>Start a Site Brief request with this list</a>. You’ll see it before anything is sent.</p><p data-field-brief-status aria-live="polite"></p></footer></div>';
     // On Research the brief lives in the header, clear of chart labels and controls.
     (el('body[data-inside=research] .ra-top') || document.body).appendChild(launcher);
     document.body.appendChild(drawer);
@@ -3403,8 +3410,16 @@
       });
     }
 
-    function openDrawer() { drawer.hidden = false; document.body.classList.add("field-brief-open"); render(); }
-    function closeDrawer() { drawer.hidden = true; document.body.classList.remove("field-brief-open"); }
+    let openedFrom = null;
+    function openDrawer() { openedFrom = document.activeElement; drawer.hidden = false; document.body.classList.add("field-brief-open"); render(); el("header [data-field-brief-close]", drawer).focus({ preventScroll: true }); }
+    function closeDrawer() { drawer.hidden = true; document.body.classList.remove("field-brief-open"); if (openedFrom && openedFrom.isConnected) openedFrom.focus({ preventScroll: true }); openedFrom = null; }
+    drawer.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { closeDrawer(); return; }
+      if (event.key !== "Tab") return;
+      const stops = els("button, a[href], [tabindex='0']", drawer).filter(function (n) { return n.offsetParent && !n.classList.contains("field-brief-drawer__backdrop"); });
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); }
+    });
 
     document.addEventListener("click", async function (event) {
       const add = event.target.closest("[data-report-add]");

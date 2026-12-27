@@ -10,6 +10,8 @@ A lead image should help readers recognize the place. Choose an approved street 
 4. A revision without a matching photo or new editorial review gets an explicitly labeled regional view. The release check lists these story IDs for follow-up. Before adding another public market, provide imagery and coverage rules for it. Never reuse Broward as a substitute.
 5. The news list, homepage, article and social card use the same original image. Keep the essential detail near the center for narrow crops. Check the social card as well as the full story. The original Fire Station 13 photo in the Dec. 15 edition was supplied at 300 pixels wide. A higher-resolution approved original would improve large crops.
 
+6. Phones get a lighter copy when both `places/small/<name>-800.webp` and `-1200.webp` exist. Make them from the reviewed JPEG and only that file. Without them the page uses the JPEG.
+
 ## Homepage crop
 
 The large lead is for a reviewed location aerial or a signed landscape picture at least 1,100 pixels wide and 550 pixels high with a width-to-height ratio between 1.4 and 2.25. Smaller pictures, portraits, unusually wide frames and generic regional views sit beside the summary on phones. Wider screens place the photo beside the complete story introduction. An image load error leaves the headline, location, date and summary in place. Check focus, accuracy and crop before featuring a story. A sharp landscape image can still be a poor editorial choice.

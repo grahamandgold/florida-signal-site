@@ -9,7 +9,7 @@
   const viewKey=location.hash.match(/^#view-([a-z0-9-]+)$/)?.[1];
   let pendingView=viewKey && Object.hasOwn(views,viewKey) ? views[viewKey] : null;
   const roads={then:done=>(names=names||window.FloridaSignalRoads.load().catch(()=>null)).then(done)};
-  let names=null,context=null,filter='',issues=[],records=[], center=null, waiting=0, request=0, checkedAt=0, expiry;
+  let names=null,context=null,filter='',issues=[],records=[], center=null, waiting=0, next=null, request=0, checkedAt=0, expiry;
   const text=(tag,s)=>{const node=document.createElement(tag);node.textContent=s;return node;};
   const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
   const msg=s=>{$('message').textContent=s;};
@@ -187,12 +187,12 @@
     reporting(rows);
     $('list').replaceChildren(...rows.map(record));
     $('empty').hidden=!!rows.length;
-    $('empty').textContent='Try another distance or property. Coverage varies by source.'+(issues.length?' '+issues.join(' · '):'');
+    $('empty').textContent='Our permit filings and planning requests cover Fort Lauderdale only. In other cities, an empty list doesn’t mean nothing was filed.'+(issues.length?' '+issues.join(' · '):'');
     $('switch').hidden=!$('area').childElementCount;
     map(rows,radius); updatePanel();
   }
   function reset(){
-    request++;center=null;filter='';
+    request++;center=null;filter='';clearTimeout(waiting);next=null;
     $('matches').replaceChildren();$('address').value='';
     $('origin').textContent=$('count').textContent='';
     $('results').hidden=$('map').hidden=$('area').hidden=true;
@@ -223,6 +223,7 @@
     $('coverage').textContent=reason+' ';
     $('coverage').append(action('Refresh records',start));
   }
+  const settled=()=>$('controls').removeAttribute('data-wait');
   function expire(){
     checkedAt=0;reset();$('controls').hidden=$('context').hidden=true;
     retry('This check has expired and your location was cleared.');
@@ -246,13 +247,18 @@
   const street=s=>plain(s.toLowerCase().replace(/(\d)(?:st|nd|rd|th)\b/g,'$1')
     .replace(/\b(avenue|court|street|boulevard|drive|road|terrace|highway|lane|place|north|east|south|west)\b/g,
       x=>({avenue:'ave',court:'ct',street:'st',boulevard:'blvd',drive:'dr',road:'rd',terrace:'ter',highway:'hwy',lane:'ln',place:'pl',north:'n',east:'e',south:'s',west:'w'})[x]));
+  // "101 First Ave #4" is at 101 First Ave.
+  const building=s=>s.split(/[#,]|\b(?:unit|apt|ste|suite)\b/i)[0].trim();
+  const soon=step=>{clearTimeout(waiting);next=step;waiting=setTimeout(step,700);};
   $('address').oninput=()=>{
     const val=$('address').value;
     reset();$('address').value=val;$('reset').disabled=!val;
-    const q=street(val);if(q.length<2)return;
-    const seen=new Set();
-    for(const r of records){
-      if(!street(r.address||'').includes(q)&&![r.id,r.folio].some(v=>v&&plain(v).includes(plain(val))))continue;
+    const wanted=window.FloridaSignalAddress.parse(val),whole=wanted&&(wanted.complete||wanted.folio);
+    const q=street(building(val));if(q.length<2)return;
+    // A whole address has to start the same way: 150 NE 2nd Ave isn't 1150 NE 2nd Ave.
+    const at=r=>{const a=street(r.address||'');return whole?a.startsWith(q):a.includes(q);};
+    const seen=new Set(),hits=records.filter(r=>at(r)||[r.id,r.folio].some(v=>v&&plain(v).includes(plain(val))));
+    for(const r of hits){
       const key=r.lat+','+r.lon+' '+r.address;
       if(seen.has(key))continue;
       seen.add(key);
@@ -261,30 +267,37 @@
       if(seen.size===5)break;
     }
     msg(seen.size?'Choose a starting point. Showing up to five matches.':'Type a house number and street, such as 1500 E Las Olas Blvd.');
-    clearTimeout(waiting);
+    if(!whole)return;
+    const same=hits.filter(r=>wanted.folio?r.folio===wanted.folio:at(r)&&/^(?:ave?|ct|st|blvd|dr|rd|ter|hwy|ln|pl|way|cir)?[nsew]?$/.test(street(building(r.address)).slice(q.length)));
+    const spots=new Set(same.map(r=>street(building(r.address||''))));
+    // Someone may still be typing "SE 1" on the way to "SE 17th St".
+    const sure=wanted.folio||wanted.type||!/^\d+$/.test(wanted.names[0]);
+    if(spots.size===1&&sure)soon(()=>choose({...same[0],address:building(same[0].address||'')}));
     // Only a whole address goes to the county, and only when no mapped record already has it.
-    if(!seen.size&&window.FloridaSignalAddress.parse(val)?.complete){msg('Checking Broward County’s property records…');waiting=setTimeout(()=>lookUp(val),700);}
+    else if(!spots.size){msg('Checking Broward County’s property records…');soon(()=>lookUp(val,sure));}
   };
-  async function lookUp(val){
-    clearTimeout(waiting);
+  async function lookUp(val,sure=true){
+    clearTimeout(waiting);next=null;
     const id=request;
     try{
       const found=await window.FloridaSignalAddress.find(val);
       if(id!==request||$('address').value!==val)return;
-      for(const place of found)$('matches').append(action(place.address+(place.zip?' · '+place.zip:''),async()=>{
+      const near=$('matches').childElementCount,buttons=found.map(place=>action(place.address+(place.zip?' · '+place.zip:''),async()=>{
         const turn=request;msg('Finding the property…');
         try{
           const spot=await window.FloridaSignalAddress.locate(place.folio,place);
           if(turn===request)choose({...spot,address:place.address,county:true});
         }catch{if(turn===request)msg('The county didn’t return that property. Try again, or use GPS.');}
       }));
-      msg(found[0]?.nearest?'The county lists no lot at that number. This is the closest on the same block.':found.length?'Choose a starting point.':'No Broward address matched. Check the house number, or try the street without its type.');
-      if(found.length===1&&!found[0].nearest)$('matches').firstChild.click();
+      $('matches').prepend(...buttons);
+      msg(found[0]?.nearest?'The county lists no lot at that exact address. This is the closest match.':found.length||near?'Choose a starting point.':'No Broward address matched. Check the house number, or try the street without its type.');
+      if(found.length===1&&!found[0].nearest&&sure)buttons[0].click();
     }catch{if(id===request)msg('County address search isn’t answering. Try again in a minute, or use GPS.');}
   }
   $('address').onkeydown=e=>{
     if(e.key==='Enter'){
-      if($('matches').childElementCount===1)$('matches').firstChild.click();
+      if(next){const step=next;clearTimeout(waiting);next=null;step();}
+      else if($('matches').childElementCount===1)$('matches').firstChild.click();
       else if(!$('matches').childElementCount&&window.FloridaSignalAddress.parse($('address').value))lookUp($('address').value);
     }
     if(e.key==='ArrowDown'){$('matches').firstChild?.focus();e.preventDefault();}
@@ -317,7 +330,7 @@
       checkedAt=Date.now();expiry=setTimeout(expire,30*60*1000);
       $('coverage').textContent=issues.length?issues.join(' · '):'Dates vary by source.';
       if(issues.some(note=>note.includes('unavailable')))$('coverage').append(' ',action('Refresh',()=>{reset();$('controls').hidden=$('context').hidden=true;start();}));
-      $('controls').hidden=false;example();reset();
+      settled();$('controls').hidden=false;example();reset();
       if(pendingView){
         const view=pendingView;
         pendingView=null;
@@ -326,7 +339,7 @@
         msg('This story view is no longer available. Search for an address instead.');
       }
     }catch{
-      $('controls').hidden=$('context').hidden=true;
+      settled();$('controls').hidden=$('context').hidden=true;
       retry('We couldn’t verify the mapped records.');
     }finally{clearTimeout(timer);}
   }

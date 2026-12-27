@@ -264,3 +264,36 @@ test('the nearby list and filing timelines carry the daily file’s dates', asyn
   await expect(page.locator('#ra-sequence .ra-track').first()).toContainText(/filed first, \d+ days? apart/);
   await expect(page.locator('#places')).not.toContainText('undefined');
 });
+
+test('My Report is readable, closes with Escape and returns to where the reader was', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => localStorage.setItem('florida-signal-field-brief-v1', JSON.stringify([{ id: 'permit:TEST', title: 'Test record', meta: 'For this test', url: 'https://thefloridasignal.com/' }])));
+    await page.goto('/research/#overview');
+    const open = page.locator('[data-field-brief-open]:visible').first();
+    await open.click();
+    const panel = page.getByRole('dialog', { name: 'My Report' });
+    await expect(panel.locator('header').getByRole('button', { name: 'Close My Report' })).toBeFocused();
+    // Dark enough to read on the light panel, close button and saved titles included.
+    const light = await panel.evaluate(el => [...el.querySelectorAll('header h2, header span, header button, .field-brief-list h3, .field-brief-list p')]
+      .map(node => Math.max(...getComputedStyle(node).color.match(/\d+/g).slice(0, 3).map(Number))).filter(value => value > 130));
+    expect(light).toEqual([]);
+    const buttons = await panel.locator('footer button').evaluateAll(list => new Set(list.map(b => Math.round(b.getBoundingClientRect().width))).size);
+    expect(buttons).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(open).toBeFocused();
+  }
+});
+
+test('no picture is stretched on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/news/');
+  const stories = await page.locator('main a[href^="/news/fsa_"]').evaluateAll(links => [...new Set(links.map(a => a.getAttribute('href')))].slice(0, 4));
+  for (const path of ['/', '/development/', '/about/', '/site-brief/', ...stories]) {
+    await page.goto(path);
+    const bent = await page.evaluate(() => [...document.images].filter(i => i.offsetWidth > 40 && i.naturalWidth > 1 && !/\.svg/.test(i.src) && getComputedStyle(i).objectFit === 'fill'
+      && Math.abs(i.offsetWidth / i.offsetHeight / (i.naturalWidth / i.naturalHeight) - 1) > .04).map(i => i.currentSrc));
+    expect(bent, path).toEqual([]);
+  }
+});

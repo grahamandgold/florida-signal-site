@@ -28,6 +28,8 @@ test('pending and local-only capture never claim delivery or subscription activa
 });
 test('API failure and rate limits remain errors, not captured or subscribed states',async()=>{
   await assert.rejects(C.subscribe(async()=>({ok:false,status:429}),'',C.signupPayload(valid)),/wait a few minutes/);
+  await assert.rejects(C.subscribe(async()=>{throw new TypeError('Failed to fetch')},'',C.signupPayload(valid)),/Check your connection/);
+  await assert.rejects(C.subscribe(async()=>{throw Object.assign(Error('x'),{name:'AbortError'})},'',C.signupPayload(valid)),{name:'AbortError'});
   await assert.rejects(C.subscribe(async()=>({ok:false,status:500}),'',C.signupPayload(valid)),/temporarily unavailable/);
 });
 test('unapproved, unconnected or unsourced CMS items never become public news',()=>{

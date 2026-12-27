@@ -28,6 +28,15 @@ def street(view):
                 url=f"https://www.google.com/maps/embed?pb=!4v1798339200000!6m8!1m7!1s{s['pano']}!2m2!1d{s['lat']}!2d{s['lon']}!3f{s['heading']}!4f{s['pitch']}!5f{s['zoom']}")
 
 
+def smaller(src):
+    """Lighter copies of a reviewed photo for phones, when they've been made. See STORY_IMAGES.md."""
+    folder, name = src.rsplit('/', 1)
+    copies = [(f'{folder}/small/{name[:-4]}-{w}.webp', w) for w in (800, 1200)]
+    if not all((Path(__file__).parent.parent / path[1:]).is_file() for path, _ in copies):
+        return ''
+    return f' srcset="{", ".join(f"{path} {w}w" for path, w in copies)}" sizes="(max-width:999px) 100vw, 780px"'
+
+
 def aerial(article, coverage, root=None):
     scopes = {scope[0] for scope in markets.location(article, coverage)}
     # Untagged reporting gets service-area context only while there is one market.
@@ -44,7 +53,7 @@ def aerial(article, coverage, root=None):
     year = view['year']
     return dict(src=src, alt=escape(view['alt']), caption=escape(view['caption']),
                 credit=f'Broward County Property Appraiser · {year}', url=SOURCES[year],
-                context=slug == 'broward', area=slug if view.get('area') else None, street=street(view))
+                context=slug == 'broward', sizes=smaller(src), area=slug if view.get('area') else None, street=street(view))
 
 
 def lead_size(article, view):
@@ -66,6 +75,6 @@ def figure(view):
     s = view.get('street')
     walk = f' data-street="{s["url"]}" data-street-title="{s["title"]}"' if s else ''
     return (f'<figure class="in-locator story-place"><div class="street"{walk}><img width="1200" height="660" '
-            f'src="{view["src"]}" alt="{view["alt"]}" decoding="async"/></div>'
+            f'src="{view["src"]}"{view["sizes"]} alt="{view["alt"]}" decoding="async"/></div>'
             f'<figcaption>{view["caption"]} <a href="{view["url"]}">'
             f'Aerial · {view["credit"]}</a>{nearby}</figcaption></figure>')

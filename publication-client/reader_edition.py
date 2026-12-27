@@ -9,11 +9,11 @@ import markets, homepage
 import front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270102' # Change with any edit to the shared styles or scripts.
+VERSION='20270103' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
-compact=lock+'lockups/fs-lockup-compact-reverse-colorbar-2470.png'
+compact=lock+'lockups/fs-lockup-compact-reverse-colorbar-760.png'
 portal="https://billing.stripe.com/p/login/bJecN59U60tygrp6R4asg00"
 ico={'home':'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/>','nearby':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>','map':'<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/>','search':'<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>','menu':'<path d="M2 5h20M2 12h20M2 19h20"/>','x':'<path d="M4 4l16 16M4 20L20 4"/>','right':'<path d="M4 12h16m-7-7 7 7-7 7"/>','person':'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','sheet':'<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/>','deed':'<path d="M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7"/>','faa':'<path d="M2 12 10 9V5q2-6 4 0v4l8 3v3l-8-2v5l2 2v1l-4-1-4 1v-1l2-2v-5l-8 2z"/>','next':'<path d="m9 5 7 7-7 7"/>','date':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>'}
 def icon(key):return f'<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ico[key]}</svg>'
@@ -83,7 +83,7 @@ def footer(s):
  # One footer for every page.
  links=[('/about/','About'),('/about/#methodology','How we report'),('/about/#corrections','Corrections'),('/about/#contact','Contact'),('/newsletters/','Newsletter'),('/site-brief/','Research inquiries'),('/rss.xml','RSS'),('/privacy/','Privacy')]
  year=datetime.now(ZoneInfo('America/New_York')).year
- s.footer.replace_with(frag(f'''<footer><div class="ed-foot"><a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="2470" height="540" alt="Florida Signal" loading="lazy"/></a>
+ s.footer.replace_with(frag(f'''<footer><div class="ed-foot"><a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="760" height="159" alt="Florida Signal" loading="lazy"/></a>
 <nav aria-label="Footer">{''.join(f'<a href="{url}">{html.escape(label)}</a>' for url,label in links)}</nav>
 <p class="small">A Graham &amp; Gold company. © {year} Graham &amp; Gold LLC. <a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></p></div></footer>'''))
 
