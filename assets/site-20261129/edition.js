@@ -27,12 +27,14 @@
   for (const box of document.querySelectorAll('.street[data-street]')) {
     const photo = box.dataset.streetPhoto, auto = 'streetAuto' in box.dataset && !photo, button = document.createElement('button');
     let frame;
+    // The line under the picture names whoever made the picture on show.
+    const credit = () => { const line = box.parentElement.querySelector('.credit'); if (line && box.dataset.streetCredit) line.textContent = box.dataset.streetCredit; };
     function load() {
       if (frame) return;
       frame = document.createElement('iframe');
       frame.title = box.dataset.streetTitle; frame.allowFullscreen = true; frame.tabIndex = -1;
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.addEventListener('load', () => { box.dataset.live = ''; if (auto && !('free' in box.dataset)) button.textContent = 'Look around'; }, { once: true });
+      frame.addEventListener('load', () => { box.dataset.live = ''; credit(); if (auto && !('free' in box.dataset)) button.textContent = 'Look around'; }, { once: true });
       frame.src = box.dataset.street; box.append(frame, button);
     }
     // With the site's own Google key, the still photo comes without controls or an address. If it fails, the aerial stays.
@@ -41,7 +43,7 @@
       still.className = 'street-photo'; still.alt = ''; still.referrerPolicy = 'strict-origin-when-cross-origin';
       still.addEventListener('load', () => {
         box.dataset.photo = '';
-        const credit = box.parentElement.querySelector('.credit'); if (credit && box.dataset.streetCredit) credit.textContent = box.dataset.streetCredit;
+        credit();
       }, { once: true });
       still.src = photo; box.append(still);
     }

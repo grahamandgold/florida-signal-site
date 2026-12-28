@@ -152,93 +152,83 @@ test('the meetings page and the homepage show each future meeting once', async (
 });
 
 const day = offset => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() - offset * 86400000));
-test('the weekly permit map draws once, fits its frame and says so when records fail', async ({ page }) => {
-  await page.goto(readerHome);
-  const through = await page.locator('[data-week-map]').getAttribute('data-through') || day(0);
-  const rows = [['A', '101 First Ave', 26.115], ['B', '222 Second Ave', 26.16], ['C', '222 Second Ave', 26.16]].map(([permit_number, address, lat], i) => ({ permit_number, address, lat, lon: -80.14, applied_date: through, permit_type: 'Roof' }));
-  const range = { ...cors, 'content-range': '0-2/3', 'access-control-expose-headers': 'content-range' };
-  let fail = false;
-  await permits(page, r => r.request().url().includes('lat.is.null') ? r.fulfill({ headers: cors, json: [{ permit_type: 'Contractor Document Updates' }, { permit_type: 'Contractor Document Updates' }] }) : fail ? r.fulfill({ status: 500, headers: cors, json: {} }) : r.fulfill({ headers: range, json: rows }));
-  for (const width of [375, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(readerHome);
-    const week = page.locator('[data-week-map]'), fold = page.getByRole('button', { name: 'Show this week’s map' });
-    // A phone folds the map, and loads it only when the reader opens it.
-    if (process.env.SITE_BASE_URL && width < 640) { await expect(week).toBeHidden(); await expect(week).not.toHaveAttribute('data-state', 'ready'); await fold.click(); }
-    await week.scrollIntoViewIfNeeded();
-    await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
-    await expect(week.locator('.leaflet-container')).toHaveCount(1);
-    await expect(week.locator('figcaption')).toContainText('3 permit filings on the map');
-    // The homepage uses the same navy county map as Research, not raw street tiles.
-    await expect(week.locator('img[src*="broward.svg"]')).toBeVisible();
-    await expect(week.locator('.leaflet-tile')).toHaveCount(0);
-    for (const label of await week.locator('.map-names .area').allTextContents()) expect(label).toMatch(/\S \d+$/);
-    const box = await week.locator('.leaflet-container').boundingBox();
-    if (process.env.SITE_BASE_URL) expect(box.height).toBeGreaterThanOrEqual(300); // The build adds the page styles.
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
-  fail = true;
-  await page.reload();
-  await page.locator('[data-week-map]').scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-week-map]')).toHaveAttribute('data-state', 'unavailable', { timeout: 20000 });
-  await expect(page.locator('[data-week-map]')).toContainText('The map isn’t empty, it’s unavailable.');
-  fail = false;
-  await page.locator('[data-week-map]').getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('[data-week-map]')).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
-});
-
-test('the map caption and the preview cards give the same week, even when its last day was quiet', async ({ page }) => {
-  await page.goto(readerHome);
-  const through = await page.locator('[data-week-map]').getAttribute('data-through');
-  test.skip(!through, 'The build adds the finished week');
-  const quiet = new Date(Date.parse(through + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
-  await permits(page, r => r.request().url().includes('lat.is.null') ? r.fulfill({ headers: cors, json: [] }) : r.fulfill({ headers: { ...cors, 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' }, json: [{ permit_number: 'A', address: '101 First Ave', lat: 26.115, lon: -80.14, applied_date: quiet, permit_type: 'Roof' }] }));
-  await page.reload();
-  const week = page.locator('[data-week-map]');
-  await week.scrollIntoViewIfNeeded();
-  await expect(week).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
-  const dates = async l => (await l.textContent()).match(/\w+\.? \d+(?:, \d{4})? – \w+\.? \d+, \d{4}/)[0];
-  expect(await dates(week.locator('figcaption'))).toBe(await dates(page.locator('[data-snapshot=heat]')));
-});
-
-test('the identity strip says what Florida Signal is without burying the lead story', async ({ page }) => {
+test('the front page opens with the news at every width', async ({ page }) => {
   test.skip(!process.env.SITE_BASE_URL, 'The build adds the page styles');
-  for (const [width, height, most] of [[1440, 900, 90], [768, 1024, 140], [390, 844, 155], [320, 700, 160]]) {
+  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 700]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    const strip = page.locator('.identity');
-    await expect(strip.getByRole('heading', { level: 1 })).toHaveText('Florida Development News & Intelligence');
-    await expect(strip).toContainText('Original reporting on real estate, construction and the decisions shaping Florida’s future.');
-    await expect(strip.getByRole('link', { name: 'Current coverage focus Broward County' })).toHaveAttribute('href', '/about/#coverage');
-    expect((await strip.boundingBox()).height).toBeLessThanOrEqual(most);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Florida Signal: development news and intelligence for Broward County');
+    await expect(page.getByRole('heading', { name: 'Top stories' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    // The lead headline still starts on the first screen.
-    expect((await page.locator('.ed-lead h2').boundingBox()).y).toBeLessThan(height);
+    // The lead headline still starts on the first screen, under its picture and never on top of it.
+    const title = await page.locator('.ed-lead h2').boundingBox(), picture = await page.locator('.ed-lead .street').boundingBox();
+    expect(title.y).toBeLessThan(height);
+    expect(title.y).toBeGreaterThanOrEqual(picture.y + picture.height);
   }
 });
 
-test('homepage research features use dated records, link to the matching view and stay light', async ({ page }) => {
+test('homepage features use dated records, link to the matching view and stay light', async ({ page }) => {
   test.skip(!process.env.SITE_BASE_URL, 'Needs the finished build');
   const heavy = [];
-  page.on('request', r => { if (/arcgis\.com|leaflet\.heat/.test(r.url())) heavy.push(r.url()); });
+  page.on('request', r => { if (/arcgis\.com|leaflet/.test(r.url())) heavy.push(r.url()); });
   await page.goto('/');
   await expect(page.locator('#explore h2')).toHaveText('See what’s coming. Know what it means for you.');
-  await expect(page.locator('#explore .intro-name')).toHaveText('Florida Signal Intelligence');
-  const order = await page.locator('main>section').evaluateAll(all => all.map(s => s.id));
-  expect(order.filter(Boolean)).toEqual(['latest-intelligence', 'explore', 'more', 'spotlight', 'newsletters', 'next-market', 'market', 'site-brief']);
-  for (const [promo, href] of [['neighborhoods', '/research/#neighborhoods'], ['map', '/research/?heat=on#data-room-live-map'], ['property', '/research/#parcel'], ['nearby', '/nearby/#view-north-ocean']]) {
+  const order = (await page.locator('main>section[id]').evaluateAll(all => all.map(s => s.id))).filter(id => !['decided', 'new-construction', 'for-me'].includes(id));
+  expect(order).toEqual(['latest-intelligence', 'join', 'week', 'explore', 'site-brief', 'maps', 'next-market', 'partner', 'newsletters']);
+  const data = await (await page.request.get('/assets/site-20261129/research-data.json')).json();
+  await expect(page.locator('#week')).toHaveAttribute('data-through', data.through);
+  await expect(page.locator('#week .dek')).toContainText(data.filings.slice(-7).reduce((a, b) => a + b).toLocaleString('en-US') + ' permit filings');
+  await expect(page.locator('#week')).not.toContainText(/the week before|up \d+%|down \d+%/i); // No comparison until both weeks are cleared.
+  for (const [promo, href] of [['neighborhoods', /^\/research\/#neighborhoods$/], ['map', /^\/research\/\?heat=on#data-room-live-map$/], ['nearby', /^\/nearby\/(#view-[a-z0-9-]+)?$/]]) {
     const card = page.locator(`.tool-cards [data-promo=${promo}]`);
     await expect(card).toHaveAttribute('href', href);
     await card.scrollIntoViewIfNeeded();
     await expect.poll(() => card.locator('img').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
   }
   await expect(page.locator('[data-snapshot=neighborhoods]')).toContainText(/\d+, [A-Z][a-z]+\.? \d+.*20\d\d\.$/);
-  await expect(page.locator('#spotlight [data-promo=spotlight]')).toHaveAttribute('href', '/research/?parcel=504217100130#parcel');
-  const bars = page.locator('#market .bars li');
-  expect(await bars.count()).toBeGreaterThanOrEqual(3);
-  await expect(page.locator('#market')).toContainText('applications');
   expect(heavy).toEqual([]);
+});
+
+test('every page invites people in, high up and at the end', async ({ page }) => {
+  test.skip(!process.env.SITE_BASE_URL, 'Needs the finished build');
+  const open = process.env.READER_MEMBERS_ACTIVE === 'true';
+  for (const path of ['/', '/news/', '/research/', '/search/', '/site-brief/']) {
+    await page.goto(path);
+    await expect(page.locator('header .ed-sub')).toHaveAttribute('href', open ? '/my-signal/#join' : '/newsletters/#lede');
+    await expect(page.locator('footer .ed-join')).toHaveCount(1);
+    await expect(page.locator('footer').getByRole('link', { name: 'Advertise with us' })).toHaveAttribute('href', '/advertise/');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  // Within two and a half phone screens, right after the lead stories.
+  expect((await page.locator('#join h2').boundingBox()).y).toBeLessThan(844 * 2.5);
+  if (!open) {
+    await page.locator('#join input').fill('reader@example.com');
+    await page.locator('#join button').click();
+    await expect(page.locator('#signup-dialog')).toBeVisible();
+    await expect(page.locator('#signup-email')).toHaveValue('reader@example.com');
+  }
+  await page.goto('/research/?address=801+Seabreeze+Blvd#parcel');
+  await expect(page.locator('#ra-brief')).toHaveText('Request a $495 Site Brief');
+});
+
+test('the partner page promises labels and independence, and lists no rates', async ({ page }) => {
+  await page.goto('/advertise/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Partner with Florida Signal');
+  await expect(page.locator('main')).toContainText('Sponsors don’t choose, preview or change our stories');
+  await expect(page.locator('main')).not.toContainText(/\$|subscribers|page views/);
+});
+
+test('every page names its parent company and links to it', async ({ page }) => {
+  test.skip(!process.env.SITE_BASE_URL, 'Needs the finished build');
+  for (const path of ['/', '/news/', '/about/']) {
+    await page.goto(path);
+    const parent = page.locator('footer .ed-parent');
+    await expect(parent).toHaveAttribute('href', 'https://grahamandgold.com/');
+    await expect(parent).toContainText('Florida Signal is part of');
+    await expect(parent.locator('img[alt="Graham & Gold"]')).toHaveCount(1);
+    await expect(page.locator('footer a[href="/privacy/"]')).toHaveCount(1);
+  }
 });
 
 test('Street View loads over the aerial only from Google, and never traps scrolling', async ({ page }) => {
@@ -254,6 +244,7 @@ test('Street View loads over the aerial only from Google, and never traps scroll
   await expect(look).toHaveText('Look around');
   await look.click();
   await expect(box.locator('iframe')).toHaveCSS('pointer-events', 'auto');
+  await expect(page.locator('.ed-lead .credit')).toHaveText(/^Google Street View, /); // The credit follows the picture on show.
   await expect(box.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.google\.com\/maps\/embed\?/);
   await look.click();
   await expect(box.locator('iframe')).toHaveCSS('pointer-events', 'none');

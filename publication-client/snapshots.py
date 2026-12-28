@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 import audiences
 import findings
 import front_page
+import front_sections
 import meeting_snapshot
 import research_data as D
 import story_visuals
@@ -142,7 +143,7 @@ def spotlight(root, articles):
     cfg = json.loads(Path(__file__).with_name('spotlight.json').read_text())
     article = articles.get(cfg['article'])
     view = story_visuals.VIEWS.get(cfg['image'])
-    if not article or article['revision_id'] != cfg['revision'] or not view or view['revision'] != cfg['revision']:
+    if not article or article['revision_id'] != cfg['revision'] or not view or not story_visuals.covers(view, cfg['revision']):
         return None
     lots = outline(view, json.loads((root / ASSETS / cfg['parcels']).read_text()), cfg['lots'])
     if len(lots) != len(cfg['lots']):
@@ -174,7 +175,7 @@ def center(root, data, found, doc):
     """The nearby preview follows the lead story when it has a reviewed place. Otherwise it follows the busiest area."""
     lead = doc.select_one('.ed-lead[data-revision-id]')
     for slug, view in story_visuals.VIEWS.items():
-        if lead and view.get('near') and view.get('revision') == lead['data-revision-id']:
+        if lead and view.get('near') and story_visuals.covers(view, lead['data-revision-id']):
             return view['lat'], view['lon'], view['near'], '#view-' + slug
     busy = max((f for k, f in found.items() if k.startswith('applications.') and k.endswith('.90') and f['usable']), key=lambda f: f['applications'], default=None)
     rows = json.loads((root / ASSETS / 'atlas-20261212.json').read_text())
@@ -219,8 +220,6 @@ def install(root, doc, articles):
     for key, text in say.items():
         for slot in doc.select(f'[data-snapshot="{key}"]'):
             slot.string = text
-    for slot in doc.select('[data-week-map]'):
-        slot['data-through'] = data['through']
     slot = doc.select_one('[data-spotlight]')
     if slot:
         made = spotlight(root, articles)
@@ -231,8 +230,13 @@ def install(root, doc, articles):
         slot.replace_with(frag(audiences.section(root, data, {'count': near, 'place': place, 'dates': week, 'view': view}, calendar)))
     slot = doc.select_one('[data-pulse]')
     if slot:
-        made = front_page.pulse(found['filings.7'], data, calendar, list(articles.values()), front_page.today())
+        made = front_sections.ticker(calendar)
         slot.replace_with(frag(made)) if made else slot.decompose()
+    for name, made in (('week', lambda: front_sections.week(data, found['filings.7'], list(articles.values()))), ('scene', lambda: front_sections.scene(data, front_page.today()))):
+        slot = doc.select_one(f'[data-{name}]')
+        if slot:
+            html = made()
+            slot.replace_with(frag(html)) if html else slot.decompose()
     slot = doc.select_one('[data-activity]')
     if slot:
         made = market(found.get('market.30'))

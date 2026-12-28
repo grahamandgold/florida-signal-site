@@ -1,0 +1,17 @@
+{
+  "about": "Every invitation on the site, in one place: the words, the buttons and where they go. join shows while My Signal is open. letter shows until then. sponsors lists paid placements: slot (week, maps or newsletter), name, line, url (https), from and through. A sponsor shows only between its dates and is always labeled. With no sponsor, the page keeps its own invitations.",
+  "header": {"join": "Join My Signal — Free", "letter": "Get the free newsletter"},
+  "top": {
+    "join": {"title": "Know what’s coming before construction begins.", "text": "Follow the topics, places and projects you care about in Broward County, and see what’s new each time you come back.", "button": "Join My Signal — Free"},
+    "letter": {"title": "Know what’s coming before construction begins.", "text": "New developments, major permits and decisions shaping Broward County. Delivered every week.", "button": "Get The Broward Lede — Free", "fine": "Free every week. Unsubscribe anytime."}
+  },
+  "week": {"join": "Follow what you care about with My Signal — free", "letter": "Get the week’s development news by email"},
+  "maps": {"join": "Save a map or a place with My Signal — free", "letter": "Get Broward development news by email"},
+  "partner": {
+    "name": "Partner with Florida Signal",
+    "title": "Reach the people shaping South Florida.",
+    "text": "Our reporting, research tools and newsletters are made for developers, contractors, real estate professionals and property owners.",
+    "button": "Explore sponsorship opportunities"
+  },
+  "sponsors": []
+}

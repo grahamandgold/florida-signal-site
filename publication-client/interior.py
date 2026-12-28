@@ -23,7 +23,7 @@ DESKS = {
     "fort-lauderdale/neighborhoods/": ("field", "Field map"),
 }
 # Reading pages use the light design. Maps and research tools keep the dark one.
-LIGHT = {"home", "news", "story", "about", "privacy", "letters", "condo", "search", "calendar", "missing", "brief", "development"}
+LIGHT = {"home", "news", "story", "about", "privacy", "letters", "condo", "search", "calendar", "missing", "brief", "development", "partner"}
 PAGES = {
     "news/": "news",
     "about/": "about",
@@ -35,6 +35,7 @@ PAGES = {
     "research/": "research",
     "meetings/": "calendar",
     "site-brief/": "brief",
+    "advertise/": "partner",
     "development/": "development",
     "404.html": "missing",
 }
@@ -154,6 +155,7 @@ def prepare(out, feed, shell, coverage):
         d.head.append(node(f'<link rel="stylesheet" href="{ASSET}front.css?v={VERSION}">'))
         if page == "home":
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}records.css?v={VERSION}">'))
+            d.head.append(node(f'<link rel="stylesheet" href="{ASSET}home.css?v={VERSION}">'))
             d.head.append(node(f'<script src="{ASSET}records.js?v={VERSION}" defer></script>'))
         next_market.install(d, d.select_one("#newsletters") if page == "home" else d.select("main > section")[-1] if page == "letters" else None)
         if page == "home":

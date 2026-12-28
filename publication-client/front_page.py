@@ -12,13 +12,14 @@ from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+import front_sections
 import markets
 from meeting_snapshot import MONTHS
 
 ZONE = ZoneInfo('America/New_York')
 PASSED = {k: v for k, v in json.loads(Path(__file__).with_name('story_status.json').read_text()).items() if k != 'about'}
 
-# Stage names a reader sees. Only the stage signed with the story is ever used.
+# Stage names a reader sees. A story shows the stage signed with it, or the checked decision recorded for that exact revision.
 STAGES = {
     'proposal': 'Proposed', 'pre-application': 'Proposed', 'filed': 'Application filed', 'under-review': 'Under review',
     'scheduled-vote': 'Scheduled for consideration', 'approved': 'Approved', 'denied': 'Denied', 'deferred': 'Deferred',
@@ -40,12 +41,21 @@ def published(article):
     return datetime.fromisoformat(article['published_at'].replace('Z', '+00:00')).astimezone(ZONE)
 
 
+def name(article):
+    return article.get('display_headline') or article['headline']
+
+
 def stage(article):
+    settled = front_sections.result(article)
+    if settled:
+        return settled['result']
     return STAGES.get(article.get('stage_label', '').replace('_', '-'))
 
 
 def note(article, today):
     """What the desk still has to follow up. It ranks older votes lower and stays off the page."""
+    if front_sections.decision(article):
+        return ''
     known = PASSED.get(article['article_id'])
     if isinstance(known, dict):
         return known['note'] if date.fromisoformat(known['date']) < today else ''
@@ -80,7 +90,15 @@ class Cards:
         return ('<p class="meta">' + ''.join(f'<span class="{c}">{E(t)}</span>' for c, t in (('topic', topic), ('place', place)) if t) + day + '</p>')
 
     def title(self, a):
-        return E(a.get('display_headline') or a['headline'])
+        return E(name(a))
+
+    def picture(self, a):
+        """The same reviewed picture the story page uses: source, alt text and lighter copies."""
+        view = self.photos.get(a['article_id'])
+        if view:
+            return view[0], view[1], ''
+        place = self.places[a['article_id']]
+        return place['src'], place['alt'], place['sizes']
 
     def lead(self, a):
         k = a['article_id']
@@ -102,9 +120,10 @@ class Cards:
         markets.tag(node, markets.location(a, self.coverage))
         return node
 
-    def row(self, a, dek=False):
+    def row(self, a, dek=False, front=False):
+        settled = front_sections.result(a) if front else None
         node = fragment(f'''<article class="ed-row" data-revision-id="{a['revision_id']}"><h3><a href="{E(a['canonical_path'], quote=True)}">{self.title(a)}</a></h3>
-{'<p>' + E(a.get('dek') or '') + '</p>' if dek else ''}{self.meta(a)}</article>''').article
+{'<p>' + E(a.get('dek') or '') + '</p>' if dek else ''}{self.meta(a)}{'<p class="stamp">' + E(front_sections.tag(settled)) + '</p>' if settled else ''}</article>''').article
         markets.tag(node, markets.location(a, self.coverage))
         return node
 
@@ -117,18 +136,19 @@ def home(doc, articles, cards, featured=None):
     if ranked:
         slot['class'] = 'front-grid'
         slot.append(cards.lead(ranked[0]))
-        side = doc.new_tag('div', attrs={'class': 'front-list'})
-        for a in ranked[1:6]:
-            side.append(cards.row(a))
+        # Decisions with their own pictures further down the page aren't repeated beside the lead.
+        shown = front_sections.featured(ranked[1:], cards.today)
+        below = {a['article_id'] for a in shown}
+        side = fragment('<div class="front-list"><div class="line"><h2>Top stories</h2><a class="more-link" href="/news/">All stories</a></div></div>').div
+        for a in [a for a in ranked[1:] if a['article_id'] not in below][:5]:
+            side.append(cards.row(a, front=True))
         slot.append(side)
+        place = doc.select_one('[data-decided]')
+        if place:
+            made = front_sections.decided(shown, cards, cards.today)
+            place.replace_with(fragment(made)) if made else place.decompose()
     else:
         slot.append(fragment('<p>Our first stories are with an editor. <a href="/newsletters/">Get The Broward Lede</a> to see them when they run.</p>'))
-    more = doc.select_one('[data-front-more-list]')
-    rest = ranked[6:10]
-    for a in rest:
-        more.append(cards.row(a))
-    if not rest:
-        doc.select_one('[data-front-more]').decompose()
     # An example tied to a story leaves with it.
     for item in doc.select('[data-needs-article]'):
         a = live.get(item['data-needs-article'])
@@ -136,37 +156,6 @@ def home(doc, articles, cards, featured=None):
             item.select_one('[data-article-link]')['href'] = a['canonical_path']
         else:
             item.decompose()
-
-
-BODIES = re.compile(r'(?:City Commission|City Council|County Commission)(?: Regular Meeting)?')
-
-
-def pulse(week, data, calendar, articles, day):
-    """The strip above the lead story. Every item is a dated fact with a link, and the browser drops it once it's out of date."""
-    slots = []
-    if calendar:
-        first = calendar[0]
-        votes = sorted((PASSED[a['article_id']], a) for a in articles if isinstance(PASSED.get(a['article_id']), str) and date.fromisoformat(PASSED[a['article_id']]) >= day)
-        rows = [{k: m[k] for k in ('government', 'title', 'date', 'starts_at', 'watch_url', 'verified_at', 'valid_days')} for m in calendar[:12]]
-        slots.append(f'<a class="pulse-meet" data-pulse-next="" data-meetings="{E(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), quote=True)}" href="/meetings/"><span><i>Up next</i> <span data-when="">{E(first["when"])}</span><span data-in=""></span></span><b data-what="">{E(first["government"])} {E(first["title"])}</b></a>')
-        if votes:
-            when, a = votes[0]
-            slots.append(f'<a data-until="{when}" href="{E(a["canonical_path"], quote=True)}"><span><i>Up for a vote</i> {ap(date.fromisoformat(when))}</span><b>{E(a.get("display_headline") or a["headline"])}</b></a>')
-        else:
-            big = next((m for m in calendar[1:] if BODIES.fullmatch(m['title'])), None)
-            if big:
-                slots.append(f'<a data-until="{E(big["starts_at"] or big["date"])}" href="/meetings/"><span><i>City Hall</i> {E(big["when"])}</span><b>{E(big["government"])} {E(big["title"])}</b></a>')
-    start, end = date.fromisoformat(week['from']), date.fromisoformat(week['through'])
-    # Four days without a rebuild and these are old news.
-    late = (end + timedelta(days=5)).isoformat()
-    if day.isoformat() < late:
-        span = f'{ap(start)}–{end.day}' if start.month == end.month else f'{ap(start)} – {ap(end)}'
-        read = datetime.fromisoformat(data['collected'])
-        clock = read.strftime('%-I:%M').removesuffix(':00') + (' a.m.' if read.hour < 12 else ' p.m.')
-        ask = E(json.dumps({'layer': 'all', 'from': week['from'], 'to': week['through'], 'applications': week['filings']}), quote=True)
-        slots.append(f'<a data-week="" data-records="{ask}" data-until="{late}" href="/research/?heat=on#data-room-live-map"><span><i>{week["filings"]:,} filings</i></span><b><span class="pulse-city">Fort Lauderdale, </span>{span}</b></a>')
-        slots.append(f'<a class="pulse-data" data-until="{late}" href="/research/#methodology"><span><i>Latest update</i> City records</span><b>{ap(read.date())}, {clock}</b></a>')
-    return f'<div class="pulse" role="region" aria-label="What’s happening now"><div class="wrap">{"".join(slots)}</div></div>' if slots else ''
 
 
 def development(doc, articles, cards):

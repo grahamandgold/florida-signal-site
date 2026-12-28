@@ -92,11 +92,11 @@ def examine(now, get=get, read=D.read):
 
     def home():
         html, found = get(''), findings.index(files['found'])
-        lead, market = found['applications.build.90'], found.get('market.30')
+        lead, week = found['applications.build.90'], found['filings.7']
         need(not lead['usable'] or lead['headline'] == slot(html, r'data-snapshot="neighborhoods">(.*?)</p>'), 'the neighborhood headline doesn’t match the findings')
         need(D.dates(*D.window(files['data'], 7)) in slot(html, r'data-snapshot="heat">(.*?)</p>'), 'the heat preview shows the wrong week')
-        need(f'data-through="{files["data"]["through"]}"' in html, 'the homepage map is set to the wrong week')
-        need(not market or market['headline'] in html, 'the activity chart headline doesn’t match the findings')
+        need(f'data-through="{files["data"]["through"]}"' in html, 'the homepage shows the wrong week')
+        need(f"{week['filings']:,} permit filings" in html, 'the weekly count doesn’t match the findings')
         for name in ('neighborhoods', 'heat', 'nearby'):
             need(len(get(f'{ASSETS}snapshots/{name}.svg')) > 5000, f'the {name} preview is missing')
         return lead['headline']

@@ -78,8 +78,7 @@ class Site:
         say = lambda doc, q: ' '.join(doc.select_one(q).get_text(' ', strip=True).split()) if doc.select_one(q) else None
         self.preview = say(home, '[data-snapshot=neighborhoods]')
         self.heat = say(home, '[data-snapshot=heat]')
-        self.week = home.select_one('[data-week-map]')['data-through']
-        self.market = say(home, '[data-activity] h2')
+        self.week = home.select_one('#week')['data-through']
         self.headline = say(page, '#ra-finding')
         self.dates = say(page, '#ra-dates')
         self.change = say(page, '#ra-change')

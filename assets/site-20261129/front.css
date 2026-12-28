@@ -23,7 +23,7 @@ body[data-edition] .ed-head .ed-sub:hover,#ed-menu .ed-trial:hover{background:#f
 @media(min-width:640px) and (max-width:1139px){body[data-edition] .ed-head .ed-sub{display:inline-flex}}
 body[data-edition] footer:has(.ed-foot){display:block;background:var(--fs-navy);border-top:1px solid #2a4961;padding:36px 0;margin:0}
 .ed-foot{width:min(1200px,100% - 2*var(--gut));margin:auto;display:grid;grid-template-columns:auto 1fr;gap:20px 56px;align-items:start}
-body[data-edition] .ed-foot nav{display:flex;flex-wrap:wrap;gap:0 28px;justify-content:flex-start;margin:0}
+body[data-edition] .ed-foot nav{display:flex;flex-wrap:wrap;gap:0 22px;justify-content:flex-start;margin:0}
 body[data-edition] .ed-foot nav a{display:flex;align-items:center;min-height:44px;font:500 15px/1.3 var(--sans);color:#e0ecf8;text-decoration:none}
 body[data-edition] .ed-foot nav a:hover{text-decoration:underline}
 body[data-edition] .ed-foot p.small{grid-column:1/-1;margin:0;font:400 var(--t6)/1.6 var(--sans);color:#b9cddf}
@@ -539,3 +539,27 @@ body[data-edition] .ed-head[data-account] .ed-account{gap:8px;min-width:44px;mar
 @media(max-width:639px){body[data-edition] .ed-head[data-account] .ed-account span{display:none}body[data-edition] .ed-head[data-account]{gap:0}body[data-edition] .ed-head[data-account] .ed-brand{--n:clamp(17px,5vw,20px);--s:11.5px;margin-right:auto;gap:7px}}
 @media(max-width:359px){body[data-edition] .ed-head[data-account] .ed-find{display:none}}
 #ed-menu nav a.header-member{justify-content:flex-start;gap:12px;margin:0;color:var(--fs-aqua)}
+
+/* ---- coverage area beside the logo, and the parent company in the footer ---- */
+.ed-place{display:none}
+@media(min-width:1240px){body[data-edition] .ed-head .ed-place{display:block;margin-right:auto;padding-left:18px;border-left:1px solid #2a4961;color:#ffd678;font:600 15px/32px var(--sans);text-decoration:none;white-space:nowrap}body[data-edition] .ed-head .ed-brand{margin-right:0}.ed-head .ed-place:hover{text-decoration:underline;text-underline-offset:4px}}
+.ed-parent{display:flex;align-items:center;gap:14px;padding-top:22px;border-top:1px solid #2a4961;text-decoration:none}
+.ed-parent>img{width:38px;height:40px}
+.ed-parent>span{display:grid;gap:6px}.ed-parent span span{font:400 15px/1.3 var(--sans);color:#b9cddf}
+.ed-parent span img{width:182px;height:16px}
+body[data-edition] .ed-foot nav.ed-company{align-self:stretch;align-items:center;padding-top:22px;border-top:1px solid #2a4961}
+@media(min-width:760px){.ed-foot{column-gap:0}body[data-edition] .ed-foot nav{padding-left:56px}}
+@media(max-width:759px){body[data-edition] .ed-foot nav.ed-company{padding-top:0;border-top:0}}
+body[data-edition] .ed-foot p.ed-letter{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:0;font:600 17px/1.4 var(--sans);color:#f6fbff}
+body[data-edition] .ed-foot .ed-join{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #72e6dc;border-radius:4px;background:none;color:#72e6dc;font:650 15px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+body[data-edition] .ed-foot .ed-join:hover{background:#72e6dc;color:var(--fs-navy)}
+body[data-tone=light] main .prose ul{padding-left:1.25em}.prose li+li{margin-top:8px}
+/* The account link needs the room. The coverage area is still named on the page. */
+@media(min-width:1140px){body[data-edition] .ed-head[data-account] .ed-place{display:none}body[data-edition] .ed-head[data-account] .ed-brand{margin-right:auto}}
+@media(min-width:1140px) and (max-width:1319px){body[data-edition] .ed-head[data-account] .ed-account span{display:none}}
+/* Everything in the header ends where the page does. Smaller laptops drop the county name. */
+@media(min-width:1140px){body[data-edition] .ed-head{gap:18px}body[data-edition] .ed-head .ed-brand{--n:23px;--s:13px}body[data-edition] .ed-head .ed-pages{gap:20px}body[data-edition] .ed-head .ed-sub{padding:0 15px}}
+@media(min-width:1140px) and (max-width:1319px){body[data-edition] .ed-head .ed-place{display:none}body[data-edition] .ed-head .ed-brand{margin-right:auto}}
+@media(min-width:1140px) and (max-width:1199px){body[data-edition] .ed-head[data-account] .ed-pages{gap:14px}}
+@media(max-width:639px){body[data-edition] .ed-head{gap:2px}body[data-edition] .ed-head[data-account] .ed-brand{--n:clamp(16px,4.6vw,20px)}}
+@media(min-width:640px) and (max-width:767px){body[data-edition] .ed-head{gap:6px}body[data-edition] .ed-head[data-account]{gap:6px}body[data-edition] .ed-head[data-account] .ed-account span{display:none}body[data-edition] .ed-head .ed-sub{padding:0 14px}}

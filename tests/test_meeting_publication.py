@@ -138,7 +138,7 @@ class ReaderCalendarTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         (self.root / "meetings").mkdir()
-        for name in ("index.html", "meetings/index.html"):
+        for name in ("meetings/index.html",):
             (self.root / name).write_bytes((ROOT / name).read_bytes())
 
         self.hand = self.root / "city_calendar.json"
@@ -153,7 +153,7 @@ class ReaderCalendarTests(unittest.TestCase):
 
     def publish(self, source, now=NOW):
         calendar.refresh_meetings(self.root, source, now=now, calendar=self.hand)
-        return [self.parse(self.root / name) for name in ("index.html", "meetings/index.html")]
+        return [self.parse(self.root / name) for name in ("meetings/index.html",)]
 
     @staticmethod
     def titles(doc):
@@ -233,7 +233,7 @@ class ReaderCalendarTests(unittest.TestCase):
 
     def test_the_published_calendar_file_matches_the_page(self):
         self.checks(dict(), dict(title="City Commission", date="2027-01-05", time="6:00 PM"))
-        _, doc = self.publish(None)
+        [doc] = self.publish(None)
         listed = json.loads((self.root / "meetings/calendar.json").read_text())
         self.assertEqual([m["title"] for m in listed["meetings"]], self.titles(doc))
         note = doc.select_one("[data-calendar-verification]")

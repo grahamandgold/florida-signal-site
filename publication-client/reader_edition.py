@@ -6,10 +6,10 @@ from zoneinfo import ZoneInfo
 import hashlib, html, json, re
 from urllib.parse import urlsplit
 import markets, homepage
-import front_page, snapshots, story_visuals
+import calls, front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270107' # Change with any edit to the shared styles or scripts.
+VERSION='20270110' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
@@ -26,7 +26,8 @@ def brand():
  def word(text):return '<span>'+''.join('<span>'+l+'</span>' for l in text)+'</span>'
  return f'''<img class="ed-symbol" src="{lock}emblem/fs-emblem-reverse-color-256.png" width="44" height="46" alt="" fetchpriority="high"/><span class="ed-type" aria-hidden="true"><span class="ed-name">Florida <b>Signal</b></span><span class="ed-sig">{word('Development')} {word('Intelligence')}</span></span>'''
 
-NAV=[('/news/','News'),('/development/','Development'),('/research/','Intelligence'),('/newsletters/','Newsletters'),('/about/','About')]
+COMPANY='https://grahamandgold.com'
+NAV=[('/news/','News'),('/development/','Development'),('/research/','Intelligence'),('/newsletters/','Newsletters'),('/site-brief/','Site Brief')]
 # Everything under Intelligence. Every address here is an existing page or a view inside one.
 TOOLS=[
  ('Property research',[('/search/','Permit search','Fort Lauderdale applications by address'),('/research/#parcel','Property lookup','Broward lots, aerials and nearby records'),('/nearby/','What’s nearby','Filings within a mile of any spot')]),
@@ -54,15 +55,16 @@ def shell(s,coverage,home=False):
  listed='<a href="/research/">Intelligence</a><div class="ed-tools">'+''.join(group(*g,False) for g in TOOLS)+'</div>'
  s.header.replace_with(frag(f'''<header class="site-header ed-head">
  <a class="ed-brand" href="/" aria-label="Florida Signal home">{logo}</a>
+ <a class="ed-place" href="/about/#coverage">Broward County</a>
  <nav class="ed-pages" aria-label="Main">{links(NAV,panel)}</nav>
  <a class="ed-find" href="/search/" aria-label="Search permits">{icon('search')}</a>
- <a class="ed-sub" href="/site-brief/">Request a Site Brief</a>
+ {calls.header(bool(member))}
  <button type="button" class="ed-open" aria-label="Open menu" aria-haspopup="dialog" aria-controls="ed-menu" aria-expanded="false">{icon('menu')}</button>
  </header><dialog id="ed-menu" aria-label="Menu">
  <div class="ed-inner"><div class="ed-mast"><a class="ed-brand" href="/" aria-label="Florida Signal home">{logo}</a><button type="button" aria-label="Close menu" class="ed-close">{icon('x')}</button></div>
- <nav aria-label="All sections">{links(NAV,listed)}</nav>
- <a class="ed-trial" href="/site-brief/">Request a Site Brief</a>
- <a class="ed-lede" href="/newsletters/">Get the free newsletter</a></div></dialog>'''))
+ <nav aria-label="All sections">{links([*NAV,('/about/','About')],listed)}</nav>
+ {calls.header(bool(member)).replace('ed-sub','ed-trial').replace('"header"','"menu"')}
+ {'<a class="ed-lede" href="/newsletters/#lede">Get the free newsletter</a>' if member else ''}</div></dialog>'''))
  if member:
   member.extract()
   s.select_one('#ed-menu nav').append(member)
@@ -81,11 +83,15 @@ def mark_section(s,path):
 
 def footer(s):
  # One footer for every page.
- links=[('/about/','About'),('/about/#methodology','How we report'),('/about/#corrections','Corrections'),('/about/#contact','Contact'),('/newsletters/','Newsletter'),('/site-brief/','Research inquiries'),('/rss.xml','RSS'),('/privacy/','Privacy')]
+ links=[('/about/','About'),('/about/#methodology','How we report'),('/about/#corrections','Corrections'),('/about/#contact','Contact'),('/newsletters/','Newsletter'),('/site-brief/','Research inquiries'),('/advertise/','Advertise with us'),('/rss.xml','RSS'),('/privacy/','Privacy')]
  year=datetime.now(ZoneInfo('America/New_York')).year
+ signup='<button class="ed-join" data-call="footer" data-signup="The Broward Lede" type="button">Get the free newsletter</button>' if s.select_one('#signup-dialog') else '<a class="ed-join" data-call="footer" href="/newsletters/#lede">Get the free newsletter</a>'
  s.footer.replace_with(frag(f'''<footer><div class="ed-foot"><a class="ed-footer-logo" aria-label="Florida Signal home" href="/"><img src="{compact}" width="760" height="159" alt="Florida Signal" loading="lazy"/></a>
 <nav aria-label="Footer">{''.join(f'<a href="{url}">{html.escape(label)}</a>' for url,label in links)}</nav>
-<p class="small">A Graham &amp; Gold company. © {year} Graham &amp; Gold LLC. <a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></p></div></footer>'''))
+<p class="ed-letter"><span>Broward development news, every week.</span> {signup}</p>
+<a class="ed-parent" href="{COMPANY}/"><img src="/{asset}/home/graham-gold-mark.svg" width="948" height="1000" alt="" loading="lazy"/><span><span>Florida Signal is part of</span><img src="/{asset}/home/graham-gold-wordmark.svg" width="751" height="67" alt="Graham &amp; Gold" loading="lazy"/></span></a>
+<nav class="ed-company" aria-label="Graham &amp; Gold">{''.join(f'<a href="{COMPANY}{url}">{html.escape(label)}</a>' for url,label in (('/about.html','About the company'),('/grahamfetch.html','GrahamFetch'),('/approach-to-ai.html','Our approach to AI')))}</nav>
+<p class="small">© {year} Graham &amp; Gold LLC. <a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></p></div></footer>'''))
 
 def pick_media(article,out):
     # Follow the signed photo order used by the article and its share card.
@@ -133,6 +139,7 @@ def apply_edition(out, feed, featured=None):
     shell(home,coverage,True)
     front_page.home(home,feed['articles'],cards,featured)
     snapshots.install(out,home,articles)
+    calls.install(home,bool(home.select_one('.ed-account')),today)
     save(base/'index.html',home)
     file=base/'development/index.html'
     if file.is_file():

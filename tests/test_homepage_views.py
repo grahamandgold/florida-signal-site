@@ -1,4 +1,4 @@
-"""The homepage strip and the views for different readers come from the records, and leave when the records do."""
+"""The homepage ticker, weekly counts, decisions and the views for different readers come from the records, and leave when the records do."""
 import json
 import re
 import sys
@@ -10,8 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "publication-client"))
 try:
     import audiences
+    import calls
     import findings
     import front_page
+    import front_sections
     import research_data as D
     import snapshots
 except ImportError:  # Beautiful Soup is installed only with the publication client.
@@ -53,22 +55,66 @@ class HomepageViews(unittest.TestCase):
         self.assertIn(f["leaders"][0], got["head"])
         self.assertIsNone(audiences.lead("land-use", {"home": "meetings"}, DATA, {}, near, [], self.found), "no meetings, no list")
 
-    def test_the_strip_states_dated_facts_and_drops_old_ones(self):
-        week, day = self.found["filings.7"], date.fromisoformat(DATA["through"])
-        bar = front_page.pulse(week, DATA, [MEETING], [], day)
-        self.assertIn(f"{week['filings']:,}", bar)
+    def test_the_ticker_lists_set_meetings_and_nothing_when_there_are_none(self):
+        bar = front_sections.ticker([MEETING, {**MEETING, "title": "City Commission workshop"}, {**MEETING, "starts_at": ""}])
+        self.assertEqual(bar.count("<li"), 1)
+        self.assertIn("Tue., Jan. 5, 6 p.m.", bar)
         self.assertIn("Fort Lauderdale City Commission", bar)
-        self.assertNotIn("Up for a vote", bar)
-        late = front_page.pulse(week, DATA, [MEETING], [], day + D.timedelta(5))
-        self.assertNotIn(f"{week['filings']:,}", late, "a week-old count is not current")
-        self.assertEqual(front_page.pulse(week, DATA, [], [], day + D.timedelta(5)), "")
+        self.assertNotIn("Watch live", bar, "no stream, no mention of one")
+        self.assertIn("Watch live", front_sections.ticker([{**MEETING, "watch_url": "https://example.com/"}]))
+        self.assertEqual(front_sections.ticker([]), "")
 
-    def test_only_a_vote_still_ahead_is_called_a_vote(self):
-        key, when = next((k, v) for k, v in front_page.PASSED.items() if isinstance(v, str))
-        story = dict(article_id=key, canonical_path="/news/x/", headline="A <vote>")
+    def test_the_week_gives_counts_without_a_comparison(self):
         week = self.found["filings.7"]
-        self.assertIn("A &lt;vote&gt;", front_page.pulse(week, DATA, [MEETING], [story], date.fromisoformat(when)))
-        self.assertNotIn("Up for a vote", front_page.pulse(week, DATA, [MEETING], [story], date.fromisoformat(when) + D.timedelta(1)))
+        made = front_sections.week(DATA, week, [])
+        self.assertIn(f"{week['filings']:,} permit filings", made)
+        self.assertNotRegex(made, r"week before|[Uu]p \d|[Dd]own \d")
+        end = date.fromisoformat(DATA["through"]).isoformat()
+        self.assertNotIn("Re-roofing", front_sections.week({**DATA, "gaps": {"roof": [[end, end]]}}, week, []), "a short count is left out")
+
+    def test_a_decision_needs_the_exact_story_revision(self):
+        key, known = next((k, v) for k, v in front_sections.DECISIONS.items() if v.get("result"))
+        story = dict(article_id=key, revision_id=known["revision"], canonical_path="/news/x/", headline="A <vote>", stage_label="scheduled_vote", published_at="2026-12-01T03:43:35Z")
+        self.assertEqual(front_page.stage(story), known["result"])
+        self.assertEqual(front_page.note(story, date(2027, 1, 5)), "")
+        old = {**story, "revision_id": "another"}
+        self.assertIsNone(front_sections.decision(old))
+        self.assertEqual(front_page.stage(old), "Scheduled for consideration")
+        self.assertNotIn(known["next"], front_sections.following([old, old]))
+        self.assertEqual(front_sections.featured([old], date(2026, 12, 28)), [])
+
+    def test_every_decision_names_its_record(self):
+        for key, d in front_sections.DECISIONS.items():
+            with self.subTest(key):
+                self.assertRegex(d["revision"], r"^rev_[0-9A-Z]{26}$")
+                if d.get("waiting"):
+                    continue
+                self.assertIn(d["result"], ("Approved", "Denied", "Deferred", "Withdrawn"))
+                self.assertLessEqual(d["date"], date.today().isoformat())
+                self.assertTrue(d["next"] and d["item"] and re.match(r"https://\w+\.legistar\.com/", d["source"]))
+
+    def test_a_sponsor_is_labeled_and_only_runs_between_its_dates(self):
+        row = dict(slot="week", name="A <Builder>", line="Homes since 1990.", url="https://example.com/", **{"from": "2027-01-04", "through": "2027-01-10"})
+        made = calls.sponsor("week", date(2027, 1, 5), [row])
+        self.assertIn("<b>Sponsored</b>", made)
+        self.assertIn('rel="sponsored noopener"', made)
+        self.assertIn("A &lt;Builder&gt;", made)
+        for day, slot in ((date(2027, 1, 3), "week"), (date(2027, 1, 11), "week"), (date(2027, 1, 5), "maps")):
+            self.assertEqual(calls.sponsor(slot, day, [row]), "")
+        for bad in ({"slot": "lead"}, {"url": "http://example.com/"}, {"name": ""}):
+            with self.assertRaises(ValueError):
+                calls.checked([{**row, **bad}])
+
+    def test_the_main_invitation_follows_the_my_signal_switch(self):
+        self.assertIn("/my-signal/#join", calls.header(True))
+        self.assertNotIn("my-signal", calls.header(False) + calls.top(False) + calls.line("week", False) + calls.line("maps", False))
+        self.assertIn("Join My Signal", calls.top(True))
+
+    def test_the_sunrise_picture_leaves_when_its_numbers_do(self):
+        s = front_sections.SCENE
+        wrong = {**DATA, "applications": DATA["applications"][:-400]}
+        self.assertEqual(front_sections.scene(wrong, date.fromisoformat(s["through"])), "")
+        self.assertEqual(front_sections.scene(DATA, date.fromisoformat(s["expires"]) + D.timedelta(1)), "")
 
 
 if __name__ == "__main__":

@@ -10,11 +10,15 @@ import markets
 import story_visuals
 
 
+def revisions(view):
+    return view['revision'] if isinstance(view['revision'], list) else [view['revision']]
+
+
 class StoryViews(unittest.TestCase):
     def setUp(self):
         self.coverage = markets.load()
         place = story_visuals.VIEWS['sw-29']
-        self.article = dict(article_id=place['article'], revision_id=place['revision'],
+        self.article = dict(article_id=place['article'], revision_id=revisions(place)[-1],
                             canonical_path='/news/' + place['article'] + '/',
                             taxonomy=[dict(kind='county', slug='broward')])
 
@@ -27,7 +31,7 @@ class StoryViews(unittest.TestCase):
                 else:
                     self.assertNotIn(v['article'], seen)
                     seen.add(v['article'])
-                    article = dict(self.article, article_id=v['article'], revision_id=v['revision'])
+                    article = dict(self.article, article_id=v['article'], revision_id=revisions(v)[-1])
                 view = story_visuals.aerial(article, self.coverage, ROOT)
                 self.assertTrue(view['src'].endswith('/' + slug + '.jpg'))
                 self.assertIn(str(v['year']), view['credit'])

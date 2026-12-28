@@ -53,6 +53,12 @@ def verify(root):
    raise ValueError('Unexpected listing credit or preview image on /'+folder)
   if not folder and len(listing.select('.ed-lead'))!=int(bool(ids)):
    raise ValueError('Expected exactly one homepage lead when reporting is available')
+  if not folder:
+   for card in listing.select('.settled'):
+    href=card.select_one('h3 a')['href']
+    if href not in images or card.img.get('src')!=images[href]:raise ValueError('A decision on the homepage does not match its story')
+   for link in listing.select('.follow a'):
+    if link['href'] not in images:raise ValueError('Unapproved story among those being followed')
   for card in listing.select(selector):
    href=card.select_one(link)['href']
    if href not in images:
