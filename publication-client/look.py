@@ -23,7 +23,7 @@ HEROES = {
     "calendar": ("skyline", 1990, 737, "Fort Lauderdale’s skyline.", "50% 60%"),
     "development": ("cranes", 2000, 1000, "Construction cranes in downtown Fort Lauderdale. Not a project on this page.", "50% 40%"),
     "letters": ("port", 2000, 951, "Port Everglades and downtown Fort Lauderdale. " + OWN, "70% 40%"),
-    "condo": ("barrier-island", 2000, 1000, "Fort Lauderdale’s barrier island.", "60% 50%"),
+    "condo": ("condo-sunrise", 1747, 825, "Condo towers near the Port Everglades inlet, Fort Lauderdale. " + OWN, "50% 50%"),
     "brief": ("sunrise-200", 1300, 867, "200 E. Sunrise Blvd. " + COUNTY, "50% 50%"),
     "about": ("inlet-beach", 2000, 945, "The Port Everglades inlet and Fort Lauderdale’s beach. " + OWN, "60% 50%"),
     "partner": ("las-olas-towers", 2000, 1000, "The Las Olas Boulevard financial district, Fort Lauderdale.", "50% 50%"),

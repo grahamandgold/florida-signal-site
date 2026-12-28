@@ -412,10 +412,8 @@ body[data-tone=light] main .graphic-say p.fine{margin-top:14px;font-size:16px;co
 body[data-tone=light] main .graphic-list p{margin-top:6px;font-size:16px;color:var(--dim)}
 .graphic-list .share{margin-top:12px}
 @media(max-width:699px){.graphic-list{grid-template-columns:minmax(0,1fr)}.share-name{flex:0 0 100%}.share[data-sheet] .share-name{display:none}}
-/* one label inherited from the light maps page */
-body[data-inside=research] main .ra-value-intro .ra-tag{color:#ffd678!important}
 body:is([data-inside=graphics],[data-inside=graphic]) main .opening{padding-bottom:clamp(26px,3vw,38px)}
 body[data-inside=graphic] main .opening h1{max-width:24ch;font-size:clamp(33px,3.7vw,52px)}
 body[data-tone=light] main .graphic-say p.actions{margin-top:26px}
 /* the founder's own photos: more of the picture shows, because the subject sits near the middle */
-@media(min-width:900px){.opening:is([data-look=inlet-beach],[data-look=port])>picture:after{background:linear-gradient(90deg,#04111e 4%,rgba(4,17,30,.9) 26%,rgba(4,17,30,.55) 46%,rgba(4,17,30,.1) 62%,rgba(4,17,30,0)),linear-gradient(0deg,#04111e,rgba(4,17,30,0) 26%)}}
+@media(min-width:900px){.opening:is([data-look=inlet-beach],[data-look=port],[data-look=condo-sunrise])>picture:after{background:linear-gradient(90deg,#04111e 4%,rgba(4,17,30,.9) 26%,rgba(4,17,30,.55) 46%,rgba(4,17,30,.1) 62%,rgba(4,17,30,0)),linear-gradient(0deg,#04111e,rgba(4,17,30,0) 26%)}}

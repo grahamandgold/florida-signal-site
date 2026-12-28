@@ -33,7 +33,7 @@ Web copies are in `assets/site-20261129/look/`, each with a smaller `-phone` ver
 | `inlet-beach` | Photo by Andrew Gillfillan, from an airliner window (IMG_7838). Cropped above the wing, colors unchanged | About |
 | `port` | Photo by Andrew Gillfillan, from an airliner window (IMG_7836). Cropped, colors unchanged | Newsletters |
 | `skyline` | Adobe 125666941 | Public meetings |
-| `barrier-island` | Adobe 257427799 | Condo Watch |
+| `condo-sunrise` | Photo by Andrew Gillfillan (IMG_7832). Cropped, colors unchanged | Condo Watch |
 | `las-olas-towers` | Adobe 1935934410 | Partner with Florida Signal |
 | `waterfront` | Adobe 428926084 | Page not found |
 | `brightline-2022` | Adobe 561906123, **editorial use only** | Field map, beside the rail corridor filings, with its date. Never on `/advertise/` or in a sponsor placement |
@@ -42,7 +42,7 @@ Web copies are in `assets/site-20261129/look/`, each with a smaller `-phone` ver
 | `victoria-park` | County aerial, 2025, with the city's own neighborhood boundary | Intelligence and its menu |
 | `sunrise-200` | County aerial, 2025, with the lot line already published on the homepage | Site Brief |
 
-Adobe 171083541 (Hurricane Irma) and Adobe 861811982 (Las Olas street scene) aren't used on a page now.
+Adobe 171083541 (Hurricane Irma), Adobe 257427799 (barrier island) and Adobe 861811982 (Las Olas street scene) aren't used on a page now.
 
 ## Earlier placement audit, July 2026
 
