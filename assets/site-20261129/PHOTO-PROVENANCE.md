@@ -37,9 +37,9 @@ Web copies are in `assets/site-20261129/look/`, each with a smaller `-phone` ver
 | `las-olas-towers` | Adobe 1935934410 | Partner with Florida Signal |
 | `waterfront` | Adobe 428926084 | Page not found |
 | `brightline-2022` | Adobe 561906123, **editorial use only** | Field map, beside the rail corridor filings, with its date. Never on `/advertise/` or in a sponsor placement |
+| No photograph | Drawn each release from our own files by `publication-client/city.py`: city neighborhood outlines, the county base map and Fort Lauderdale permit records | Intelligence, and its menu picture |
 | `downtown`, `isles`, `beach` | Broward County Property Appraiser aerials, 2025, in a night tone. No outlines | Permit search, What's nearby, Field map |
 | `inlet` | Broward County Property Appraiser aerial, 2025: Hillsboro Inlet, in its own colors, uncut | The Broward Lede signup on the homepage |
-| `victoria-park` | County aerial, 2025, with the city's own neighborhood boundary | Intelligence and its menu |
 | `sunrise-200` | County aerial, 2025, with the lot line already published on the homepage | Site Brief |
 
 Adobe 171083541 (Hurricane Irma), Adobe 257427799 (barrier island) and Adobe 861811982 (Las Olas street scene) aren't used on a page now.

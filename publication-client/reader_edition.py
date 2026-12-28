@@ -9,7 +9,7 @@ import markets, homepage
 import calls, front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270112' # Change with any edit to the shared styles or scripts.
+VERSION='20270113' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
@@ -53,7 +53,7 @@ def shell(s,coverage,home=False):
  def links(items,drop):return ''.join(drop if url=='/research/' else f'<a href="{url}">{html.escape(label)}</a>' for url,label in items)
  def group(name,items,detail):return f'<div class="mm-group"><p>{name}</p>'+''.join(f'<a href="{url}">{icon(key)}<span>{html.escape(label)}'+(f'<small>{html.escape(note)}</small>' if detail else '')+'</span></a>' for url,label,note,key in items)+'</div>'
  def find(where):return f'<form action="/research/#parcel" class="mm-find" role="search" aria-label="Property lookup"><label for="{where}-address">Check any Broward address</label><div><input autocomplete="off" id="{where}-address" maxlength="120" name="address" placeholder="Street address or folio" required="" type="search"/><button type="submit">Look up</button></div></form>'
- view=f'<img alt="" decoding="async" height="667" loading="lazy" src="/{asset}/look/victoria-park-phone.webp" width="900"/>'
+ view=f'<img alt="" decoding="async" height="720" loading="lazy" src="/{asset}/snapshots/city.svg" width="1200"/>' # The same drawing Intelligence opens with.
  panel=f'<span class="ed-split"><a href="/research/">Intelligence</a><details class="ed-drop"><summary aria-label="Intelligence tools" title="Intelligence tools"></summary><div class="ed-panel"><div class="mm-wrap"><div class="mm-lead"><a class="ed-overview" href="/research/">{view}<span>Florida Signal Intelligence<small>Maps, property records and filing trends for our coverage area</small></span></a>{find("menu")}</div>'+''.join(group(*g,True) for g in TOOLS)+'</div></div></details></span>'
  listed=f'<a href="/research/">Intelligence</a>{find("phone")}<div class="ed-tools">'+''.join(group(*g,False) for g in TOOLS)+'</div>'
  s.header.replace_with(frag(f'''<header class="site-header ed-head">

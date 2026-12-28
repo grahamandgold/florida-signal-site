@@ -207,6 +207,8 @@ def install(root, doc, articles):
     lat, lon, place, view = center(root, data, found, doc)
     picture, near = nearby(root, data, {'lat': lat, 'lon': lon})
     (out / 'nearby.svg').write_text(picture)
+    import city  # Imported here: city.py draws with this module's helpers.
+    city.install(root, data, found)
     week = dates(*windows(data, 7))
     lot = json.loads(Path(__file__).with_name('spotlight.json').read_text())['image']
     (out / 'property.jpg').write_bytes((root / ASSETS / 'places' / f'{lot}-lots.jpg').read_bytes())

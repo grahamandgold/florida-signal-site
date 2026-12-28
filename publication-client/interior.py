@@ -172,7 +172,7 @@ def prepare(out, feed, shell, coverage):
             if page == "research":
                 sharing.views(d)
             look.maps(d, page)
-            look.hero(d, page)
+            look.hero(d, page, out)
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}look.css?v={VERSION}">'))
         if page == "home":
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}records.css?v={VERSION}">'))
