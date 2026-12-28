@@ -227,6 +227,10 @@ test('every page names its parent company and links to it', async ({ page }) => 
     await expect(parent).toHaveAttribute('href', 'https://grahamandgold.com/');
     await expect(parent).toContainText('Florida Signal is part of');
     await expect(parent.locator('img[alt="Graham & Gold"]')).toHaveCount(1);
+    // Each address sits with its own name: the newsroom's here, the company's there.
+    await expect(page.locator('.ed-legal p', { hasText: 'Newsroom' }).locator('a')).toHaveAttribute('href', 'mailto:desk@thefloridasignal.com');
+    await expect(page.locator('.ed-legal p', { hasText: 'Company' }).locator('a')).toHaveAttribute('href', 'mailto:info@grahamandgold.com');
+    await expect(page.locator('footer .ed-company a[href="https://grahamandgold.com/about.html"]')).toHaveText('Meet the founder');
     await expect(page.locator('footer a[href="/privacy/"]')).toHaveCount(1);
   }
 });

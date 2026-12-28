@@ -9,7 +9,7 @@ import markets, homepage
 import calls, front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270114' # Change with any edit to the shared styles or scripts.
+VERSION='20270115' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
@@ -93,8 +93,8 @@ def footer(s):
 <nav aria-label="Footer">{''.join(f'<a href="{url}">{html.escape(label)}</a>' for url,label in links)}</nav>
 <p class="ed-letter"><span>Broward development news, every week.</span> {signup}</p>
 <a class="ed-parent" href="{COMPANY}/"><img src="/{asset}/home/graham-gold-mark.svg" width="948" height="1000" alt="" loading="lazy"/><span><span>Florida Signal is part of</span><img src="/{asset}/home/graham-gold-wordmark.svg" width="751" height="67" alt="Graham &amp; Gold" loading="lazy"/></span></a>
-<nav class="ed-company" aria-label="Graham &amp; Gold">{''.join(f'<a href="{COMPANY}{url}">{html.escape(label)}</a>' for url,label in (('/about.html','About the company'),('/grahamfetch.html','GrahamFetch'),('/approach-to-ai.html','Our approach to AI')))}</nav>
-<p class="small">© {year} Graham &amp; Gold LLC. <a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></p></div></footer>'''))
+<nav class="ed-company" aria-label="Graham &amp; Gold">{''.join(f'<a href="{COMPANY}{url}">{html.escape(label)}</a>' for url,label in (('/about.html','Meet the founder'),('/grahamfetch.html','GrahamFetch'),('/approach-to-ai.html','Our approach to AI'),('/contact.html','Contact the company')))}</nav>
+<div class="ed-legal"><p class="small"><b>Newsroom</b> <a href="mailto:desk@thefloridasignal.com">desk@thefloridasignal.com</a></p><p class="small"><b>Company</b> <a href="mailto:info@grahamandgold.com">info@grahamandgold.com</a></p><p class="small">© {year} Graham &amp; Gold LLC</p></div></div></footer>'''))
 
 def pick_media(article,out):
     # Follow the signed photo order used by the article and its share card.
