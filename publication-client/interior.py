@@ -4,12 +4,14 @@ import json
 import re
 from pathlib import Path
 
+import look
 import markets
 import next_market
 import phone
 import reader_edition
 import research_data
 import research_edition
+import sharing
 import story_research
 import story_visuals
 from reader_edition import VERSION
@@ -23,7 +25,7 @@ DESKS = {
     "fort-lauderdale/neighborhoods/": ("field", "Field map"),
 }
 # Reading pages use the light design. Maps and research tools keep the dark one.
-LIGHT = {"home", "news", "story", "about", "privacy", "letters", "condo", "search", "calendar", "missing", "brief", "development", "partner"}
+LIGHT = {"home", "news", "story", "about", "privacy", "letters", "condo", "search", "calendar", "missing", "brief", "development", "partner", "graphics", "graphic"}
 PAGES = {
     "news/": "news",
     "about/": "about",
@@ -37,6 +39,8 @@ PAGES = {
     "site-brief/": "brief",
     "advertise/": "partner",
     "development/": "development",
+    "graphics/": "graphics",
+    **{f"graphics/{slug}/": "graphic" for slug in sharing.GRAPHICS},
     "404.html": "missing",
 }
 
@@ -81,6 +85,7 @@ def prepare(out, feed, shell, coverage):
         if promo:
             # Outside the signed copy, after the article's own sources.
             d.select_one("main article").insert_after(node(promo))
+        look.story(d, a)
         pages[path] = (d, "story")
     for rel in list(PAGES) + list(DESKS):
         path = out / rel
@@ -153,6 +158,22 @@ def prepare(out, feed, shell, coverage):
         else:
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}inside.css?v={VERSION}">'))
         d.head.append(node(f'<link rel="stylesheet" href="{ASSET}front.css?v={VERSION}">'))
+        if page in ("news", "development"):
+            look.listing(d, feed["articles"], coverage, out)
+        if page == "development":
+            look.stages(d)
+        if page in ("about", "privacy", "partner"):
+            look.contents(d)
+        if page != "home":
+            if page == "graphics":
+                sharing.index(d, out)
+            if page == "graphic":
+                sharing.page(d, path.parent.name, out)
+            if page == "research":
+                sharing.views(d)
+            look.maps(d, page)
+            look.hero(d, page)
+            d.head.append(node(f'<link rel="stylesheet" href="{ASSET}look.css?v={VERSION}">'))
         if page == "home":
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}records.css?v={VERSION}">'))
             d.head.append(node(f'<link rel="stylesheet" href="{ASSET}home.css?v={VERSION}">'))
@@ -162,6 +183,7 @@ def prepare(out, feed, shell, coverage):
             phone.install(d)
         address = "/" + path.relative_to(out).as_posix().removesuffix("index.html")
         reader_edition.mark_section(d, address)
+        sharing.script(d, VERSION)
         stamp_assets(d)
         path.write_text(str(d), encoding="utf-8")
 

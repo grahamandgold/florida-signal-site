@@ -42,6 +42,8 @@ fs.mkdirSync(dest,{recursive:true});
     for(const [id,job] of Object.entries(jobs)){
       if(!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Invalid card id');
       if(job.photo&&!/^\/assets\/(?:editorial\/[a-f0-9]{64}\.(?:png|jpg|webp)|site-20261129\/places\/[a-z0-9-]+\.jpg)$/.test(job.photo))throw Error('Unexpected article image');
+      if(job.map&&!/^\/assets\/site-20261129\/snapshots\/(?:neighborhoods|heat)\.svg$/.test(job.map))throw Error('Unexpected graphic');
+      if(job.bars&&!job.bars.every(b=>typeof b[0]==='string'&&Number.isInteger(b[1])&&b[1]>=0))throw Error('Unexpected bars');
       job.picture=job.photo||layouts[job.art]||'';
       await page.evaluate(data=>window.renderCard(data),job);
       const img=await page.screenshot({type:'jpeg',quality:94});

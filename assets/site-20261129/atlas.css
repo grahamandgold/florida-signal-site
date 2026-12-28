@@ -149,7 +149,7 @@ body[data-inside=research] {
  }
 }
 @media(max-width:380px){body[data-inside=research] #main .ra .ra-controls {flex-wrap:wrap}}
-body[data-inside=research][data-desk],body[data-inside=research][data-desk] #main {background:#061729!important;color:#eaf6ff!important}
+body[data-inside=research][data-desk],body[data-inside=research][data-desk] #main {background:#04111e!important;color:#eaf6ff!important}
 body[data-inside=research][data-desk] #main .ra h1 {font-size:clamp(37px,3.6vw,52px);line-height:1.02}
 
 body[data-inside=research] #main .ra {

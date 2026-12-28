@@ -39,7 +39,9 @@ test('published news and article details match the approved publication', async 
   await page.goto('/news/');
   const list = page.locator('main .story-list');
   await expect(list).toBeVisible();
-  await expect(page.locator('main .story-list :is(img,picture,figure), main .in-credit')).toHaveCount(0);
+  // One picture a story, and a wide view that doesn't show the site itself says so.
+  await expect(page.locator('main .story-list article>.shot img')).toHaveCount(articles.length);
+  await expect(page.locator('main .in-credit')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Aerials · Broward County Property Appraiser');
   const cards = list.locator('article');
   await expect(cards).toHaveCount(articles.length);
@@ -159,10 +161,10 @@ test('filters reporting by signed place without switching permit service',async(
   await expect(page.locator('#permits .scope')).toContainText('City of Fort Lauderdale');
 });
 
-const NAV = ['News', 'Development', 'Newsletters', 'Site Brief'];
+const NAV = ['News', 'Newsletters', 'Site Brief'];
 // The main button invites people to My Signal once it opens, and to the newsletter until then.
 const JOIN = process.env.READER_MEMBERS_ACTIVE === 'true' ? 'Join My Signal — Free' : 'Get the free newsletter';
-const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'My Report'];
+const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'Projects by stage', 'My Report'];
 test('the menu fits every width and reaches every section by keyboard', async ({ page }) => {
   await page.goto(readerHome);
   await page.evaluate(() => document.fonts.ready);

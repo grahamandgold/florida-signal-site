@@ -77,7 +77,7 @@ def week(data, found, stories):
     total = f'<a href="/research/?heat=on#data-room-live-map" data-records="{ask("all", found["filings"])}">{found["filings"]:,} permit filings</a>'
     return f'''<section class="band navy changed" id="week" data-through="{data['through']}" data-until="{(end + timedelta(days=5)).isoformat()}">{EMBLEM}<div class="wrap">
 <h2>What changed this week</h2><p class="dek">The City of Fort Lauderdale logged {total} {span}. We could place {found['located']:,} of them on the map.</p>
-<div class="changed-grid{'' if follow else ' alone'}"><div><h3>By type of work</h3><ul class="kinds">{bars}</ul><p class="scope">These are applications, not approvals. Most of these counts are too small to call a trend.</p></div>{follow}</div></div></section>'''
+<div class="changed-grid{'' if follow else ' alone'}"><div><h3>By type of work</h3><ul class="kinds">{bars}</ul><p class="scope">These are applications, not approvals. Most of these counts are too small to call a trend. <a class="pass-on" href="/graphics/permits-by-type/">Share this graphic</a></p></div>{follow}</div></div></section>'''
 
 
 def following(stories):
@@ -130,4 +130,4 @@ def scene(data, today):
     says = ', '.join(f'{k} {n}' for k, n in SCENE['areas'].items())
     return f'''<section class="scene navy" id="new-construction"><picture><source media="(max-width:699px)" srcset="/assets/site-20261129/home/sunrise-phone.webp" width="1000" height="1329"/><img src="/assets/site-20261129/home/sunrise.webp" width="2560" height="1350" loading="lazy" decoding="async" alt="Sunrise over Fort Lauderdale. Neighborhoods rise in proportion to new construction applications: {E(says)}."/></picture>
 <div class="wrap"><h2>Where new construction is lining up</h2><div><p class="dek">{E(top)} has the most addresses with new construction applications: {most}. Citywide, there were {got['applications']} applications.</p><p><a class="more-link" href="/research/?layer=build&amp;days=90#neighborhoods">See the latest applications</a></p></div></div>
-<p class="scene-note wrap">Addresses with new construction applications, {D.dates(start, end)}. Heights are to scale with the counts.</p></section>'''
+<p class="scene-note wrap">Addresses with new construction applications, {D.dates(start, end)}. Heights are to scale with the counts. <a class="pass-on" href="/graphics/new-construction/">Share the map</a></p></section>'''

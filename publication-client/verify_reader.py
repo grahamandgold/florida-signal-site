@@ -47,6 +47,8 @@ def verify(root):
    **{k:article.get('data-'+k.replace('_','-')) for k in ('article_id','revision_id','content_hash','public_context_hash')},
    'headline':article.h1.get_text(),'real_article_body':bool(article.select('p:not(.meta):not(.eyebrow):not(.dek)'))}
   if not validate_live_article(a,observation):raise ValueError('Rendered article binding failed')
+ for card in BeautifulSoup((root/'development/index.html').read_text(),'html.parser').select('.stage-list .ed-row'):
+  if any(i.get('src')!=images.get(card.select_one('h3 a')['href']) for i in card.select('img')):raise ValueError('A picture on /development does not match its story')
  for folder,selector,link in [('news','.story-list article','h3 a'),('','.ed-lead,.ed-row','a')]:
   listing=BeautifulSoup((root/(folder or homepage.READER)/'index.html').read_text(),'html.parser')
   if listing.select_one('.ed-credit-row,.in-credit,.ip-panel img'):
@@ -67,6 +69,9 @@ def verify(root):
     photos=card.select('img')
     if len(photos)!=1 or photos[0].get('src')!=images[href]:
      raise ValueError('Homepage lead photo does not match the article')
+   elif folder=='news':
+    photos=card.select('img')
+    if len(photos)!=1 or photos[0].get('src')!=images[href]:raise ValueError('A picture on /news does not match its story')
    elif card.select_one('img,picture,figure'):
     raise ValueError('Secondary headlines must be text only on /'+folder)
  # The shortcuts are generated after the static Pages build. Verify the final
