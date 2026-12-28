@@ -28,7 +28,10 @@ body[data-edition] .ed-foot nav a{display:flex;align-items:center;min-height:44p
 body[data-edition] .ed-foot nav a:hover{text-decoration:underline}
 body[data-edition] .ed-foot p.small{grid-column:1/-1;margin:0;font:400 var(--t6)/1.6 var(--sans);color:#b9cddf}
 body[data-edition] .ed-foot p.small a{text-decoration:underline;text-underline-offset:3px}
-body[data-edition] footer:has(.ed-foot) .fs-analytics-settings{display:block;width:min(1200px,100% - 2*var(--gut));margin:4px auto 0;min-height:44px;padding:0;border:0;background:none;text-align:left;font:400 var(--t6)/1.4 var(--sans);color:#b9cddf;text-decoration:underline}
+.ed-legal{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 34px;padding-top:16px;border-top:1px solid #2a4961}
+.ed-legal p{display:flex;align-items:center;gap:8px;min-height:44px}.ed-legal b{font-weight:600;color:#f6fbff}.ed-legal p:nth-child(3){margin-left:auto!important}
+@media(max-width:899px){.ed-legal{gap:0 26px}.ed-legal p:nth-child(3){margin-left:0!important}}
+body[data-edition] footer .ed-legal .fs-analytics-settings{margin:0;min-height:44px;padding:0;border:0;background:none;text-align:left;font:400 var(--t6)/1.4 var(--sans);color:#b9cddf;text-decoration:underline}
 @media(max-width:759px){.ed-foot{grid-template-columns:1fr;gap:12px}body[data-edition] .ed-foot nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
 
 /* ---- Light reading pages ---- */
@@ -600,3 +603,7 @@ body[data-edition] #ed-menu .ed-tools a span{text-align:left}
 @media(max-width:379px){#ed-menu .ed-tools{grid-template-columns:minmax(0,1fr)}}
 /* a quiet way to pass a homepage graphic on */
 .pass-on{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#72e6dc!important;text-underline-offset:4px}
+/* The footer's last line reads as one size, and both logos start on the same edge. */
+body[data-edition] footer .ed-legal :is(p.small,.fs-analytics-settings){font:400 15px/1.4 var(--sans)!important;color:#b9cddf!important}
+body[data-edition] footer .ed-legal b{font-weight:600}
+body[data-edition] footer a.ed-footer-logo{margin-left:-9px}

@@ -115,7 +115,7 @@
     panel.innerHTML='<div class="fs-consent-copy"><h2>Can we count your visit?</h2><p>Google Analytics shows us which stories and tools people use. We don’t send it your email, ZIP code or searches. <a href="/privacy/">Privacy details</a></p></div><div class="fs-consent-actions"><button type="button" class="fs-consent-allow">Allow analytics</button><button type="button" class="fs-consent-deny">Only essential</button></div><button type="button" class="fs-consent-close" aria-label="Close analytics choices">×</button>';
     const close=panel.querySelector('.fs-consent-close');
     const settings=d.createElement('button');settings.type='button';settings.className='fs-analytics-settings';settings.textContent='Analytics choices';
-    (d.querySelector('footer')||d.body).append(settings);d.body.append(panel);
+    (d.querySelector('.ed-legal')||d.querySelector('footer')||d.body).append(settings);d.body.append(panel);
     function show(fromSettings=false){openedFromSettings=fromSettings;panel.hidden=false;close.hidden=false;if(fromSettings)panel.querySelector('.fs-consent-allow').focus();}
     function hide(){panel.hidden=true;if(openedFromSettings)settings.focus({preventScroll:true});}
     // Only readers who have to be asked first see this, until they answer or close it.
