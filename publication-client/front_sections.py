@@ -58,7 +58,7 @@ def ticker(calendar):
         items.append(f'<li data-starts-at="{E(m["starts_at"])}" data-date="{E(m["date"])}" data-verified-at="{E(m["verified_at"])}" data-valid-days="{m["valid_days"]}"{" data-watch" if watch else ""}{" hidden" if i else ""}>'
                      f'<b class="tk-when">{E(when(m))}</b><a class="tk-what" href="/meetings/">{E(name)}</a><span class="tk-do">{watch}{agenda}</span></li>')
     arrow = lambda key, label, path: f'<button type="button" data-tk="{key}" aria-label="{label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{path}"/></svg></button>'
-    return ('<section class="ticker" data-ticker aria-label="Next public meetings we’re tracking"><div class="wrap"><strong class="tk-name">Next meetings</strong>'
+    return ('<section class="ticker" data-ticker aria-label="Next public meetings we’re tracking"><div class="wrap"><strong class="tk-name">Up Next</strong>'
             f'<ul class="tk-list">{"".join(items)}</ul><div class="tk-go" hidden>{arrow("back", "Previous meeting", "M15 5l-7 7 7 7")}{arrow("next", "Next meeting", "M9 5l7 7-7 7")}'
             '<button type="button" data-tk="pause" aria-pressed="false" aria-label="Pause the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M9 6v12M15 6v12"/><path class="off" d="M8 5l11 7-11 7z"/></svg></button></div></div></section>')
 
