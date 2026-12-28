@@ -63,6 +63,14 @@
     const label = drop.querySelector('summary');
     document.addEventListener('click', e => { if (drop.open && (!drop.contains(e.target) || e.target.closest('.ed-panel a'))) drop.open = false; });
     drop.addEventListener('keydown', e => { if (e.key === 'Escape' && drop.open) { drop.open = false; label.focus(); } });
+    // A mouse resting on Intelligence shows the tools. A click on the arrow keeps them open. Touch and keyboard use the arrow.
+    const split = drop.closest('.ed-split');
+    let timer, hovering = false;
+    const after = (ms, run) => { clearTimeout(timer); timer = setTimeout(run, ms); };
+    split.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') after(140, () => { if (!drop.open) { hovering = true; drop.open = true; } }); });
+    split.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') after(280, () => { if (hovering && !drop.contains(document.activeElement)) drop.open = false; }); });
+    label.addEventListener('click', e => { clearTimeout(timer); if (hovering && drop.open) { e.preventDefault(); hovering = false; } });
+    drop.addEventListener('toggle', () => { if (!drop.open) hovering = false; });
     drop.addEventListener('focusout', e => { if (e.relatedTarget && !drop.contains(e.relatedTarget)) drop.open = false; });
   }
   const place = document.getElementById('ed-location');

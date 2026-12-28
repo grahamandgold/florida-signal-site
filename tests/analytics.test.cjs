@@ -28,7 +28,16 @@ test('unknown, malformed, future-dated and expired choices never authorize analy
   const now=Date.now();
   for(const raw of [null,'bad','{}',JSON.stringify({choice:'yes',at:now}),JSON.stringify({choice:'granted',at:now-A.LIFETIME-1}),JSON.stringify({choice:'granted',at:now+120000})])assert.equal(A.consentValue(raw,now),null);
   assert.equal(A.consentValue(JSON.stringify({choice:'granted',at:now}),now),'granted');
-  assert.equal(A.consentValue(JSON.stringify({choice:'denied',at:now}),now),'denied');
+  for(const age of [0,A.LIFETIME*4])assert.equal(A.consentValue(JSON.stringify({choice:'denied',at:now-age}),now),'denied','a no has no end date');
+});
+test('readers are counted by default, asked first in Europe and the Pacific time zone, and never counted after a no',()=>{
+  for(const zone of ['America/New_York','America/Detroit','America/Chicago','America/Denver','America/Toronto','UTC'])assert.equal(A.startingChoice({zone}),'granted',zone);
+  for(const zone of ['','Europe/Paris','Europe/London','Atlantic/Reykjavik','Asia/Nicosia','America/Los_Angeles'])assert.equal(A.startingChoice({zone}),null,zone);
+  const zone='America/New_York';
+  assert.equal(A.startingChoice({zone,stored:'denied'}),'denied');
+  assert.equal(A.startingChoice({zone,closedAt:Date.now()-A.LIFETIME*4}),'denied');
+  assert.equal(A.startingChoice({zone,gpc:true}),'denied');
+  assert.equal(A.startingChoice({zone:'Europe/Paris',gpc:true,stored:'granted'}),'granted');
 });
 test('only allowlisted interaction metadata reaches Google, without duplicate page views',()=>{
   const e=A.safeEvent({event:'newsletter_signup_saved',properties:{status:'synced',email:'owner@example.com',zip:'33301',q:'123 Private Street',record_id:'BLD123'}},C);
