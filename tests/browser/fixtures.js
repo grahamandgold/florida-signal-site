@@ -2,7 +2,13 @@ const base = require('@playwright/test');
 
 // Scheduled checks run against the public site. Exercise the analytics code
 // without recording page views or mocked signup conversions as real traffic.
+// The question about analytics appears on the public site only. Tests answer it in advance unless they are about it.
 const test = base.test.extend({
+  newReader: [false, { option: true }],
+  answeredAnalytics: [async ({ context, newReader }, use) => {
+    if (!newReader) await context.addInitScript(() => { try { localStorage.setItem('florida-signal-analytics-asked-v1', String(Date.now())); } catch (_) {} });
+    await use();
+  }, { auto: true }],
   suppressAnalyticsWrites: [async ({ context }, use) => {
     await context.route('**/api/events', route => route.fulfill({
       status: 201,

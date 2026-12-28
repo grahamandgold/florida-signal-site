@@ -60,7 +60,7 @@ test('a phone gets its own share sheet', async ({ browser, baseURL }) => {
   finished();
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
-  await page.addInitScript(() => { navigator.share = async d => { window.shared = d; }; });
+  await page.addInitScript(() => { localStorage.setItem('florida-signal-analytics-asked-v1', String(Date.now())); navigator.share = async d => { window.shared = d; }; });
   await page.goto('/graphics/activity-map/');
   await page.locator('.share [data-net=native]').click();
   expect(await page.evaluate(() => window.shared.url)).toBe('https://thefloridasignal.com/graphics/activity-map/');

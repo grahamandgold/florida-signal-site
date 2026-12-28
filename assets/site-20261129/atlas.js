@@ -587,6 +587,8 @@
   document.addEventListener('fs-research-file',()=>{if(latest)draw(latest);});
   const draw=({stats:s,ptypes,values,contractors,applicationDays:days,applicationWindowStamp,available,applicationTotal,updated,mappedStamp,nextMeeting,meetingStamp,verifiedCalendarEmpty,emptyMessage})=>{
     const root=document.querySelector('#graphic-desk');
+    // The daily file can arrive after the first drawing. Keep a keyboard reader's place when it does.
+    const held=root.contains(document.activeElement)?document.activeElement.dataset.band:undefined;
     const peak=Math.max(1,...days.map(x=>x.value));
     const active=days.filter(x=>x.value>0).sort((a,b)=>b.value-a.value)[0];
     // A day the collector hasn't finished is marked, never drawn as an empty one.
@@ -612,6 +614,7 @@
       <h3 class="graphic-card__dek">${esc(nextMeeting?nextMeeting.title:verifiedCalendarEmpty?emptyMessage:'Official calendar data is unavailable.')}</h3>
       <a href="/meetings/">See public meetings</a></article></div>`;
     wireValues(root,values);
+    if(held!==undefined)root.querySelector(`[data-band="${held}"]`)?.focus({preventScroll:true});
     const stamp=document.querySelector('#data-room-map-window');
     if(stamp)stamp.textContent=mappedStamp;
     if(initial){
