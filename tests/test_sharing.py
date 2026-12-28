@@ -1,10 +1,13 @@
 """Share rows and the graphics people can post."""
+import importlib.util
 import sys
 import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from bs4 import BeautifulSoup
+if not importlib.util.find_spec('bs4'):
+    raise unittest.SkipTest('The release job has the publisher’s own dependencies')
+from bs4 import BeautifulSoup  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "publication-client"))

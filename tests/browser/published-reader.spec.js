@@ -286,3 +286,21 @@ test('the public entrance and the unlisted working homepage stay separate', asyn
   await page.goto('/');
   await expect(page.locator('body[data-coming-soon]')).toBeVisible();
 });
+
+test('every story and graphic in the release can be shared', async ({ page, request }) => {
+  const stories = await page.goto('/news/').then(() => page.locator('.story-list a[href^="/news/fsa_"]').evaluateAll(links => [...new Set(links.map(a => a.getAttribute('href')))]));
+  expect(stories.length).toBeGreaterThan(0);
+  for (const path of stories) {
+    const html = await (await request.get(path)).text();
+    expect((html.match(/data-share="story"/g) || []).length, path).toBe(2);
+    expect(html).toContain(`data-url="https://thefloridasignal.com${path}"`);
+  }
+  for (const slug of ['permits-by-type', 'new-construction', 'activity-map']) {
+    await page.goto(`/graphics/${slug}/`);
+    if (await page.getByRole('heading', { name: 'This graphic is being updated' }).count()) continue; // The city's file is late.
+    const picture = await page.locator('.graphic-one img').getAttribute('src');
+    expect(picture, 'the graphic itself, not the general card').toContain(`/share/edition/graphics-${slug}-`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://thefloridasignal.com' + picture);
+    expect((await request.get(picture)).status()).toBe(200);
+  }
+});
