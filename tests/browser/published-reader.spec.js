@@ -39,7 +39,9 @@ test('published news and article details match the approved publication', async 
   await page.goto('/news/');
   const list = page.locator('main .story-list');
   await expect(list).toBeVisible();
-  await expect(page.locator('main .story-list :is(img,picture,figure), main .in-credit')).toHaveCount(0);
+  // One picture a story, and a wide view that doesn't show the site itself says so.
+  await expect(page.locator('main .story-list article>.shot img')).toHaveCount(articles.length);
+  await expect(page.locator('main .in-credit')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Aerials · Broward County Property Appraiser');
   const cards = list.locator('article');
   await expect(cards).toHaveCount(articles.length);
@@ -159,10 +161,10 @@ test('filters reporting by signed place without switching permit service',async(
   await expect(page.locator('#permits .scope')).toContainText('City of Fort Lauderdale');
 });
 
-const NAV = ['News', 'Development', 'Newsletters', 'Site Brief'];
+const NAV = ['News', 'Newsletters', 'Site Brief'];
 // The main button invites people to My Signal once it opens, and to the newsletter until then.
 const JOIN = process.env.READER_MEMBERS_ACTIVE === 'true' ? 'Join My Signal — Free' : 'Get the free newsletter';
-const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'My Report'];
+const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'Projects by stage', 'My Report'];
 test('the menu fits every width and reaches every section by keyboard', async ({ page }) => {
   await page.goto(readerHome);
   await page.evaluate(() => document.fonts.ready);
@@ -283,4 +285,22 @@ test('the public entrance and the unlisted working homepage stay separate', asyn
   await expect(page.locator('#latest-intelligence')).toBeVisible();
   await page.goto('/');
   await expect(page.locator('body[data-coming-soon]')).toBeVisible();
+});
+
+test('every story and graphic in the release can be shared', async ({ page, request }) => {
+  const stories = await page.goto('/news/').then(() => page.locator('.story-list a[href^="/news/fsa_"]').evaluateAll(links => [...new Set(links.map(a => a.getAttribute('href')))]));
+  expect(stories.length).toBeGreaterThan(0);
+  for (const path of stories) {
+    const html = await (await request.get(path)).text();
+    expect((html.match(/data-share="story"/g) || []).length, path).toBe(2);
+    expect(html).toContain(`data-url="https://thefloridasignal.com${path}"`);
+  }
+  for (const slug of ['permits-by-type', 'new-construction', 'activity-map']) {
+    await page.goto(`/graphics/${slug}/`);
+    if (await page.getByRole('heading', { name: 'This graphic is being updated' }).count()) continue; // The city's file is late.
+    const picture = await page.locator('.graphic-one img').getAttribute('src');
+    expect(picture, 'the graphic itself, not the general card').toContain(`/share/edition/graphics-${slug}-`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://thefloridasignal.com' + picture);
+    expect((await request.get(picture)).status()).toBe(200);
+  }
 });

@@ -56,6 +56,23 @@ body.wide aside{display:none}
 body.wide h1{max-width:1050px}
 body.wide footer span{color:var(--aqua)}
 body.wide section{border-left:7px solid #56dacf;padding:0 36px;margin:42px 0}
+/* a graphic of our own: the picture leads, with its dates and source on it */
+body.graphic{background:#04111e}
+body.graphic main{width:440px;padding:40px 26px 38px 44px}
+body.graphic header{gap:10px}body.graphic header img{width:46px;height:50px}
+body.graphic header strong{font-size:29px}body.graphic header small{font-size:14.4px;margin-top:5px;padding-top:5px}
+body.graphic h1{font-weight:600;font-stretch:108%;line-height:1.08}
+body.graphic h2{color:#ffd678;font-weight:600}
+body.graphic footer{align-items:flex-start;font-size:17px!important;line-height:1.35}
+body.graphic footer:before{display:none}
+body.graphic aside{left:440px;width:760px;background:#071a2b}
+body.graphic aside:after{border-left:0}
+body.graphic aside .pin{position:absolute;transform:translate(-50%,-50%);display:flex;gap:9px;padding:7px 11px 8px;background:#04111e;color:#fff;font:600 21px/1 Inter;white-space:nowrap}
+body.graphic aside .pin i{font-style:normal;color:#ffd678}
+body.graphic footer{flex-direction:column;gap:5px}
+.kinds{height:100%;padding:52px 54px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.kinds div{display:grid;grid-template-columns:270px 1fr 58px;gap:18px;align-items:center;font:500 27px/1.2 Inter;color:#fff}
+.kinds i{height:32px;background:#ffd678}.kinds b{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 </style>
 <body>
 <main>
@@ -93,6 +110,27 @@ function map(box,beach){
 function draw(job){
   const {art,picture}=job,aside=$('aside');
   aside.replaceChildren();aside.className=art.includes('|')?'':art;
+  if(job.bars){
+    const box=make(aside,'div'),top=Math.max(...job.bars.map(b=>b[1]),1);box.className='kinds';
+    for(const [name,n] of job.bars){const row=make(box,'div');make(row,'span',name);const hold=make(row,'span'),bar=make(hold,'i');bar.style.cssText='display:block;width:'+(n?Math.max(1.5,n/top*100):0)+'%';make(row,'b',n.toLocaleString('en-US'))}
+    return;
+  }
+  if(job.map){
+    make(aside,'img').src=job.map;
+    // The picture's own coordinates, fitted the same way as the image: full height, cropped at the sides.
+    for(const [full,name,n] of job.places){
+      const region=window.atlas.find(a=>a.name===full);if(!region)continue;
+      const x=(region.x-2880)*.63-124,y=(region.y-1830)*.63;
+      if(x<0||x>760||y<0||y>630)continue; // Off this map: no label rather than a label in the wrong place.
+      const tag=make(aside,'b',name);tag.className='pin';if(n!==null)make(tag,'i',n.toLocaleString('en-US'));
+      tag.style.left=Math.min(745-tag.offsetWidth/2,Math.max(15+tag.offsetWidth/2,x))+'px';
+      // Neighbors can be close together. Move a label just clear of the ones before it, up or down, whichever is nearer.
+      const others=[...aside.querySelectorAll('.pin')].filter(o=>o!==tag),clear=top=>{tag.style.top=top+'px';const r=tag.getBoundingClientRect();return others.every(o=>{const q=o.getBoundingClientRect();return r.right<q.left-4||r.left>q.right+4||r.bottom<q.top-3||r.top>q.bottom+3})};
+      const home=Math.min(600,Math.max(30,y));
+      if(![0,...[...Array(30).keys()].flatMap(i=>[4*(i+1),-4*(i+1)])].some(d=>home+d>=30&&home+d<=600&&clear(home+d)))tag.remove();
+    }
+    return;
+  }
   if(picture){
     make(aside,'img').src=picture;
     if(job.credit)make(aside,'small',job.credit);
@@ -123,7 +161,7 @@ function draw(job){
   }
 }
 window.renderCard=async job=>{
-  document.body.className=job.art==='type'?'wide':'';
+  document.body.className=job.art==='type'?'wide':job.art==='graphic'?'graphic':'';
   const title=$('h1'),kicker=$('h2'),footer=$('footer');
   kicker.textContent=job.label;
   title.textContent=job.title.replace(/(\$[0-9.]+) (million|billion)/g,'$1\u00a0$2').replace('Fort Lauderdale','Fort\u00a0Lauderdale');
@@ -132,6 +170,7 @@ window.renderCard=async job=>{
   }
   footer.textContent=job.topic||'thefloridasignal.com';
   if(job.date)make(footer,'span',job.date);
+  if(job.note)footer.prepend(Object.assign(document.createElement('b'),{textContent:job.note}));
   draw(job);
   if(job.art==='atlas'||job.art==='beach'){
     const image=new Image(); image.src='/assets/site-20261129/broward.svg';await image.decode();
@@ -140,7 +179,7 @@ window.renderCard=async job=>{
   }
   await Promise.all([...document.images].map(i=>i.decode()));
   await document.fonts.ready;
-  for(const [el,size,min,width] of [[kicker,32,23,true],[title,job.date?85:job.title.endsWith('development plans in Fort Lauderdale.')?71:95,41,false],[footer,25,19,true]]){
+  for(const [el,size,min,width] of [[kicker,job.art==='graphic'?23:32,job.art==='graphic'?18:23,true],[title,job.art==='graphic'?42:job.date?85:job.title.endsWith('development plans in Fort Lauderdale.')?71:95,job.art==='graphic'?28:41,false],...(job.art==='graphic'?[]:[[footer,25,19,true]])]){
     let n=size;el.style.fontSize=n+'px';
     const fits=()=>width?el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<1.7*n:
       title.scrollWidth<=title.clientWidth+1 && title.offsetHeight+kicker.offsetHeight+18<=$('section').clientHeight-38;

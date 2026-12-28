@@ -1,21 +1,21 @@
 {
   "name": "Florida Signal — Development Intelligence",
   "short_name": "Florida Signal",
-  "description": "Verified Broward County development intelligence, delivered in the Florida Signal Brief.",
+  "description": "Development news, public records and maps for Broward County, Florida.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#071b32",
+  "background_color": "#04111e",
+  "theme_color": "#04111e",
   "icons": [
     {
-      "src": "/assets/icon-192.png",
+      "src": "/assets/site-20261129/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-512.png",
+      "src": "/assets/site-20261129/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

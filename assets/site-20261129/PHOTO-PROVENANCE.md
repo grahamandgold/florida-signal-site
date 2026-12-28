@@ -23,7 +23,28 @@ These are web-optimized derivatives of Adobe Stock files purchased and supplied 
 - Adobe 171083541 is a historical Hurricane Irma image. Every visible use must say “Hurricane Irma” or “archive/historical image”; never present it as live conditions.
 - All eight Adobe Stock files present on the Desktop during the July 17 intake are now accounted for in this directory and manifest.
 
-## Visible placement audit
+## Section headers, Dec. 28, 2026
+
+Web copies are in `assets/site-20261129/look/`, each with a smaller `-phone` version. Nothing was added to or removed from a photo.
+
+| File | Source | Where it runs |
+|---|---|---|
+| `cranes` | Adobe 490952530 | Projects by stage. The caption says it isn't a project on the page |
+| `inlet-beach` | Photo by Andrew Gillfillan, from an airliner window (IMG_7838). Cropped above the wing, colors unchanged | About |
+| `port` | Photo by Andrew Gillfillan, from an airliner window (IMG_7836). Cropped, colors unchanged | Newsletters |
+| `skyline` | Adobe 125666941 | Public meetings |
+| `condo-sunrise` | Photo by Andrew Gillfillan (IMG_7832). Cropped, colors unchanged | Condo Watch |
+| `las-olas-towers` | Adobe 1935934410 | Partner with Florida Signal |
+| `waterfront` | Adobe 428926084 | Page not found |
+| `brightline-2022` | Adobe 561906123, **editorial use only** | Field map, beside the rail corridor filings, with its date. Never on `/advertise/` or in a sponsor placement |
+| `downtown`, `isles`, `beach` | Broward County Property Appraiser aerials, 2025, in a night tone. No outlines | Permit search, What's nearby, Field map |
+| `inlet` | Broward County Property Appraiser aerial, 2025: Hillsboro Inlet, in its own colors, uncut | The Broward Lede signup on the homepage |
+| `victoria-park` | County aerial, 2025, with the city's own neighborhood boundary | Intelligence and its menu |
+| `sunrise-200` | County aerial, 2025, with the lot line already published on the homepage | Site Brief |
+
+Adobe 171083541 (Hurricane Irma), Adobe 257427799 (barrier island) and Adobe 861811982 (Las Olas street scene) aren't used on a page now.
+
+## Earlier placement audit, July 2026
 
 - Homepage field-photo strip: Adobe 125666941, 1935934410, 257427799, 428926084, 490952530 and 861811982.
 - Homepage and LinkedIn website share card: Adobe 428926084 (`assets/social/florida-signal-share-adobe-428926084-1200x630.png`).

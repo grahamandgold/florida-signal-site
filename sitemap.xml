@@ -31,6 +31,26 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://thefloridasignal.com/graphics/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/graphics/permits-by-type/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/graphics/new-construction/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://thefloridasignal.com/graphics/activity-map/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://thefloridasignal.com/advertise/</loc>
     <lastmod>2026-12-28</lastmod>
     <priority>0.4</priority>

@@ -5,7 +5,7 @@
 })(typeof window!=='undefined'?window:undefined,function(){
   'use strict';
   const ID='G-RZD8DE7F8R',KEY='florida-signal-analytics-consent-v1',LIFETIME=180*86400000;
-  const names={'/':'Home','/news/':'News','/development/':'Development','/site-brief/':'Site Brief','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
+  const names={'/':'Home','/news/':'News','/development/':'Development','/site-brief/':'Site Brief','/advertise/':'Advertise','/graphics/':'Graphics','/graphics/permits-by-type/':'Graphic: permits by type','/graphics/new-construction/':'Graphic: new construction','/graphics/activity-map/':'Graphic: activity map','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
   const cards=new Set(['application-pulse','trades-pulse','place-lens','high-value','operator-board','records-desk','value-universe','company-lens','meetings-watch','storm-window']);
   function allowedHost(host){return host==='thefloridasignal.com'||host==='www.thefloridasignal.com';}
   function isArticlePath(path){return /^\/news\/fsa_[0-9A-HJKMNP-TV-Z]{26}\/$/.test(String(path));}
@@ -132,9 +132,24 @@
       if(['all','agents','developers','brokers','contractors','design','land-use'].includes(value))
         interaction('research_view',{view_name:value});
     }
+    // Which button was used, from a fixed list. Never its address, text or anything typed near it.
+    const CALLS=new Set(['header','menu','footer','top','top-letter','week','maps','partner','advertise']);
+    const TOOL=['/research/','/search/','/nearby/','/meetings/','/development/','/fort-lauderdale/neighborhoods/'];
+    d.addEventListener('submit',e=>{
+      const form=e.target;
+      if(form.matches?.('form[action^="/research/"]'))interaction('property_lookup',{form_name:form.closest('header,dialog')?'menu':form.closest('main')&&w.location.pathname==='/'?'homepage':'intelligence'});
+    });
     d.addEventListener('click',e=>{
       const el=e.target.closest?.('a,button');
       if(!el)return;
+      const call=el.closest('[data-call]')?.dataset.call,path=el.matches('a[href^="/"]')?new URL(el.href).pathname:'';
+      if(el.closest('.sponsor'))interaction('sponsor_click');
+      else if(CALLS.has(call))interaction('cta_click',{cta_name:call});
+      if(path==='/site-brief/')interaction('site_brief_click');
+      const net=el.closest('.share')&&el.dataset.net;
+      if(['x','facebook','linkedin','email','copy','native','download'].includes(net))interaction('share',{method:net,content_type:['story','graphic','view'].includes(el.closest('.share').dataset.share)?el.closest('.share').dataset.share:'other'});
+      if(el.closest('.ed-panel,#ed-menu')&&TOOL.includes(path))interaction('tool_menu_click',{tool_path:path});
+      if(el.matches('.meet-watch,.tk-watch'))interaction('meeting_watch_click');
       if(el.matches('a[href^="https://buy.stripe.com/"]:not([data-offer="condo-watch"])'))interaction('trial_link_click');
       else if(el.matches('a[href^="https://billing.stripe.com/"]'))interaction('manage_subscription_click');
       else if(el.matches('#ra-professions button'))researchView(el.value);

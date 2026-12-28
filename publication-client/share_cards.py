@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 from reader_edition import VERSION
-import markets, story_visuals, homepage
+import markets, sharing, story_visuals, homepage
 from publishing_site import ORIGIN, stamp
 
 ASSETS = "assets/site-20261129"
@@ -18,14 +18,16 @@ OUT = ASSETS + "/share/edition"
 PAGES = [
     ("", "Broward County", "What’s being planned, built and decided", "skyline"),
     ("news", "News", "Broward development news", "towers"),
-    ("development", "Development", "Projects by confirmed stage", "cranes"),
+    ("development", "Projects by stage", "Where each project stands", "cranes"),
     ("research", "Research", "Where is Fort Lauderdale building?", "atlas"),
-    ("search", "Maps and records", "Search Fort Lauderdale permits", "water"),
+    ("search", "Permit search", "Search Fort Lauderdale permits", "water"),
     ("fort-lauderdale/neighborhoods", "Field map", "Fort Lauderdale neighborhoods", "atlas"),
     ("nearby", "Broward County", "What’s nearby?", "atlas"),
     ("meetings", "Public meetings", "What’s on the agenda?", "street"),
     ("site-brief", "Site Brief", "Research on one property", "towers"),
     ("advertise", "Partner with us", "Reach readers who follow development", "skyline"),
+    ("graphics", "Graphics", "Broward development in pictures", "atlas"),
+    *((f"graphics/{slug}", "Graphics", "", "graphic") for slug in sharing.GRAPHICS),
     ("newsletters", "Newsletters", "The Broward Lede", "water"),
     ("newsletters/condo-watch", "Newsletters", "Condo Watch", "skyline"),
     ("about", "About us", "How Florida Signal reports a story", "street"),
@@ -150,12 +152,13 @@ def main(root):
     publication=json.loads((root/'publication.json').read_bytes())
     jobs={}
     info={}
+    drawn={'graphics-'+k.removeprefix('graphic-'):v for k,v in sharing.jobs(root).items()}
     for path,label,title,art in PAGES:
         if not path and homepage.MODE:
             title='Coming soon'
         file=root/path/'index.html'
         key=path.replace('/','-') or 'home'
-        jobs[key]=dict(art=art,title=title,label=label,alt=title+' '+ALT[art])
+        jobs[key]=drawn[key] if key in drawn else dict(art=art,title=title,label=label,alt=title+' '+ALT[art])
         info[path]=(key,BeautifulSoup(file.read_text(),'html.parser').title.get_text(),None)
     for a in publication['articles']:
         jobs[a['article_id']]=article_card(a)
@@ -178,6 +181,7 @@ def main(root):
             desc=BeautifulSoup((root/dest/'index.html').read_text(),'html.parser').find('meta',attrs={'name':'description'})['content']
         replace_head(page,ORIGIN+'/'+(dest+'/' if dest else ''),url(key),jobs[key]['alt'],title,desc)
     for dest in info:apply(dest,dest)
+    for slug in sharing.GRAPHICS:sharing.place(root,slug,url('graphics-'+slug).removeprefix(ORIGIN))
     if homepage.MODE:
         preview=root/homepage.READER/'index.html'
         replace_head(preview, ORIGIN+'/', url('home'), jobs['home']['alt'],

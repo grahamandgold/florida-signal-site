@@ -149,7 +149,7 @@ body[data-inside=research] {
  }
 }
 @media(max-width:380px){body[data-inside=research] #main .ra .ra-controls {flex-wrap:wrap}}
-body[data-inside=research][data-desk],body[data-inside=research][data-desk] #main {background:#061729!important;color:#eaf6ff!important}
+body[data-inside=research][data-desk],body[data-inside=research][data-desk] #main {background:#04111e!important;color:#eaf6ff!important}
 body[data-inside=research][data-desk] #main .ra h1 {font-size:clamp(37px,3.6vw,52px);line-height:1.02}
 
 body[data-inside=research] #main .ra {
@@ -457,7 +457,7 @@ body .field-brief-drawer__panel>footer button {width:100%;margin:0}
 /* Quieter labels. Color is for things you can press, and for the one figure that matters. */
 body #main .ra.ra.ra {
  & .ra-tag {font:500 15px/1.45 var(--sans)!important;color:#a9bfcf!important;letter-spacing:0}
- & .ra-value-intro .ra-tag {color:#4a6172!important}
+ & .ra-value-intro .ra-tag {color:#ffd678!important}
  & .ra-nav a {color:#c9d8e4!important}
  & .ra-nav a:is([aria-current],:hover) {color:#fff!important}
  &:not([data-open=overview]) .ra-top h1 {font-size:clamp(20px,1.8vw,24px)!important}

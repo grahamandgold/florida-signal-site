@@ -22,11 +22,12 @@ test('every page shares the header, menu, type and layout at each width', async 
       await page.setViewportSize({ width, height: 870 });
       const layout = await page.evaluate(async () => {
         await document.fonts.ready;
-        const css = getComputedStyle(document.querySelector('#main h1')), tone = document.body.dataset.tone === 'light';
-        return { overflow: document.documentElement.scrollWidth > innerWidth, font: css.fontFamily.split(',')[0], bold: Number(css.fontWeight) >= 700,
-          background: tone ? getComputedStyle(document.body).backgroundColor : 'rgb(255, 255, 255)' };
+        const main = document.querySelector('#main'), css = getComputedStyle(main.querySelector('h1')), own = getComputedStyle(main).backgroundColor;
+        return { overflow: document.documentElement.scrollWidth > innerWidth, font: css.fontFamily.split(',')[0], strong: Number(css.fontWeight) >= 550,
+          background: own === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.body).backgroundColor : own };
       });
-      expect(layout, path + ' at ' + width).toEqual({ overflow: false, font: 'Archivo', bold: true, background: 'rgb(255, 255, 255)' });
+      // One look: the same near-black navy and the same headline face on every page.
+      expect(layout, path + ' at ' + width).toEqual({ overflow: false, font: 'Archivo', strong: true, background: 'rgb(4, 17, 30)' });
     }
     await page.setViewportSize({ width: 390, height: 870 });
     const menu = page.locator('.ed-open');
