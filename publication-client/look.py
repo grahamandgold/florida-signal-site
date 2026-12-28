@@ -6,6 +6,7 @@ See assets/site-20261129/PHOTO-PROVENANCE.md. A picture never stands in for a sp
 import re
 from html import escape
 
+import city
 import front_sections
 import sharing
 import story_visuals
@@ -16,7 +17,6 @@ OWN = "Photo: Andrew Gillfillan."
 COUNTY = "Aerial: Broward County Property Appraiser, 2025."
 # page: (picture, width, height, caption, where the subject sits)
 HEROES = {
-    "research": ("victoria-park", 2000, 1053, "Victoria Park, Fort Lauderdale. " + COUNTY, "70% 50%"),
     "search": ("downtown", 2000, 909, "The New River through downtown Fort Lauderdale. " + COUNTY, "50% 50%"),
     "nearby": ("isles", 2000, 909, "Las Olas and the Intracoastal Waterway. " + COUNTY, "60% 50%"),
     "field": ("beach", 2000, 909, "Sunrise Boulevard at the beach. " + COUNTY, "50% 50%"),
@@ -43,12 +43,21 @@ def banner(page):
     return pic, f'<p class="open-credit">{escape(words)}</p>'
 
 
-def hero(doc, page):
+def hero(doc, page, out=None):
     """Turns a page's own opening into the shared header. The words don't change."""
     top = doc.select_one("main .page-top")
     if not top:
         return
     top.name = "div"
+    made = city.opening(out) if page == "research" and out else None
+    if made:
+        # Intelligence opens on its own maps and filings, not a photograph.
+        section = node('<section class="opening" data-look="city"></section>')
+        top.wrap(section)
+        section.insert(0, node(made[0]))
+        section.append(node(made[1]))
+        doc.head.append(node(f'<script defer src="{ASSET}city.js"></script>'))
+        return
     if page not in HEROES:
         section = node('<section class="opening plain"></section>')
         top.wrap(section)
