@@ -427,9 +427,7 @@ body[data-tone=light] main :is(.prime-pic,.brief-pic) figcaption{margin-top:8px;
 .explore.permits{margin-top:clamp(40px,4.6vw,64px);padding-top:clamp(32px,3.6vw,48px);border-top:1px solid #2a4961}
 
 /* ---- views for different readers ---- */
-.foryou{margin-top:clamp(40px,4.6vw,64px);padding-top:clamp(32px,3.6vw,48px);border-top:1px solid #2a4961}
 .fy-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
-body[data-tone=light] main .fy-head h3{font-size:clamp(26px,2.7vw,36px);font-weight:750;line-height:1.1;letter-spacing:-.02em}
 body[data-tone=light] main .fy-head p{font-size:16px}
 .fy-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
 .fy-tabs button{min-height:50px;padding:8px 12px;border:1px solid #3a5a72;border-radius:4px;background:none;color:#eef6fb;font:600 16px/1.2 var(--sans);cursor:pointer}
@@ -440,7 +438,7 @@ body[data-tone=light] main .fy-head p{font-size:16px}
 .fy-top figure{margin:0;min-width:0}.fy-top img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:4px;background:#0a2134}
 body[data-tone=light] main .fy-top figcaption{margin-top:8px;font:400 14px/1.45 var(--sans)!important}
 body[data-tone=light] main .fy-dates{font-size:15px;color:#ffcf70}
-.fy-find h4{margin:6px 0 0;color:#fff;font:700 clamp(21px,1.9vw,26px)/1.18 var(--head);letter-spacing:-.015em;text-wrap:balance}
+.fy-find h3{margin:6px 0 0;color:#fff;font:700 clamp(21px,1.9vw,26px)/1.18 var(--head);letter-spacing:-.015em;text-wrap:balance}
 body[data-tone=light] main .fy-note{margin-top:8px;font-size:15px;line-height:1.45}
 body[data-tone=light] main .fy-sub{margin-top:16px;padding-top:12px;border-top:1px solid #2f5068;font-weight:600;font-size:15px;color:#eef6fb}
 .fy-bars,.fy-meet{list-style:none;margin:6px 0 0;padding:0}

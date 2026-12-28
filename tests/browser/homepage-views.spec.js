@@ -11,7 +11,7 @@ test('each view opens its own map, finding and tools without an account, and is 
     await tab.click();
     const panel = box.getByRole('tabpanel');
     await expect(panel).toHaveCount(1);
-    await expect(panel.locator('h4')).not.toBeEmpty();
+    await expect(panel.locator('h3')).not.toBeEmpty();
     await expect(panel.locator('.fy-tools a')).toHaveCount(3);
     await panel.locator('img').scrollIntoViewIfNeeded();
     await expect.poll(() => panel.locator('img').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);

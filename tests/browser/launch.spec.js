@@ -174,7 +174,7 @@ test('homepage features use dated records, link to the matching view and stay li
   await page.goto('/');
   await expect(page.locator('#explore h2')).toHaveText('See what’s coming. Know what it means for you.');
   const order = (await page.locator('main>section[id]').evaluateAll(all => all.map(s => s.id))).filter(id => !['decided', 'new-construction', 'for-me'].includes(id));
-  expect(order).toEqual(['latest-intelligence', 'join', 'week', 'explore', 'site-brief', 'maps', 'next-market', 'partner', 'newsletters']);
+  expect(order).toEqual(['latest-intelligence', 'join', 'week', 'explore', 'your-view', 'site-brief', 'maps', 'next-market', 'partner', 'newsletters']);
   const data = await (await page.request.get('/assets/site-20261129/research-data.json')).json();
   await expect(page.locator('#week')).toHaveAttribute('data-through', data.through);
   await expect(page.locator('#week .dek')).toContainText(data.filings.slice(-7).reduce((a, b) => a + b).toLocaleString('en-US') + ' permit filings');

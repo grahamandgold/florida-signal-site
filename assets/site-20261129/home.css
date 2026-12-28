@@ -116,7 +116,7 @@ body[data-inside=home][data-tone=light] main .brief .trail-line a{color:var(--fs
 /* maps */
 #maps .tool-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 #maps .tool-cards img{border-radius:0}
-#maps .foryou{border-color:var(--rule)}
+#your-view{border-top:1px solid var(--rule)}
 
 /* next market */
 .next-market.navy{position:relative;overflow:hidden;min-height:clamp(560px,54vw,780px);display:flex;align-items:center}
