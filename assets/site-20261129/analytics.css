@@ -1,14 +1,16 @@
-.fs-consent{position:fixed;z-index:40;bottom:20px;left:24px;right:24px;max-width:1184px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:22px 54px 22px 24px;background:#fff;color:#0b2033;border:1px solid #c3d7e2;border-top:3px solid #41d7e9;box-shadow:0 8px 38px #0b203326;font:14px/1.55 var(--sans);max-height:calc(100dvh - 110px);overflow:auto}
+/* one small question in the corner. Both answers are the same size. */
+.fs-consent{position:fixed;z-index:40;right:24px;bottom:24px;width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px 22px 22px;background:#0b2338;color:#dce7f0;border:1px solid #2f5574;border-top:3px solid #72e6dc;box-shadow:0 14px 44px rgba(0,0,0,.5);font:16px/1.5 var(--sans);max-height:calc(100dvh - 110px);overflow:auto}
 .fs-consent[hidden],.fs-consent [hidden]{display:none!important}
-.fs-consent h2{font:600 16px/1.35 var(--sans);letter-spacing:0;margin:0 0 7px}
-.fs-consent p{font:13px/1.6 var(--sans);color:#50697b;margin:0;max-width:76ch}
-.fs-consent a{color:#00655f;text-decoration:underline;text-underline-offset:3px}
-.fs-consent-actions{display:flex;gap:10px;flex-wrap:wrap}
-.fs-consent button{font:600 13px/1.4 var(--sans);min-height:44px;border:1px solid #a9bdcb;border-radius:3px;padding:11px 15px;color:#0b2033;background:#fff;cursor:pointer}
-.fs-consent button.fs-consent-allow{background:#00655f;border-color:#00655f;color:#fff}
-.fs-consent button.fs-consent-close{position:absolute;top:10px;right:9px;min-height:32px;min-width:32px;padding:0;border:0;font-size:24px;font-weight:400}
+.fs-consent h2{margin:0 36px 6px 0;color:#fff;font:600 20px/1.25 var(--head,var(--sans));letter-spacing:-.01em}
+.fs-consent p{margin:0;color:#dce7f0;font:16px/1.5 var(--sans)}
+.fs-consent a{color:#72e6dc;text-decoration:underline;text-underline-offset:3px}
+.fs-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.fs-consent button{min-height:46px;padding:10px 12px;border:1px solid #72e6dc;border-radius:0;background:none;color:#fff;font:600 16px/1.2 var(--sans);cursor:pointer}
+.fs-consent button.fs-consent-allow{background:#72e6dc;color:#04111e}
+.fs-consent button.fs-consent-close{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;padding:0;border:0;font-size:26px;font-weight:400}
 .fs-analytics-settings{display:inline-flex;align-items:center;min-height:44px;padding:7px 0;margin-top:8px;background:transparent;border:0;color:#00655f;font:500 13px/1.4 var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.fs-consent button:focus-visible,.fs-consent a:focus-visible,.fs-analytics-settings:focus-visible{outline:3px solid #00655f;outline-offset:3px}
-@media(max-width:850px){.fs-consent{bottom:76px;grid-template-columns:1fr;padding:20px;gap:15px;left:16px;right:16px}.fs-consent-copy{padding-right:14px}.fs-consent-actions{display:grid;grid-template-columns:1fr 1fr}.fs-consent h2{font-size:15px}.fs-consent p{font-size:12px}}
+.fs-analytics-settings:focus-visible{outline:3px solid #00655f;outline-offset:3px}
+.fs-consent :is(button,a):focus-visible{outline:3px solid #ffd678;outline-offset:2px}
+@media(max-width:699px){.fs-consent{left:16px;right:16px;bottom:16px;width:auto;padding:16px 18px 18px}.fs-consent p{font-size:15px}}
 
 .fs-consent[hidden]{display:none!important}

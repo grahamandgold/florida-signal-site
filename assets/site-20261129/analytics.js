@@ -4,7 +4,7 @@
   else root.FloridaSignalAnalytics=api.install(root);
 })(typeof window!=='undefined'?window:undefined,function(){
   'use strict';
-  const ID='G-RZD8DE7F8R',KEY='florida-signal-analytics-consent-v1',LIFETIME=180*86400000;
+  const ID='G-RZD8DE7F8R',KEY='florida-signal-analytics-consent-v1',ASKED='florida-signal-analytics-asked-v1',LIFETIME=180*86400000;
   const names={'/':'Home','/news/':'News','/development/':'Development','/site-brief/':'Site Brief','/advertise/':'Advertise','/graphics/':'Graphics','/graphics/permits-by-type/':'Graphic: permits by type','/graphics/new-construction/':'Graphic: new construction','/graphics/activity-map/':'Graphic: activity map','/newsletters/':'Newsletters','/newsletters/condo-watch/':'Condo Watch','/research/':'Research','/meetings/':'Meetings','/about/':'About','/search/':'Record search','/map/':'Field map','/privacy/':'Privacy','/fort-lauderdale/':'Research desk','/fort-lauderdale/briefs/':'Public briefs','/fort-lauderdale/neighborhoods/':'Neighborhood map','/fort-lauderdale/broward-record/':'Property records','/fort-lauderdale/graphics/':'Research','/fort-lauderdale/meetings/':'Meetings','/fort-lauderdale/method/':'Sources and method','/fort-lauderdale/storm/':'Weather','/fort-lauderdale/brand/':'Brand kit'};
   const cards=new Set(['application-pulse','trades-pulse','place-lens','high-value','operator-board','records-desk','value-universe','company-lens','meetings-watch','storm-window']);
   function allowedHost(host){return host==='thefloridasignal.com'||host==='www.thefloridasignal.com';}
@@ -95,12 +95,25 @@
       for(const cookie of ['_ga','_ga_'+ID.slice(2)])for(const domain of ['',w.location.hostname,'.thefloridasignal.com'])d.cookie=cookie+'=; Max-Age=0; path=/; SameSite=Lax; Secure'+(domain?'; domain='+domain:'');
     }
     const panel=d.createElement('section');panel.hidden=true;panel.className='fs-consent';panel.setAttribute('aria-label','Website analytics');
-    panel.innerHTML='<div class="fs-consent-copy"><h2>Help us make Florida Signal more useful.</h2><p>May we use Google Analytics to understand visits and newsletter signups? We keep email addresses, ZIP codes and search text out of analytics. <a href="/privacy/">Privacy details</a></p></div><div class="fs-consent-actions"><button type="button" class="fs-consent-allow">Allow analytics</button><button type="button" class="fs-consent-deny">Only essential</button></div><button type="button" class="fs-consent-close" aria-label="Close analytics choices">×</button>';
+    panel.innerHTML='<div class="fs-consent-copy"><h2>Can we count your visit?</h2><p>Google Analytics shows us which stories and tools people use. We don’t send it your email, ZIP code or searches. <a href="/privacy/">Privacy details</a></p></div><div class="fs-consent-actions"><button type="button" class="fs-consent-allow">Allow analytics</button><button type="button" class="fs-consent-deny">Only essential</button></div><button type="button" class="fs-consent-close" aria-label="Close analytics choices">×</button>';
     const close=panel.querySelector('.fs-consent-close');
     const settings=d.createElement('button');settings.type='button';settings.className='fs-analytics-settings';settings.textContent='Analytics choices';
     (d.querySelector('footer')||d.body).append(settings);d.body.append(panel);
     function show(fromSettings=false){openedFromSettings=fromSettings;panel.hidden=false;close.hidden=false;if(fromSettings)panel.querySelector('.fs-consent-allow').focus();}
     function hide(){panel.hidden=true;if(openedFromSettings)settings.focus({preventScroll:true});}
+    // New readers are asked until they answer or close the question. After that it stays away for 180 days.
+    // It never takes the keyboard, and it waits while someone is typing or has a window open.
+    function answered(){try{w.localStorage.setItem(ASKED,String(Date.now()));}catch(_){}}
+    function ask(){
+      if(choice||!panel.hidden||!production)return;
+      try{
+        const at=Number(w.localStorage.getItem(ASKED));
+        if(at&&Date.now()-at<LIFETIME)return;
+        w.localStorage.setItem('fs-can-save','1');w.localStorage.removeItem('fs-can-save');
+      }catch(_){return;} // An answer that can't be saved would be asked for on every page.
+      if(d.querySelector('dialog[open]')||d.activeElement?.matches?.('input,textarea,select')){w.setTimeout(ask,3000);return;}
+      show();
+    }
     function choose(next,persist=true){
       choice=next;if(persist)try{w.localStorage.setItem(KEY,JSON.stringify({choice,at:Date.now()}));}catch(_){}
       hide();
@@ -114,10 +127,10 @@
       d.dispatchEvent(new CustomEvent('fs-analytics-consent',{detail:{granted:choice==='granted'}}));
       if(choice==='denied'&&started)w.location.reload();
     }
-    settings.addEventListener('click',()=>show(true));close.addEventListener('click',hide);
+    settings.addEventListener('click',()=>show(true));close.addEventListener('click',()=>{answered();hide();});
     panel.querySelector('.fs-consent-allow').addEventListener('click',()=>choose('granted'));
     panel.querySelector('.fs-consent-deny').addEventListener('click',()=>choose('denied'));
-    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();hide();}});
+    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();answered();hide();}});
     d.addEventListener('fs-analytics',event=>{
       if(choice!=='granted'||!started)return;
       const safe=safeEvent(event.detail,w.FloridaSignalClient);if(safe)command('event',safe.name,{...safe.properties,...info,send_to:ID});
@@ -162,6 +175,7 @@
     });
     panel.hidden=true;
     start();
+    if(!choice&&production)w.setTimeout?.(ask,1200);
     return Object.freeze({isAllowed:()=>choice==='granted'});
   }
   return Object.freeze({ID,KEY,LIFETIME,allowedHost,safePath,pageInfo,consentValue,safeEvent,install});

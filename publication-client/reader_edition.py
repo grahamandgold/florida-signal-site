@@ -9,7 +9,7 @@ import markets, homepage
 import calls, front_page, snapshots, story_visuals
 
 asset='assets/site-20261129'
-VERSION='20270110' # Change with any edit to the shared styles or scripts.
+VERSION='20270111' # Change with any edit to the shared styles or scripts.
 # Every page preloads the headline and text faces, and nothing else.
 FONTS=('archivo-latin-standard-normal.woff2','inter-latin-opsz-normal.woff2')
 lock='/brand/florida-signal-logo-avatar-kit-2026-08-16/colorbar/'
