@@ -15,6 +15,12 @@ SOURCES = {
 }
 
 
+def covers(view, revision):
+    """A view belongs to the revisions a person checked it against. Usually one, or two while a correction is being published."""
+    checked = view.get('revision')
+    return revision in (checked if isinstance(checked, list) else [checked])
+
+
 def street(view):
     """Google's own embeddable viewer. Google doesn't allow Street View pictures to be copied onto a page."""
     s = view.get('street')
@@ -44,7 +50,7 @@ def aerial(article, coverage, root=None):
     if (scopes or active) != {'broward'}:
         return None
     slug = next((k for k, v in VIEWS.items() if scopes and v.get('article') == article['article_id']
-                 and v.get('revision') == article['revision_id']), 'broward')
+                 and covers(v, article['revision_id'])), 'broward')
     view = VIEWS[slug]
     src = ROOT + slug + '.jpg'
     if root is not None:

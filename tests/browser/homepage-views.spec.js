@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-// Needs the built reader: the strip and the views are made from the day's records.
+// Needs the built reader: the ticker and the views are made from the day's records.
 test.skip(!process.env.SITE_BASE_URL, 'built reader only');
 
 test('each view opens its own map, finding and tools without an account, and is remembered here', async ({ page }) => {
@@ -24,34 +24,59 @@ test('each view opens its own map, finding and tools without an account, and is 
   await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the strip counts down to the next meeting, points to the video while it runs, then moves on', async ({ page }) => {
+test('the ticker shows one meeting at a time, turns only when it may, and drops meetings that have passed', async ({ page }) => {
   await page.goto('/meetings/calendar.json');
   const { meetings } = JSON.parse(await page.locator('body').innerText());
-  const first = meetings.find(m => m.starts_at && m.watch_url);
-  test.skip(!first, 'no streamed meeting is listed');
-  const start = Date.parse(first.starts_at), strip = page.locator('[data-pulse-next]');
-  for (const [at, words, live] of [[start - 40 * 60000, /in 40 min\./, false], [start + 60000, /Watch live\s+set to start at/, true]]) {
-    await page.clock.setFixedTime(at);
-    await page.goto('/');
-    await expect(strip).toContainText(words);
-    await expect(strip).toContainText(first.government + ' ' + first.title);
-    await expect(strip).toHaveAttribute('href', live ? first.watch_url : '/meetings/');
-  }
-  await page.clock.setFixedTime(start + 5 * 3600000);
+  const listed = meetings.filter(m => m.starts_at && !/workshop/i.test(m.title)).slice(0, 8);
+  test.skip(listed.length < 3, 'too few meetings are listed');
+  const box = page.locator('[data-ticker]'), shown = box.locator('li:visible'), start = Date.parse(listed[0].starts_at), name = m => m.government + ' ' + m.title;
+  await page.clock.install({ time: start - 3600000 });
   await page.goto('/');
-  await expect(strip).not.toContainText('Watch live');
-  // Long after the last rebuild, no count or date is left to look current.
+  await expect(shown).toHaveCount(1);
+  await expect(shown.locator('.tk-what')).toHaveText(name(listed[0]));
+  await expect(shown.locator('.tk-watch')).toHaveCount(listed[0].watch_url ? 1 : 0);
+  await expect(box).not.toContainText(/No live video|In \d+ days|\d of \d/);
+  await page.clock.runFor(6500);
+  await expect(shown.locator('.tk-what')).toHaveText(name(listed[1]));
+  await box.getByRole('button', { name: 'Previous meeting' }).click();
+  await expect(shown.locator('.tk-what')).toHaveText(name(listed[0]));
+  await box.getByRole('button', { name: 'Pause the list' }).click();
+  await page.mouse.move(5, 700); await page.locator('body').evaluate(() => document.activeElement.blur());
+  await page.clock.runFor(13000);
+  await expect(shown.locator('.tk-what')).toHaveText(name(listed[0]));
+  // A streamed meeting stays up while it runs. Long after it, neither it nor old counts are left to look current.
+  await page.clock.setFixedTime(start + 6 * 3600000);
+  await page.goto('/');
+  await expect(box.locator('li').first()).toBeHidden();
   await page.clock.setFixedTime(start + 300 * 86400000);
   await page.goto('/');
-  await expect(page.locator('.pulse')).toBeHidden();
+  await expect(box).toBeHidden();
+  await expect(page.locator('#week')).toBeHidden();
 });
 
-test('the strip stays slim and the lead headline stays on the first phone screen', async ({ page }) => {
+test('the ticker waits for readers who ask for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('[data-ticker]').getByRole('button', { name: 'Play the list' })).toBeVisible();
+});
+
+test('the lead headline stays on the first phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  expect((await page.locator('.pulse').boundingBox()).height).toBeLessThan(74);
+  expect((await page.locator('.ticker').boundingBox()).height).toBeLessThan(175);
   expect((await page.locator('.ed-lead h2').boundingBox()).y).toBeLessThan(640);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('a decision appears only with a story that reports it', async ({ page }) => {
+  await page.goto('/');
+  for (const card of await page.locator('.settled').all()) {
+    const href = await card.locator('h3 a').getAttribute('href'), title = await card.locator('h3').innerText();
+    const answer = await page.request.get(href), text = await answer.text();
+    expect(answer.status()).toBe(200);
+    expect(text).toContain('data-revision-id="' + await card.getAttribute('data-revision-id') + '"');
+    expect(title).not.toMatch(/could|would|proposed|faces|vote Dec/i);
+  }
 });
 
 test('the homepage property search opens that property, and a near match always says so', async ({ page }) => {

@@ -25,6 +25,7 @@ PAGES = [
     ("nearby", "Broward County", "What’s nearby?", "atlas"),
     ("meetings", "Public meetings", "What’s on the agenda?", "street"),
     ("site-brief", "Site Brief", "Research on one property", "towers"),
+    ("advertise", "Partner with us", "Reach readers who follow development", "skyline"),
     ("newsletters", "Newsletters", "The Broward Lede", "water"),
     ("newsletters/condo-watch", "Newsletters", "Condo Watch", "skyline"),
     ("about", "About us", "How Florida Signal reports a story", "street"),

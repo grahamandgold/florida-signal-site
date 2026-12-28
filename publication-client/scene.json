@@ -1,0 +1,14 @@
+{
+  "about": "The sunrise picture on the homepage. Its labels are drawn into the image, so it shows only while the daily records still give these counts for these dates, and never after expires. To refresh it, make a new image and change every value here.",
+  "layer": "build",
+  "from": "2026-09-28",
+  "through": "2026-12-26",
+  "expires": "2027-01-25",
+  "applications": 70,
+  "areas": {
+    "Victoria Park": 12,
+    "Tarpon River": 9,
+    "Coral Ridge": 8,
+    "Poinsettia Heights": 5
+  }
+}

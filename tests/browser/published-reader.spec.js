@@ -159,7 +159,9 @@ test('filters reporting by signed place without switching permit service',async(
   await expect(page.locator('#permits .scope')).toContainText('City of Fort Lauderdale');
 });
 
-const NAV = ['News', 'Development', 'Newsletters', 'About'];
+const NAV = ['News', 'Development', 'Newsletters', 'Site Brief'];
+// The main button invites people to My Signal once it opens, and to the newsletter until then.
+const JOIN = process.env.READER_MEMBERS_ACTIVE === 'true' ? 'Join My Signal — Free' : 'Get the free newsletter';
 const TOOLS = ['Permit search', 'Property lookup', 'What’s nearby', 'Compare neighborhoods', 'Filing trends', 'Maps and records', 'Property values', 'Public meetings', 'Planning requests', 'My Report'];
 test('the menu fits every width and reaches every section by keyboard', async ({ page }) => {
   await page.goto(readerHome);
@@ -168,8 +170,9 @@ test('the menu fits every width and reaches every section by keyboard', async ({
   for (const width of [320, 375, 390, 639, 640, 768, 1024, 1100, 1139, 1140, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 865 });
     const broken = await head.evaluate(el => {
+      const edge = innerWidth - parseFloat(getComputedStyle(el).paddingRight); // Nothing runs past the page's own right edge.
       const parts = [...el.querySelectorAll('.ed-brand,.ed-pages>a,.ed-pages summary,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
-      return parts.filter((n, i) => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || n.getClientRects().length > 1 || (i > 0 && r.left + 1 < parts[i - 1].getBoundingClientRect().right); }).map(n => n.className + ' ' + n.innerText);
+      return parts.filter((n, i) => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > edge + 1 || n.getClientRects().length > 1 || (i > 0 && r.left + 1 < parts[i - 1].getBoundingClientRect().right); }).map(n => n.className + ' ' + n.innerText);
     });
     expect(broken, 'navigation at ' + width).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sideways scroll at ' + width).toBe(true);
@@ -186,7 +189,7 @@ test('the menu fits every width and reaches every section by keyboard', async ({
       await expect(label).toBeFocused();
     }
     else await expect(head.locator('.ed-open')).toBeVisible();
-    if (width >= 640) await expect(head.getByRole('link', { name: 'Request a Site Brief' })).toBeVisible();
+    if (width >= 640) await expect(head.getByRole('link', { name: JOIN })).toBeVisible();
   }
   await page.setViewportSize({ width: 390, height: 844 });
   const menu = head.locator('.ed-open'), panel = page.locator('#ed-menu');
@@ -194,7 +197,7 @@ test('the menu fits every width and reaches every section by keyboard', async ({
   await page.keyboard.press('Enter');
   await expect(panel).toBeVisible();
   await expect(panel.locator('.ed-close')).toBeFocused();
-  for (const name of [...NAV, 'Intelligence', ...TOOLS, 'Request a Site Brief', 'Get the free newsletter']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of [...NAV, 'About', 'Intelligence', ...TOOLS, JOIN]) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
   for (const link of await panel.locator('nav a').all()) expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();

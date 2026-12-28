@@ -1,0 +1,58 @@
+{
+  "about": "What happened to each story, checked on the official page. An entry counts only while the story is published at this exact revision, so a decision never appears beside a story that still describes a vote ahead. result and date come from the vote record. next is what readers are waiting for. picture puts the story in the homepage's decisions section, in that order. Use waiting instead of result when nothing has been decided.",
+  "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK": {
+    "revision": "rev_1B0D2211781D4F1B9046395F58",
+    "result": "Approved",
+    "date": "2026-12-08",
+    "next": "a notice to proceed",
+    "item": "106A and 106B, 26-1470",
+    "source": "https://broward.legistar.com/MeetingDetail.aspx?GUID=67AD0F71-87B3-4EEA-B0EA-B7C0F92E421C&ID=1443764&Options=info%7C&Search="
+  },
+  "fsa_01M8Q3HK18H406JYF4WAAD3T28": {
+    "revision": "rev_75D62E5311794235A7B832ED29",
+    "result": "Approved",
+    "date": "2026-12-02",
+    "next": "a site plan",
+    "item": "PH-4, 26-1037",
+    "source": "https://fortlauderdale.legistar.com/MeetingDetail.aspx?GUID=1A3DE486-0E4A-4646-9F7B-8CB47B6B2DBF&ID=1339160&Search=",
+    "picture": 2
+  },
+  "fsa_01M8Q3HK18ADBA4739BWWFK08E": {
+    "revision": "rev_F05292F5BBB2494CB08D816330",
+    "result": "Approved",
+    "date": "2026-12-02",
+    "next": "a county water license and a sidewalk sign-off",
+    "item": "PH-5, 26-1119",
+    "source": "https://fortlauderdale.legistar.com/MeetingDetail.aspx?GUID=1A3DE486-0E4A-4646-9F7B-8CB47B6B2DBF&ID=1339160&Search="
+  },
+  "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1": {
+    "revision": "rev_6B799E30FCE145A599A192DD3C",
+    "result": "Approved",
+    "date": "2026-12-02",
+    "next": "the work, then reimbursement",
+    "item": "CM-9 and CM-10, 26-1093 and 26-1092",
+    "source": "https://fortlauderdale.legistar.com/MeetingDetail.aspx?GUID=1A3DE486-0E4A-4646-9F7B-8CB47B6B2DBF&ID=1339160&Search=",
+    "picture": 1
+  },
+  "fsa_01M8Q3HK18W9CH4PAW60PPPR82": {
+    "revision": "rev_1E594E10B566418497D0294F96",
+    "result": "Approved",
+    "date": "2026-12-02",
+    "next": "a tax opinion",
+    "item": "R-1, 26-1117",
+    "source": "https://fortlauderdale.legistar.com/MeetingDetail.aspx?G=F11871F6-88F5-40B5-BD94-B6711694F9A7&GID=252&LEGID=2278",
+    "picture": 3
+  },
+  "fsa_01M8Q3HK18QANC23FXDGT9NNG3": {
+    "revision": "rev_1F59555FDCFD4B25863EBA5463",
+    "result": "Approved",
+    "date": "2026-12-02",
+    "next": "individual grant awards",
+    "item": "R-2, 26-1158",
+    "source": "https://fortlauderdale.legistar.com/MeetingDetail.aspx?G=F11871F6-88F5-40B5-BD94-B6711694F9A7&GID=252&LEGID=2278"
+  },
+  "fsa_01M8Q3HK18YE73423CDV6G6YF7": {
+    "revision": "rev_01M8QT8PQ0C18KC125MYJZJQT9",
+    "waiting": "a site plan application"
+  }
+}

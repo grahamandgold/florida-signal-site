@@ -32,7 +32,10 @@
     "alt": "An aerial view of the competition pools, marina and waterfront along the barrier island.",
     "sha256": "c441efdbb6e93540a9574fab3253aae359ff8d2bc44363645d34ddc8e3479cdd",
     "article": "fsa_01M8Q51CJ2B3YD8AHBH3DCPRV1",
-    "revision": "rev_01M8QT8PQ1PN15XXF96VM6B388",
+    "revision": [
+      "rev_01M8QT8PQ1PN15XXF96VM6B388",
+      "rev_6B799E30FCE145A599A192DD3C"
+    ],
     "area": "Swimming Hall of Fame waterfront",
     "near": "the Swimming Hall of Fame"
   },
@@ -56,7 +59,10 @@
     "alt": "Airport concourses, parked planes and the parking garage seen from above.",
     "sha256": "f0b1060f10c83bf46ecbcd16c4f7a8bd5eca741290aeb08bb55ce2bf2778962d",
     "article": "fsa_01M8Q3HK19XBCHBGEN0TDQ9HBK",
-    "revision": "rev_01M8QT8PQ12Q5WFRT02A8M59C3",
+    "revision": [
+      "rev_01M8QT8PQ12Q5WFRT02A8M59C3",
+      "rev_1B0D2211781D4F1B9046395F58"
+    ],
     "area": "Airport terminal area"
   },
   "housing": {
@@ -79,7 +85,10 @@
     "alt": "Houses and the rail corridor near Fort Lauderdale’s Central City district.",
     "sha256": "57c2237a5eab3c5a5a63e23e243d16e0c7996eb9bb4bfa182485fda651f6b45e",
     "article": "fsa_01M8Q3HK18QANC23FXDGT9NNG3",
-    "revision": "rev_01M8QT8PQ1SSBPQGYA67CVYDVR"
+    "revision": [
+      "rev_01M8QT8PQ1SSBPQGYA67CVYDVR",
+      "rev_1F59555FDCFD4B25863EBA5463"
+    ]
   },
   "broadview": {
     "lat": 26.103,
@@ -151,7 +160,10 @@
     "alt": "Office buildings and parking lots around a pond near NW Fifth Way.",
     "sha256": "4f1fd1573cd6c31de1284f11b31b6c8c4877fd4461c519c324767f91bcc795c3",
     "article": "fsa_01M8Q3HK18H406JYF4WAAD3T28",
-    "revision": "rev_01M8QT8PQ01E1BVW90J6CM5VFY",
+    "revision": [
+      "rev_01M8QT8PQ01E1BVW90J6CM5VFY",
+      "rev_75D62E5311794235A7B832ED29"
+    ],
     "area": "6301 NW Fifth Way",
     "near": "6301 NW Fifth Way"
   },
@@ -164,9 +176,25 @@
     "alt": "Apartment buildings on the block along NW Seventh Avenue.",
     "sha256": "7cb63835a6e6150cfb7662cfb00d637e4cbab6d331a6d2050b2fcece69d550e6",
     "article": "fsa_01M8Q3HK18W9CH4PAW60PPPR82",
-    "revision": "rev_01M8QT8PQ0B98000JQRTTQ652K",
+    "revision": [
+      "rev_01M8QT8PQ0B98000JQRTTQ652K",
+      "rev_1E594E10B566418497D0294F96"
+    ],
     "area": "501 NW Seventh Avenue",
     "near": "501 NW Seventh Avenue"
+  },
+  "fire-station-13": {
+    "lat": 26.13834,
+    "lon": -80.10645,
+    "z": 19,
+    "year": 2025,
+    "caption": "Fire Station 13 at 2871 E. Sunrise Blvd., on the north side of the road beside the state park.",
+    "alt": "A small fire station and its parking lot on the north side of East Sunrise Boulevard, surrounded by trees, just east of the Intracoastal Waterway.",
+    "sha256": "5ae6c4dd0591be6bb90898464fbec84750eff1fa175821d0d7d37dd07531b420",
+    "article": "fsa_01M8Q3HK18ADBA4739BWWFK08E",
+    "revision": "rev_F05292F5BBB2494CB08D816330",
+    "area": "East Sunrise Boulevard near Fire Station 13",
+    "near": "Fire Station 13"
   },
   "broward": {
     "lat": 26.136,

@@ -7,7 +7,7 @@ function capturePageErrors(page) {
 }
 
 const publicPages = ["/", "/news/", "/development/", "/site-brief/", "/search/", "/research/", "/nearby/", "/meetings/", "/newsletters/",
-  "/newsletters/condo-watch/", "/about/", "/privacy/", "/fort-lauderdale/neighborhoods/"];
+  "/newsletters/condo-watch/", "/about/", "/advertise/", "/privacy/", "/fort-lauderdale/neighborhoods/"];
 
 for (const route of publicPages) {
   test(`${route} renders without an uncaught browser error`, async ({ page }) => {
