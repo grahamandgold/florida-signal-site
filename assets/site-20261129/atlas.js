@@ -169,7 +169,8 @@
     const profile=profiles[role],layer=params?.get('layer');
     mode=Object.hasOwn(fields,layer)?layer:profile.layer;
     share=!!layer&&params.get('measure')==='share';
-    views.value=role;
+    views.value=role;$('.ra').dataset.role=role;
+    document.dispatchEvent(new CustomEvent('fs:view',{detail:role})); // The opening picture follows.
     for(const el of $('#ra-professions').children)el.setAttribute('aria-pressed',String(el.value===role));
     $('#ra-why').innerHTML=profile.why?`<b>${esc(profile.promise)}</b> ${esc(profile.why)}`:'';
     const also=$('#ra-also');also.hidden=!profile.also;
@@ -461,13 +462,15 @@
       remember();
     });
     $('#ra-lines').onchange=e=>{map.classList.toggle('no-lines',!e.target.checked);updateLink();remember();};
+    // The homepage remembers a chosen view in this browser. Both pages use the same one.
+    const KEY='fs-view',keep=v=>{try{v==='all'?localStorage.removeItem(KEY):localStorage.setItem(KEY,v)}catch{}},kept=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
     for(const {value,text} of views.options){
       const button=document.createElement('button');
       button.type='button';button.value=value;button.textContent=text;
-      button.onclick=()=>{selectView(value);remember();};
+      button.onclick=()=>{selectView(value);remember();keep(value);};
       $('#ra-professions').append(button);
     }
-    views.onchange=()=>{selectView(views.value);remember();};
+    views.onchange=()=>{selectView(views.value);remember();keep(views.value);};
     copy.onclick=async e=>{
       if(!navigator.clipboard?.writeText)return;
       e.preventDefault();
@@ -477,7 +480,7 @@
     if(params.get('lines')==='off')$('#ra-lines').checked=false;
     map.classList.toggle('no-lines',!$('#ra-lines').checked);
     ready=true;showTool(false);
-    selectView(params.get('view'),params);
+    selectView(params.get('view')||(tool==='overview'&&![...params].length?kept():null),params);
     let small=map.clientWidth<450;
     new ResizeObserver(()=>{if(map.clientWidth&&small!==(map.clientWidth<450)){small=!small;render()}}).observe(map);
     if(location.hash)showTool(true);

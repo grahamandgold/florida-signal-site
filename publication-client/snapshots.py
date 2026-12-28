@@ -207,8 +207,6 @@ def install(root, doc, articles):
     lat, lon, place, view = center(root, data, found, doc)
     picture, near = nearby(root, data, {'lat': lat, 'lon': lon})
     (out / 'nearby.svg').write_text(picture)
-    import city  # Imported here: city.py draws with this module's helpers.
-    city.install(root, data, found)
     week = dates(*windows(data, 7))
     lot = json.loads(Path(__file__).with_name('spotlight.json').read_text())['image']
     (out / 'property.jpg').write_bytes((root / ASSETS / 'places' / f'{lot}-lots.jpg').read_bytes())
@@ -227,9 +225,13 @@ def install(root, doc, articles):
         made = spotlight(root, articles)
         slot.append(frag(made)) if made else slot.decompose()
     calendar = upcoming(root)
+    around = {'count': near, 'place': place, 'dates': week, 'view': view}
+    views = audiences.leads(root, data, around, calendar)
+    import city  # Imported here: city.py draws with this module's helpers.
+    city.install(root, data, found, views, {**around, 'at': D.project(lon, lat), 'mile': 10000 / (69.172 * math.cos(math.radians(lat)))})
     slot = doc.select_one('[data-for-you]')
     if slot:
-        slot.replace_with(frag(audiences.section(root, data, {'count': near, 'place': place, 'dates': week, 'view': view}, calendar)))
+        slot.replace_with(frag(audiences.section(root, data, around, views)))
     slot = doc.select_one('[data-pulse]')
     if slot:
         made = front_sections.ticker(calendar)

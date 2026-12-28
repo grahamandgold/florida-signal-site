@@ -23,6 +23,10 @@ def load():
     return {k: v for k, v in data.items() if k != 'about'}
 
 
+def everyone():
+    return json.loads(Path(__file__).with_name('profiles.json').read_text())['all']
+
+
 def count(n, one='address', many='addresses'):
     return f'{n:,} {one if n == 1 else many}'
 
@@ -127,8 +131,8 @@ def lead(view, spec, data, land, near, calendar, found):
             'body': bars([(n, c, f'layer={kind}&days={days}&area=' + snapshots.quote(n)) for n, c in rows[:5]], view), 'note': f'Citywide, {f["applications"]:,} applications. {f["change"]}' if f and f['comparable'] else ''}
 
 
-def section(root, data, near, calendar):
-    """The homepage's 'Explore intelligence for you' block, with one drawn map per view."""
+def leads(root, data, near, calendar):
+    """Each view's finding, or None when there isn't a sound one. The homepage and the Intelligence opening share these."""
     root = Path(root)
     rows = json.loads((root / snapshots.ASSETS / 'atlas-20261212.json').read_text())
     place = {r['official'].strip(): i for i, name in enumerate(data['areas']) for r in rows if r['official'].strip() == name.strip()}
@@ -139,11 +143,15 @@ def section(root, data, near, calendar):
     if 'areas' in fixed['land']:
         land['vc'] = {place[k.strip()]: v[2] for k, v in fixed['land']['areas'].items() if v[2] and k.strip() in place}
     found = findings.index(json.loads((root / findings.FILE).read_text()))
+    return {key: (spec, lead(key, spec, data, land, near, calendar, found)) for key, spec in load().items() if key != 'all'}
+
+
+def section(root, data, near, made):
+    """The homepage's 'Choose your view' block, with one drawn map per view."""
+    root = Path(root)
+    rows = json.loads((root / snapshots.ASSETS / 'atlas-20261212.json').read_text())
     tabs, panels = [], []
-    for key, spec in load().items():
-        if key == 'all':
-            continue
-        got = lead(key, spec, data, land, near, calendar, found)
+    for key, (spec, got) in made.items():
         # The tool opens on the same dates the finding used.
         same = f'/research/?view={key}' + (f'&days={got["days"]}' if got and got.get('days') else '') + '#neighborhoods'
         on = not tabs
@@ -157,9 +165,9 @@ def section(root, data, near, calendar):
         text, href = (spec.get('open') or ['Open the ' + {'agents': 'agent', 'brokers': 'broker', 'contractors': 'contractor', 'developers': 'developer', 'investors': 'investor', 'design': 'design', 'land-use': 'land-use'}[key] + ' view', same])
         body = ''
         if got:
-            body = (f'<p class="fy-dates">{E(got["dates"])}</p>' if got['dates'] else '') + f'<h4>{E(got["head"])}</h4>' + (f'<p class="fy-note">{E(got["note"])}</p>' if got.get('note') else '') + (f'<p class="fy-sub">{E(got["sub"])}</p>' if got['sub'] else '') + got['body']
+            body = (f'<p class="fy-dates">{E(got["dates"])}</p>' if got['dates'] else '') + f'<h3>{E(got["head"])}</h3>' + (f'<p class="fy-note">{E(got["note"])}</p>' if got.get('note') else '') + (f'<p class="fy-sub">{E(got["sub"])}</p>' if got['sub'] else '') + got['body']
         else:
-            body = f'<h4>{E(spec["label"])}</h4>'
+            body = f'<h3>{E(spec["label"])}</h3>'
         tools = ''.join(f'<li><a href="{E(link(h))}"><b>{E(t)}</b><span>{E(n)}</span></a></li>' for t, h, n in spec['also'])
         see = ''
         if got and got.get('ask'):
@@ -173,6 +181,6 @@ def section(root, data, near, calendar):
 {see}<p class="fy-why"><b>{E(spec["promise"])}</b> {E(spec["why"])}</p>
 <ul class="fy-tools">{tools}</ul>
 <p class="fy-open"><a class="btn" href="{E(href)}">{E(text)}</a></p></section>''')
-    return f'''<div class="foryou" id="for-you" data-foryou=""><div class="fy-head"><h3 id="fy-title">Explore intelligence for you</h3><p>Free to use, with no account.</p></div>
+    return f'''<div class="foryou" id="for-you" data-foryou=""><div class="fy-head"><h2 id="fy-title">Choose your view</h2><p>The same public records, set up for the work you do. Free, with no account.</p></div>
 <div class="fy-tabs" role="tablist" aria-labelledby="fy-title">{''.join(tabs)}</div>
 {''.join(panels)}</div>'''

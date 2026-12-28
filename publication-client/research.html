@@ -5,6 +5,13 @@
 </header></div>
 <div class="ra">
 <nav class="ra-nav" aria-label="Research tools"><a href="#overview">Overview</a><a href="#neighborhoods">Neighborhoods</a><a href="#parcel">Property lookup</a><a href="#today">Filing trends</a><a href="#data-room-live-map">Activity map</a><a href="/nearby/">What’s nearby</a><a href="/search/">Permit search</a><a href="/meetings/">Public meetings</a></nav>
+<div class="ra-views" data-tool="overview neighborhoods" hidden>
+  <div><label for="ra-view">Choose your view</label>
+  <p id="ra-why"></p></div>
+  <select id="ra-view"></select>
+  <div role="group" aria-label="Research by profession" id="ra-professions"></div>
+  <p id="ra-also" hidden></p>
+</div>
 <section id="overview" data-tool="overview" aria-labelledby="ra-can">
   <h2 id="ra-can">What you can research</h2>
   <ul class="ra-index">
@@ -19,13 +26,6 @@
   </ul>
 </section>
 <script type="application/json" id="ra-profiles"></script>
-<div class="ra-views" data-tool="overview neighborhoods" hidden>
-  <div><label for="ra-view">View for</label>
-  <p id="ra-why"></p></div>
-  <select id="ra-view"></select>
-  <div role="group" aria-label="Research by profession" id="ra-professions"></div>
-  <p id="ra-also" hidden></p>
-</div>
 <section class="ra-atlas" id="neighborhoods" data-tool="overview neighborhoods" aria-labelledby="ra-question">
   <div class="ra-start">
     <p class="ra-tag"><span id="ra-scope">Fort Lauderdale</span>, <span id="ra-dates"></span></p>
