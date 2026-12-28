@@ -27,7 +27,21 @@
     return info;
   }
   function consentValue(raw,now=Date.now()){
-    try{const value=JSON.parse(raw);return value&&['granted','denied'].includes(value.choice)&&Number.isFinite(value.at)&&value.at<=now+60000&&now-value.at<LIFETIME?value.choice:null;}catch(_){return null;}
+    try{const value=JSON.parse(raw);if(!value||!['granted','denied'].includes(value.choice)||!Number.isFinite(value.at)||value.at>now+60000)return null;
+      // A no has no end date. A yes is only as old as its cookie.
+      return value.choice==='denied'||now-value.at<LIFETIME?value.choice:null;}catch(_){return null;}
+  }
+  // Where a visit has to be asked about first: Europe's rules, and California's wiretap lawsuits over ordinary analytics.
+  // The device's time zone is the only location used, and it never leaves the browser.
+  function asksFirst(zone){
+    return !zone||/^(?:Europe\/|Arctic\/|Atlantic\/(?:Azores|Canary|Faroe|Faeroe|Madeira|Reykjavik)$|Asia\/(?:Nicosia|Famagusta)$|Africa\/Ceuta$|America\/Los_Angeles$|US\/Pacific$|PST8PDT$)/.test(zone);
+  }
+  // Everyone else is counted unless they said no, closed the earlier notice (which promised that meant no),
+  // or their browser sends Global Privacy Control. A saved answer always wins.
+  function startingChoice({stored=null,closedAt=0,gpc=false,zone=''}={}){
+    if(stored)return stored;
+    if(gpc||closedAt>0)return 'denied';
+    return asksFirst(zone)?null:'granted';
   }
   function safeEvent(detail,client){
     if(!detail||detail.event==='page_view'||!client)return null;
@@ -43,7 +57,10 @@
     const d=w.document;
     if(w.self!==w.top)return Object.freeze({isAllowed:()=>false});
     let choice=null,started=false,openedFromSettings=false;
-    try{choice=consentValue(w.localStorage.getItem(KEY));}catch(_){}
+    let stored=null,closedAt=0,zone='';
+    try{stored=consentValue(w.localStorage.getItem(KEY));closedAt=Number(w.localStorage.getItem(ASKED))||0;}catch(_){}
+    try{zone=w.Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(_){}
+    choice=startingChoice({stored,closedAt,gpc:w.navigator?.globalPrivacyControl===true,zone});
     const info=pageInfo(w.location.href,d.referrer);
     const production=allowedHost(w.location.hostname);
     const denied={analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
@@ -101,14 +118,12 @@
     (d.querySelector('footer')||d.body).append(settings);d.body.append(panel);
     function show(fromSettings=false){openedFromSettings=fromSettings;panel.hidden=false;close.hidden=false;if(fromSettings)panel.querySelector('.fs-consent-allow').focus();}
     function hide(){panel.hidden=true;if(openedFromSettings)settings.focus({preventScroll:true});}
-    // New readers are asked until they answer or close the question. After that it stays away for 180 days.
+    // Only readers who have to be asked first see this, until they answer or close it.
     // It never takes the keyboard, and it waits while someone is typing or has a window open.
     function answered(){try{w.localStorage.setItem(ASKED,String(Date.now()));}catch(_){}}
     function ask(){
       if(choice||!panel.hidden||!production)return;
       try{
-        const at=Number(w.localStorage.getItem(ASKED));
-        if(at&&Date.now()-at<LIFETIME)return;
         w.localStorage.setItem('fs-can-save','1');w.localStorage.removeItem('fs-can-save');
       }catch(_){return;} // An answer that can't be saved would be asked for on every page.
       if(d.querySelector('dialog[open]')||d.activeElement?.matches?.('input,textarea,select')){w.setTimeout(ask,3000);return;}
@@ -127,10 +142,10 @@
       d.dispatchEvent(new CustomEvent('fs-analytics-consent',{detail:{granted:choice==='granted'}}));
       if(choice==='denied'&&started)w.location.reload();
     }
-    settings.addEventListener('click',()=>show(true));close.addEventListener('click',()=>{answered();hide();});
+    settings.addEventListener('click',()=>show(true));close.addEventListener('click',()=>{if(!choice)answered();hide();});
     panel.querySelector('.fs-consent-allow').addEventListener('click',()=>choose('granted'));
     panel.querySelector('.fs-consent-deny').addEventListener('click',()=>choose('denied'));
-    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();answered();hide();}});
+    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();if(!choice)answered();hide();}});
     d.addEventListener('fs-analytics',event=>{
       if(choice!=='granted'||!started)return;
       const safe=safeEvent(event.detail,w.FloridaSignalClient);if(safe)command('event',safe.name,{...safe.properties,...info,send_to:ID});
@@ -178,5 +193,5 @@
     if(!choice&&production)w.setTimeout?.(ask,1200);
     return Object.freeze({isAllowed:()=>choice==='granted'});
   }
-  return Object.freeze({ID,KEY,LIFETIME,allowedHost,safePath,pageInfo,consentValue,safeEvent,install});
+  return Object.freeze({ID,KEY,LIFETIME,allowedHost,safePath,pageInfo,consentValue,asksFirst,startingChoice,safeEvent,install});
 });

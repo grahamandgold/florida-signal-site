@@ -2,7 +2,7 @@ const base = require('@playwright/test');
 
 // Scheduled checks run against the public site. Exercise the analytics code
 // without recording page views or mocked signup conversions as real traffic.
-// The question about analytics appears on the public site only. Tests answer it in advance unless they are about it.
+// Visits are counted by default on the public site. Tests start as a reader who has already said no, unless they are about counting.
 const test = base.test.extend({
   newReader: [false, { option: true }],
   answeredAnalytics: [async ({ context, newReader }, use) => {

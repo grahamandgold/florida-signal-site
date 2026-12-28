@@ -173,7 +173,7 @@ test('the menu fits every width and reaches every section by keyboard', async ({
     await page.setViewportSize({ width, height: 865 });
     const broken = await head.evaluate(el => {
       const edge = innerWidth - parseFloat(getComputedStyle(el).paddingRight); // Nothing runs past the page's own right edge.
-      const parts = [...el.querySelectorAll('.ed-brand,.ed-pages>a,.ed-pages summary,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
+      const parts = [...el.querySelectorAll('.ed-brand,.ed-pages>a,.ed-split>a,.ed-pages summary,.ed-find,.ed-sub,.ed-open')].filter(n => n.getClientRects().length);
       return parts.filter((n, i) => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > edge + 1 || n.getClientRects().length > 1 || (i > 0 && r.left + 1 < parts[i - 1].getBoundingClientRect().right); }).map(n => n.className + ' ' + n.innerText);
     });
     expect(broken, 'navigation at ' + width).toEqual([]);
@@ -208,6 +208,32 @@ test('the menu fits every width and reaches every section by keyboard', async ({
   await panel.getByRole('link', { name: 'Permit search', exact: true }).click();
   await expect(page).toHaveURL(/\/search\/$/);
   await expect(page.locator('.bottom-nav')).toHaveCount(0);
+});
+
+test('Intelligence opens its main page, and its tools open by mouse or arrow', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(readerHome);
+  const word = page.locator('.ed-split>a'), arrow = page.locator('.ed-drop summary'), tools = page.locator('.ed-panel');
+  await expect(word).toHaveText('Intelligence');
+  await word.hover();
+  await expect(tools).toBeVisible();
+  await tools.getByRole('link', { name: /^Property lookup/ }).hover();
+  await page.waitForTimeout(500);
+  await expect(tools).toBeVisible(); // Moving into the tools keeps them open.
+  await page.mouse.move(700, 880);
+  await expect(tools).toBeHidden();
+  await arrow.hover();
+  await expect(tools).toBeVisible();
+  await arrow.click(); // Already open from the mouse. The click keeps it.
+  await page.mouse.move(700, 880);
+  await page.waitForTimeout(500);
+  await expect(tools).toBeVisible();
+  await arrow.click();
+  await expect(tools).toBeHidden();
+  await word.click();
+  await expect(page).toHaveURL(/\/research\/$/);
+  await expect(word).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Florida Signal Intelligence');
 });
 
 test('a reviewed aerial opens its area in Nearby without treating neighbors as confirmed story links', async ({page, request})=>{
